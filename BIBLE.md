@@ -1,22 +1,18 @@
-# BIBLE.md — UMBRA v2 (Vertical Limbo × Badland Atmospheric Runner)
+# BIBLE.md — UMBRA v3 (Pure Simple Limbo · Shadow Cat)
 
-## Verdict & Pivot (Cook Mode / Aura Check)
-- Killed v1 D-pad layout (`ZERO AURA`, camera cropped character in portrait, unclear gameplay).
-- Rebuilt from scratch as a **native 9:16 vertical one-finger atmospheric runner** inspired by *Limbo* × *Badland*.
+## Pivot Summary
+- Killed v2 auto-runner/spider chase (felt buggy and overly busy).
+- Built **v3** as a calm, ultra-simple, classic *Limbo*-style exploration & puzzle platformer starring a **Shadow Cat** (pointed ears, glowing eyes, swaying tail, 4-legged stride).
 
 ## Core Loop
-1. **Run & Read**: Your glowing-eyed shadow silhouette auto-runs across a high-contrast misty forest path while a giant procedural Limbo spider stalks from the left shadow edge.
-2. **One-Finger Controls**:
-   - **Tap** = Jump (variable height, coyote time, input buffer)
-   - **Hold in air** = Shadow Float / Glide (Badland-style controlled descent)
-   - **Swipe Down** = Shadow Roll (fast-fall + slide under low saw blades + smash cracked crates)
-3. **Telegraphed Hazards & Illuminated Levers**: Every hazard has unmistakable silhouette contrast and telegraph cues. Glowing levers send a light pulse along a visible cable to open spiked gates ahead.
-4. **3 Handcrafted Acts + Instant Checkpoint Respawn**:
-   - **Act I · El Despertar** (`0m – 420m`) — Diegetic onboarding (jump, float, roll, lever-gate)
-   - **Act II · Las Sierras** (`420m – 900m`) — Low saws, crumbling bridges, chained levers, cracked barriers
-   - **Act III · La Cacería** (`900m – 1450m`) — Aggressive spider chase, falling boulders, abyssal gaps, Pale Portal escape
+1. Walk left/right at your own calm pace and jump cleanly in a misty monochrome forest.
+2. Solve 2 classic tactile Limbo puzzles (no text walls needed):
+   - **Puzzle 1:** Push a wooden crate against a tall stone ledge and climb up.
+   - **Puzzle 2:** Jump a bear trap, then push a crate onto a wired pressure plate to keep a heavy stone gate open.
+3. Reach the pale Moonlight Archway to complete the chapter.
 
-## Camera & Mobile Invariants
-- Playfield width (`VW = 450`) is ALWAYS 100% visible horizontally on any portrait screen — zero cropping, zero black bars (sky extends upward, abyss extends downward).
-- Player stays anchored near `x = 118` (~26% width), guaranteeing ~74% clear lookahead.
-- GitHub Pages links always include cache-busting query `?v=N`.
+## Technical & Mobile Invariants
+- Native 9:16 portrait framing (`VW = 460`, ground at ~64% screen height, camera strictly centered on the cat — NEVER crops the character).
+- Pointer-event multi-touch tracking (`pointerId` sets + left-zone thumb slide for `◀`/`▶` + right-zone `SALTAR`) — zero stuck keys, zero double-fires.
+- Zero softlocks (crates bounded on flat floors away from pits).
+- End-to-end verified in a `390×844` headless browser before shipping.
