@@ -1,25 +1,22 @@
-# BIBLE.md — UMBRA (Indie Limbo-Style Platformer)
+# BIBLE.md — UMBRA v2 (Vertical Limbo × Badland Atmospheric Runner)
 
-## Pitch
-A monochrome silhouette puzzle-platformer set in a misty, haunted forest. Guide a glowing-eyed shadow child across 3 handcrafted zones using coyote-time platforming, pushable crates, bear traps, swinging pendulum blades, and falling boulders.
+## Verdict & Pivot (Cook Mode / Aura Check)
+- Killed v1 D-pad layout (`ZERO AURA`, camera cropped character in portrait, unclear gameplay).
+- Rebuilt from scratch as a **native 9:16 vertical one-finger atmospheric runner** inspired by *Limbo* × *Badland*.
 
 ## Core Loop
-1. **Observe**: Read the silhouette hazards (value hierarchy: crisp black foreground, glowing eyes, pale fog highlights).
-2. **Move & Solve**: Run, jump, push/pull crates, and time traps with crisp controls.
-3. **Fail Fast**: Die dramatically (hit-stop, shake, sparks/shadow burst) and respawn instantly at the zone checkpoint.
-4. **Reach the Beacon**: Clear all 3 zones to complete the slice.
+1. **Run & Read**: Your glowing-eyed shadow silhouette auto-runs across a high-contrast misty forest path while a giant procedural Limbo spider stalks from the left shadow edge.
+2. **One-Finger Controls**:
+   - **Tap** = Jump (variable height, coyote time, input buffer)
+   - **Hold in air** = Shadow Float / Glide (Badland-style controlled descent)
+   - **Swipe Down** = Shadow Roll (fast-fall + slide under low saw blades + smash cracked crates)
+3. **Telegraphed Hazards & Illuminated Levers**: Every hazard has unmistakable silhouette contrast and telegraph cues. Glowing levers send a light pulse along a visible cable to open spiked gates ahead.
+4. **3 Handcrafted Acts + Instant Checkpoint Respawn**:
+   - **Act I · El Despertar** (`0m – 420m`) — Diegetic onboarding (jump, float, roll, lever-gate)
+   - **Act II · Las Sierras** (`420m – 900m`) — Low saws, crumbling bridges, chained levers, cracked barriers
+   - **Act III · La Cacería** (`900m – 1450m`) — Aggressive spider chase, falling boulders, abyssal gaps, Pale Portal escape
 
-## Active Slice (v1)
-- **Zone 1**: Whispering Hollow (controls + crate step + spike pit)
-- **Zone 2**: The Snare (bear trap + swinging pendulum blade + crumbling ledge)
-- **Zone 3**: The Pale Gate (dual pendulums + crate bridge + falling boulder + exit beacon)
-
-## Tech & Play Store Path
-- Built as a zero-dependency **HTML5 Canvas + Web Audio API** game with responsive touch controls so it runs both in the Antigravity Preview pane and inside an Android WebView.
-- Packaging path for Google Play Store: wrap `games/umbra/www/` with **Capacitor** (`@capacitor/android`) → build signed `.aab` → upload to **Google Play Console**. (Note: Google AI Studio cannot upload directly to Play Store; it's used for Gemini prototyping/code generation.)
-
-## Parked "Later" List
-- More zones (water currents, spider boss, gravity flips, ladders/ropes)
-- Real Foley audio recordings / ElevenLabs SFX
-- Achievements, haptic feedback (`@capacitor/haptics`), Play Billing
-- Signed Android release keystore & Play Store store listing assets
+## Camera & Mobile Invariants
+- Playfield width (`VW = 450`) is ALWAYS 100% visible horizontally on any portrait screen — zero cropping, zero black bars (sky extends upward, abyss extends downward).
+- Player stays anchored near `x = 118` (~26% width), guaranteeing ~74% clear lookahead.
+- GitHub Pages links always include cache-busting query `?v=N`.
