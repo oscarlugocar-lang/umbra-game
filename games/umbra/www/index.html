@@ -14,7 +14,7 @@
     touch-action: none;
   }
   #wrap {
-    position: relative; width: 100vw; height: 100vh;
+    position: fixed; inset: 0;
     display: flex; align-items: center; justify-content: center;
     background: #050505;
   }
@@ -244,8 +244,14 @@
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
   let viewScale = 1, viewOffX = 0, viewOffY = 0;
 
+  let lastW = 0, lastH = 0;
   function resize() {
-    const w = window.innerWidth, h = window.innerHeight;
+    const wrap = document.getElementById('wrap');
+    const rect = wrap ? wrap.getBoundingClientRect() : null;
+    const w = Math.max(1, Math.round((rect && rect.width) || document.documentElement.clientWidth || window.innerWidth || VW));
+    const h = Math.max(1, Math.round((rect && rect.height) || document.documentElement.clientHeight || window.innerHeight || VH));
+    if (w === lastW && h === lastH) return;
+    lastW = w; lastH = h;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
@@ -259,6 +265,9 @@
     viewOffY = (h - VH * viewScale) * 0.5;
   }
   window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(resize).observe(document.getElementById('wrap'));
+  }
   resize();
 
   // Live Tuning Parameters (xQc F5 panel)
@@ -1033,12 +1042,22 @@
         ctx.strokeStyle = color;
         ctx.lineCap = 'round';
         for (let b = 0; b < t.branches; b++) {
-          const by = 140 + b * 95;
-          const dir = (b % 2 === 0 ? 1 : -1);
-          ctx.lineWidth = 7 - b;
+          const by = 95 + b * 112 + ((t.x * 0.13) % 35);
+          const dir = ((Math.floor(t.x) + b) % 2 === 0 ? 1 : -1);
+          const reach = 95 + ((t.w + b * 23) % 75);
+          const tx = sx + t.lean * (1 - by / VH) + dir * 2;
+          const ex = tx + dir * reach;
+          const ey = by - 38 - (b % 2) * 28;
+          ctx.lineWidth = Math.max(3, 8 - b * 1.4);
           ctx.beginPath();
-          ctx.moveTo(sx + t.lean * 0.4, by);
-          ctx.quadraticCurveTo(sx + dir * 75, by + 22, sx + dir * 135, by - 12);
+          ctx.moveTo(tx, by);
+          ctx.quadraticCurveTo(tx + dir * reach * 0.48, by - 4, ex, ey);
+          ctx.stroke();
+          // Secondary forked twig
+          ctx.lineWidth = Math.max(1.8, 3.8 - b * 0.7);
+          ctx.beginPath();
+          ctx.moveTo(tx + dir * reach * 0.56, by - 14);
+          ctx.lineTo(tx + dir * (reach * 0.88), ey - 32);
           ctx.stroke();
         }
       }
@@ -1046,6 +1065,7 @@
   }
 
   function draw() {
+    resize();
     const cw = canvas.width, ch = canvas.height;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#050505';
@@ -1138,7 +1158,11 @@
     ctx.beginPath(); ctx.arc(BEACON.x + BEACON.w/2, BEACON.y - BEACON.h/2, 230, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#f8f8f8';
     ctx.beginPath();
-    ctx.roundRect(BEACON.x, BEACON.y - BEACON.h, BEACON.w, BEACON.h, [28, 28, 0, 0]);
+    ctx.moveTo(BEACON.x, BEACON.y);
+    ctx.lineTo(BEACON.x, BEACON.y - BEACON.h + BEACON.w / 2);
+    ctx.arc(BEACON.x + BEACON.w / 2, BEACON.y - BEACON.h + BEACON.w / 2, BEACON.w / 2, Math.PI, 0);
+    ctx.lineTo(BEACON.x + BEACON.w, BEACON.y);
+    ctx.closePath();
     ctx.fill();
 
     // Jagged spike pits
