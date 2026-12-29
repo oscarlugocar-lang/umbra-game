@@ -1,27 +1,25 @@
-# BIBLE.md — Game Design & Core Loop
+# BIBLE.md — UMBRA (Indie Limbo-Style Platformer)
 
-> Keep this short and concrete. Every agent reads this before building or modifying features.
-
-## Pitch (1–2 sentences)
-<!-- What is the game and why is it fun? -->
-_TBD — describe your game idea out loud!_
+## Pitch
+A monochrome silhouette puzzle-platformer set in a misty, haunted forest. Guide a glowing-eyed shadow child across 3 handcrafted zones using coyote-time platforming, pushable crates, bear traps, swinging pendulum blades, and falling boulders.
 
 ## Core Loop
-1. **Action**: ...
-2. **Feedback / Juice**: ...
-3. **Reward / Escalation**: ...
-4. **Retry / Next Run**: ...
+1. **Observe**: Read the silhouette hazards (value hierarchy: crisp black foreground, glowing eyes, pale fog highlights).
+2. **Move & Solve**: Run, jump, push/pull crates, and time traps with crisp controls.
+3. **Fail Fast**: Die dramatically (hit-stop, shake, sparks/shadow burst) and respawn instantly at the zone checkpoint.
+4. **Reach the Beacon**: Clear all 3 zones to complete the slice.
 
-## Non-Negotiables (What Must Stay True)
-- Playable slice runs immediately with zero setup pain.
-- Core feel is fun in greybox before visual polish.
-- Debug / tuning panel (`F5`) exposes key physics and feel sliders.
+## Active Slice (v1)
+- **Zone 1**: Whispering Hollow (controls + crate step + spike pit)
+- **Zone 2**: The Snare (bear trap + swinging pendulum blade + crumbling ledge)
+- **Zone 3**: The Pale Gate (dual pendulums + crate bridge + falling boulder + exit beacon)
 
-## Visual & Audio Vibe (References)
-- Reference games / clips / screenshots: _TBD_
-- Lighting & palette direction: _TBD_
-- Audio / SFX direction: _TBD_
+## Tech & Play Store Path
+- Built as a zero-dependency **HTML5 Canvas + Web Audio API** game with responsive touch controls so it runs both in the Antigravity Preview pane and inside an Android WebView.
+- Packaging path for Google Play Store: wrap `games/umbra/www/` with **Capacitor** (`@capacitor/android`) → build signed `.aab` → upload to **Google Play Console**. (Note: Google AI Studio cannot upload directly to Play Store; it's used for Gemini prototyping/code generation.)
 
-## Scope Guard (Not Doing Right Now)
-- No multiplayer/backend/accounts until the single-player core loop is fun.
-- No final art pass until mechanics are locked.
+## Parked "Later" List
+- More zones (water currents, spider boss, gravity flips, ladders/ropes)
+- Real Foley audio recordings / ElevenLabs SFX
+- Achievements, haptic feedback (`@capacitor/haptics`), Play Billing
+- Signed Android release keystore & Play Store store listing assets

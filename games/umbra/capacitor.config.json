@@ -1,0 +1,11 @@
+{
+  "appId": "com.indie.umbra",
+  "appName": "UMBRA",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#050505"
+  }
+}
