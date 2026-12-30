@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#050505" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Cpath d='M16 28 L20 14 L28 24 L36 24 L44 14 L48 28 Q48 46 32 46 Q16 46 16 28Z' fill='%23181818'/%3E%3Ccircle cx='25' cy='32' r='3.5' fill='%23fff'/%3E%3Ccircle cx='39' cy='32' r='3.5' fill='%23fff'/%3E%3C/svg%3E" />
-<title>UMBRA v12 — Edición Play Store · 10 Niveles · 30 Stages</title>
+<title>UMBRA v13 — Edición Play Store · Texturas &amp; Luz 2.5D</title>
 <style>
   * {
     box-sizing: border-box; margin: 0; padding: 0;
@@ -1577,37 +1577,264 @@ const CHAPTERS = [
     return c;
   })();
 
+  // =========================================================================
+  // v13 PROCEDURAL BIOME TEXTURES & ATMOSPHERIC COLOR GRADING (PRE-BAKED!)
+  // =========================================================================
+  const BIOME_PALETTE = {
+    forest:    { skyShift: [-4, 5, 2],   mist: [215, 232, 220], rim: 'rgba(195,224,206,0.46)', subRim: 'rgba(140,175,155,0.11)', glow: 'white', water: 'rgba(8,14,12,0.86)',  accent: 'rgba(175,228,195,0.75)' },
+    rain:      { skyShift: [-9, 0, 14],  mist: [204, 222, 242], rim: 'rgba(186,218,246,0.52)', subRim: 'rgba(120,165,210,0.12)', glow: 'ice',   water: 'rgba(6,11,18,0.86)',  accent: 'rgba(165,212,250,0.78)' },
+    spider:    { skyShift: [6, -5, 11],  mist: [224, 214, 236], rim: 'rgba(218,204,238,0.44)', subRim: 'rgba(160,135,195,0.10)', glow: 'white', water: 'rgba(10,8,16,0.88)',  accent: 'rgba(216,195,245,0.75)' },
+    cave:      { skyShift: [-10, 7, 15], mist: [168, 224, 240], rim: 'rgba(142,226,248,0.52)', subRim: 'rgba(80,180,215,0.14)',  glow: 'cyan',  water: 'rgba(4,14,20,0.86)',  accent: 'rgba(120,232,255,0.86)' },
+    factory:   { skyShift: [14, 5, -7],  mist: [236, 206, 174], rim: 'rgba(248,198,136,0.50)', subRim: 'rgba(215,140,70,0.13)',  glow: 'amber', water: 'rgba(16,10,6,0.88)',  accent: 'rgba(255,192,115,0.84)' },
+    snow:      { skyShift: [-4, 6, 17],  mist: [224, 238, 255], rim: 'rgba(235,248,255,0.90)', subRim: 'rgba(175,215,248,0.22)', glow: 'ice',   water: 'rgba(8,16,26,0.84)',  accent: 'rgba(208,236,255,0.90)' },
+    storm:     { skyShift: [-8, 1, 17],  mist: [204, 220, 246], rim: 'rgba(204,228,255,0.60)', subRim: 'rgba(140,178,235,0.14)', glow: 'ice',   water: 'rgba(5,9,18,0.88)',   accent: 'rgba(185,220,255,0.86)' },
+    sanctuary: { skyShift: [9, 6, 15],   mist: [242, 236, 220], rim: 'rgba(248,238,210,0.58)', subRim: 'rgba(215,198,158,0.14)', glow: 'gold',  water: 'rgba(11,10,16,0.86)', accent: 'rgba(255,238,192,0.88)' }
+  };
+
+  const glowTintSprites = {
+    white: glowSprite,
+    amber: makeRadialSprite(128, [
+      [0, 'rgba(255,236,198,0.96)'],
+      [0.24, 'rgba(255,192,115,0.54)'],
+      [0.60, 'rgba(225,135,55,0.15)'],
+      [1, 'rgba(225,135,55,0)']
+    ]),
+    cyan: makeRadialSprite(128, [
+      [0, 'rgba(225,252,255,0.96)'],
+      [0.24, 'rgba(128,228,255,0.52)'],
+      [0.60, 'rgba(62,178,220,0.15)'],
+      [1, 'rgba(62,178,220,0)']
+    ]),
+    ice: makeRadialSprite(128, [
+      [0, 'rgba(242,250,255,0.96)'],
+      [0.24, 'rgba(180,218,255,0.50)'],
+      [0.60, 'rgba(120,170,235,0.14)'],
+      [1, 'rgba(120,170,235,0)']
+    ]),
+    gold: makeRadialSprite(128, [
+      [0, 'rgba(255,252,235,0.96)'],
+      [0.24, 'rgba(250,232,178,0.52)'],
+      [0.60, 'rgba(220,192,125,0.14)'],
+      [1, 'rgba(220,192,125,0)']
+    ])
+  };
+
+  function makeTilePattern(size, seed, drawFn) {
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const x = c.getContext('2d');
+    let s = seed >>> 0;
+    const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    drawFn(x, size, r);
+    return ctx.createPattern(c, 'repeat') || '#060608';
+  }
+
+  const terrainPatterns = {
+    forest: makeTilePattern(128, 10101, (x, sz, r) => {
+      x.fillStyle = '#070908'; x.fillRect(0, 0, sz, sz);
+      // Stratified damp loam bands
+      for (let y = 0; y < sz; y += 16) {
+        x.fillStyle = y % 32 === 0 ? 'rgba(28,38,32,0.34)' : 'rgba(14,18,16,0.45)';
+        x.fillRect(0, y, sz, 7);
+      }
+      // Embedded dark roots
+      x.strokeStyle = 'rgba(42,56,46,0.32)'; x.lineWidth = 1.6;
+      for (let i = 0; i < 9; i++) {
+        const rx = r() * sz, ry = r() * sz;
+        x.beginPath(); x.moveTo(rx, ry);
+        x.quadraticCurveTo(rx + (r() - 0.5) * 34, ry + 14, rx + (r() - 0.5) * 28, ry + 30);
+        x.stroke();
+      }
+      // Pebbles & soil grain
+      for (let i = 0; i < 95; i++) {
+        x.fillStyle = r() > 0.72 ? 'rgba(115,142,124,0.13)' : 'rgba(0,0,0,0.42)';
+        x.beginPath(); x.ellipse(r() * sz, r() * sz, 1.5 + r() * 3.5, 1 + r() * 2, r() * Math.PI, 0, Math.PI * 2); x.fill();
+      }
+    }),
+    rain: makeTilePattern(128, 20202, (x, sz, r) => {
+      x.fillStyle = '#07090d'; x.fillRect(0, 0, sz, sz);
+      for (let y = 0; y < sz; y += 14) {
+        x.fillStyle = y % 28 === 0 ? 'rgba(32,46,64,0.30)' : 'rgba(12,18,28,0.42)';
+        x.fillRect(0, y, sz, 6);
+      }
+      // Slick wet slate fractures & runoff glints
+      x.strokeStyle = 'rgba(140,180,220,0.12)'; x.lineWidth = 1;
+      for (let i = 0; i < 14; i++) {
+        const rx = r() * sz, ry = r() * sz;
+        x.beginPath(); x.moveTo(rx, ry); x.lineTo(rx - 3, ry + 16 + r() * 14); x.stroke();
+      }
+      for (let i = 0; i < 85; i++) {
+        x.fillStyle = r() > 0.78 ? 'rgba(155,192,228,0.12)' : 'rgba(0,0,0,0.45)';
+        x.fillRect(r() * sz, r() * sz, 2 + r() * 4, 1.5 + r() * 2);
+      }
+    }),
+    spider: makeTilePattern(128, 30303, (x, sz, r) => {
+      x.fillStyle = '#08070b'; x.fillRect(0, 0, sz, sz);
+      // Gnarled bark/chitin fissures
+      x.strokeStyle = 'rgba(55,44,68,0.34)'; x.lineWidth = 1.8;
+      for (let i = 0; i < 12; i++) {
+        const rx = r() * sz;
+        x.beginPath(); x.moveTo(rx, 0);
+        x.bezierCurveTo(rx + 10, sz * 0.33, rx - 10, sz * 0.66, rx, sz);
+        x.stroke();
+      }
+      // Fine pale silk threads embedded in rock
+      x.strokeStyle = 'rgba(215,205,235,0.11)'; x.lineWidth = 0.8;
+      for (let i = 0; i < 10; i++) {
+        x.beginPath(); x.moveTo(r() * sz, r() * sz); x.lineTo(r() * sz, r() * sz); x.stroke();
+      }
+      for (let i = 0; i < 70; i++) {
+        x.fillStyle = r() > 0.8 ? 'rgba(180,165,205,0.10)' : 'rgba(0,0,0,0.44)';
+        x.fillRect(r() * sz, r() * sz, 2 + r() * 3, 2);
+      }
+    }),
+    cave: makeTilePattern(128, 40404, (x, sz, r) => {
+      x.fillStyle = '#06090c'; x.fillRect(0, 0, sz, sz);
+      // Angular basalt rock strata
+      for (let i = 0; i < 14; i++) {
+        const rx = r() * sz, ry = r() * sz, w = 22 + r() * 36, h = 10 + r() * 18;
+        x.fillStyle = i % 2 === 0 ? 'rgba(24,42,54,0.34)' : 'rgba(10,18,24,0.52)';
+        x.beginPath(); x.moveTo(rx, ry); x.lineTo(rx + w, ry - 4); x.lineTo(rx + w - 6, ry + h); x.lineTo(rx - 4, ry + h - 2); x.closePath(); x.fill();
+      }
+      // Deep fault cracks
+      x.strokeStyle = 'rgba(0,0,0,0.65)'; x.lineWidth = 1.4;
+      for (let i = 0; i < 10; i++) {
+        const rx = r() * sz, ry = r() * sz;
+        x.beginPath(); x.moveTo(rx, ry); x.lineTo(rx + 18, ry + 11); x.lineTo(rx + 32, ry + 7); x.stroke();
+      }
+      // Tiny bioluminescent mineral flecks
+      for (let i = 0; i < 24; i++) {
+        x.fillStyle = r() > 0.45 ? 'rgba(120,224,250,0.19)' : 'rgba(180,242,255,0.12)';
+        x.fillRect(r() * sz, r() * sz, 2, 2);
+      }
+    }),
+    factory: makeTilePattern(128, 50505, (x, sz, r) => {
+      x.fillStyle = '#0b0908'; x.fillRect(0, 0, sz, sz);
+      // Brushed metal grain
+      for (let i = 0; i < 90; i++) {
+        x.fillStyle = r() > 0.5 ? 'rgba(255,210,165,0.045)' : 'rgba(0,0,0,0.28)';
+        x.fillRect(r() * sz, r() * sz, 14 + r() * 26, 1.5);
+      }
+      // Welded steel plate seams (64x64 grid)
+      x.strokeStyle = 'rgba(0,0,0,0.75)'; x.lineWidth = 2;
+      x.strokeRect(1, 1, 62, 62); x.strokeRect(65, 1, 62, 62);
+      x.strokeRect(1, 65, 62, 62); x.strokeRect(65, 65, 62, 62);
+      x.strokeStyle = 'rgba(245,190,130,0.13)'; x.lineWidth = 1;
+      x.beginPath();
+      x.moveTo(2, 2); x.lineTo(62, 2); x.moveTo(66, 2); x.lineTo(126, 2);
+      x.moveTo(2, 66); x.lineTo(62, 66); x.moveTo(66, 66); x.lineTo(126, 66);
+      x.stroke();
+      // Corner rivets
+      const rv = [7, 57, 71, 121];
+      for (const ry of rv) {
+        for (const rx of rv) {
+          x.fillStyle = 'rgba(248,195,135,0.24)';
+          x.beginPath(); x.arc(rx, ry, 2, 0, Math.PI * 2); x.fill();
+        }
+      }
+    }),
+    snow: makeTilePattern(128, 60606, (x, sz, r) => {
+      x.fillStyle = '#080c12'; x.fillRect(0, 0, sz, sz);
+      // Glacial rock + frost veins
+      for (let i = 0; i < 16; i++) {
+        x.fillStyle = i % 2 === 0 ? 'rgba(42,64,88,0.28)' : 'rgba(18,28,42,0.44)';
+        x.fillRect(r() * sz, r() * sz, 24 + r() * 34, 8 + r() * 14);
+      }
+      x.strokeStyle = 'rgba(195,232,255,0.16)'; x.lineWidth = 1.1;
+      for (let i = 0; i < 12; i++) {
+        const rx = r() * sz, ry = r() * sz;
+        x.beginPath(); x.moveTo(rx, ry); x.lineTo(rx + 16, ry + 14); x.lineTo(rx + 8, ry + 26); x.stroke();
+      }
+      for (let i = 0; i < 55; i++) {
+        x.fillStyle = 'rgba(220,242,255,0.14)';
+        x.fillRect(r() * sz, r() * sz, 2, 2);
+      }
+    }),
+    storm: makeTilePattern(128, 70707, (x, sz, r) => {
+      x.fillStyle = '#06080d'; x.fillRect(0, 0, sz, sz);
+      // Sharp obsidian cliff ledges
+      for (let y = 0; y < sz; y += 16) {
+        x.fillStyle = y % 32 === 0 ? 'rgba(30,42,62,0.34)' : 'rgba(10,14,22,0.48)';
+        x.fillRect(0, y, sz, 7);
+      }
+      x.strokeStyle = 'rgba(185,215,255,0.14)'; x.lineWidth = 1.1;
+      for (let i = 0; i < 14; i++) {
+        const rx = r() * sz, ry = r() * sz;
+        x.beginPath(); x.moveTo(rx, ry); x.lineTo(rx + (r() - 0.5) * 20, ry + 22); x.stroke();
+      }
+    }),
+    sanctuary: makeTilePattern(128, 80808, (x, sz, r) => {
+      x.fillStyle = '#09090e'; x.fillRect(0, 0, sz, sz);
+      // Staggered carved ashlar temple stone blocks
+      const rows = 4, rh = sz / rows;
+      for (let row = 0; row < rows; row++) {
+        const y = row * rh, off = (row % 2) * 32;
+        for (let col = -1; col < 3; col++) {
+          const bx = col * 64 + off;
+          x.fillStyle = (row + col) % 2 === 0 ? 'rgba(42,40,52,0.32)' : 'rgba(22,22,30,0.38)';
+          x.fillRect(bx + 2, y + 2, 60, rh - 4);
+          x.strokeStyle = 'rgba(245,234,200,0.10)'; x.lineWidth = 1;
+          x.beginPath(); x.moveTo(bx + 2, y + 2); x.lineTo(bx + 62, y + 2); x.stroke();
+        }
+      }
+      // Subtle weathered pitting & moon-rune specks
+      for (let i = 0; i < 65; i++) {
+        x.fillStyle = r() > 0.82 ? 'rgba(245,232,192,0.13)' : 'rgba(0,0,0,0.40)';
+        x.fillRect(r() * sz, r() * sz, 2 + r() * 3, 2);
+      }
+    })
+  };
+
+  const woodPattern = makeTilePattern(64, 90909, (x, sz, r) => {
+    x.fillStyle = '#14110f'; x.fillRect(0, 0, sz, sz);
+    for (let y = 0; y < sz; y += 16) {
+      x.fillStyle = y % 32 === 0 ? 'rgba(65,50,38,0.28)' : 'rgba(32,25,20,0.36)';
+      x.fillRect(0, y, sz, 14);
+      x.fillStyle = 'rgba(0,0,0,0.65)'; x.fillRect(0, y + 14, sz, 2);
+    }
+    for (let i = 0; i < 36; i++) {
+      x.fillStyle = 'rgba(215,185,150,0.08)';
+      x.fillRect(r() * sz, r() * sz, 12 + r() * 20, 1);
+    }
+  });
+
   const skyCache = document.createElement('canvas');
   const vigCache = document.createElement('canvas');
   let cachedSkyKey = '';
 
   function rebuildStaticCaches(skyTone, theme) {
-    const key = `${Math.round(VH)}_${skyTone.join('_')}_${theme || 'forest'}`;
+    const th = theme || 'forest';
+    const key = `${Math.round(VH)}_${skyTone.join('_')}_${th}`;
     if (key === cachedSkyKey) return;
     cachedSkyKey = key;
+
+    const pal = BIOME_PALETTE[th] || BIOME_PALETTE.forest;
+    const [dr, dg, db] = pal.skyShift;
+    const tint = (v, mult = 1) => `rgb(${Math.max(0, Math.min(255, Math.round(v + dr * mult)))},${Math.max(0, Math.min(255, Math.round(v + dg * mult)))},${Math.max(0, Math.min(255, Math.round(v + db * mult)))})`;
 
     skyCache.width = VW; skyCache.height = Math.ceil(VH);
     const sc = skyCache.getContext('2d');
     const [s0, s1, s2, s3] = skyTone;
     const sg = sc.createLinearGradient(0, 0, 0, GROUND_Y + 60);
-    sg.addColorStop(0, `rgb(${s0},${s0},${s0})`);
-    sg.addColorStop(0.36, `rgb(${s1},${s1},${s1})`);
-    sg.addColorStop(0.76, `rgb(${s2},${s2},${s2})`);
-    sg.addColorStop(1, `rgb(${s3},${s3},${s3})`);
+    sg.addColorStop(0, tint(s0, 0.9));
+    sg.addColorStop(0.36, tint(s1, 1.0));
+    sg.addColorStop(0.76, tint(s2, 0.85));
+    sg.addColorStop(1, tint(s3, 0.65));
     sc.fillStyle = sg; sc.fillRect(0, 0, VW, skyCache.height);
 
-    // Horizon mist glow (softer in cave, brighter in snow/sanctuary)
-    const mistAlpha = theme === 'cave' ? 0.16 : (theme === 'snow' || theme === 'sanctuary' ? 0.48 : 0.34);
-    const mg = sc.createLinearGradient(0, GROUND_Y - 190, 0, GROUND_Y + 80);
-    mg.addColorStop(0, 'rgba(225,225,225,0)');
-    mg.addColorStop(0.62, `rgba(235,235,235,${mistAlpha})`);
-    mg.addColorStop(0.75, `rgba(246,246,246,${mistAlpha + 0.08})`);
-    mg.addColorStop(1, 'rgba(225,225,225,0)');
-    sc.fillStyle = mg; sc.fillRect(0, GROUND_Y - 190, VW, 270);
+    // Biome-tinted Horizon Mist Glow
+    const mistAlpha = th === 'cave' ? 0.22 : (th === 'snow' || th === 'sanctuary' ? 0.50 : 0.38);
+    const [mr, mg2, mb] = pal.mist;
+    const mg = sc.createLinearGradient(0, GROUND_Y - 195, 0, GROUND_Y + 85);
+    mg.addColorStop(0, `rgba(${mr},${mg2},${mb},0)`);
+    mg.addColorStop(0.62, `rgba(${mr},${mg2},${mb},${mistAlpha})`);
+    mg.addColorStop(0.76, `rgba(${Math.min(255, mr + 12)},${Math.min(255, mg2 + 12)},${Math.min(255, mb + 12)},${mistAlpha + 0.09})`);
+    mg.addColorStop(1, `rgba(${mr},${mg2},${mb},0)`);
+    sc.fillStyle = mg; sc.fillRect(0, GROUND_Y - 195, VW, 280);
 
     vigCache.width = VW; vigCache.height = Math.ceil(VH);
     const vc = vigCache.getContext('2d');
-    const vigEdge = theme === 'cave' ? 0.90 : 0.80;
+    const vigEdge = th === 'cave' ? 0.90 : 0.80;
     const vg = vc.createRadialGradient(VW * 0.5, GROUND_Y * 0.62, VW * 0.28, VW * 0.5, VH * 0.48, VH * 0.68);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
     vg.addColorStop(1, `rgba(0,0,0,${vigEdge})`);
@@ -2994,11 +3221,116 @@ const CHAPTERS = [
   function wxToSx(wx) { return wx - state.camX; }
   function wyToSy(wy) { return GROUND_Y - (wy - state.camY); }
 
-  function stampGlow(cx, cy, radius, alpha = 1) {
+  function stampGlow(cx, cy, radius, alpha = 1, tint = 'white', additive = false) {
     if (cx + radius < 0 || cx - radius > VW || cy + radius < 0 || cy - radius > VH) return;
+    const sp = glowTintSprites[tint] || glowSprite;
+    if (additive) ctx.globalCompositeOperation = 'lighter';
     ctx.globalAlpha = alpha;
-    ctx.drawImage(glowSprite, cx - radius, cy - radius, radius * 2, radius * 2);
+    ctx.drawImage(sp, cx - radius, cy - radius, radius * 2, radius * 2);
     ctx.globalAlpha = 1;
+    if (additive) ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawForegroundParallax(th) {
+    const px = 1.38;
+    if (th === 'cave') {
+      // Framing dark foreground stalactites (top) & stalagmites (bottom)
+      ctx.fillStyle = 'rgba(2,4,6,0.92)';
+      for (let i = 0; i < fgTrees.length; i++) {
+        const t = fgTrees[i], sx = t.x - state.camX * px;
+        if (sx < -120 || sx > VW + 120) continue;
+        const topH = 44 + (i * 29) % 72;
+        ctx.beginPath();
+        ctx.moveTo(sx - t.w * 0.45, -10);
+        ctx.lineTo(sx - t.w * 0.12, topH * 0.65);
+        ctx.lineTo(sx, topH);
+        ctx.lineTo(sx + t.w * 0.18, topH * 0.55);
+        ctx.lineTo(sx + t.w * 0.48, -10);
+        ctx.closePath(); ctx.fill();
+        if (i % 2 === 0) {
+          const botH = 52 + (i * 23) % 64;
+          ctx.beginPath();
+          ctx.moveTo(sx - t.w * 0.42, VH + 10);
+          ctx.lineTo(sx - 6, VH - botH);
+          ctx.lineTo(sx + t.w * 0.36, VH + 10);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      return;
+    }
+    if (th === 'factory') {
+      // Foreground dark steel I-beams & silhouetted hanging chains
+      ctx.fillStyle = 'rgba(4,3,3,0.92)';
+      ctx.strokeStyle = 'rgba(248,198,136,0.12)'; ctx.lineWidth = 1.2;
+      for (let i = 0; i < fgTrees.length; i++) {
+        const t = fgTrees[i], sx = t.x - state.camX * px;
+        if (sx < -110 || sx > VW + 110) continue;
+        const bw = Math.max(22, t.w * 0.42);
+        ctx.fillRect(sx - bw * 0.5, 0, bw, VH);
+        ctx.beginPath(); ctx.moveTo(sx + bw * 0.5, 0); ctx.lineTo(sx + bw * 0.5, VH); ctx.stroke();
+        // Hanging foreground chain beside beam
+        if (i % 2 === 1) {
+          const sw = Math.sin(state.time * 1.4 + i) * 7;
+          ctx.strokeStyle = 'rgba(4,3,3,0.88)'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(sx + bw, 0); ctx.quadraticCurveTo(sx + bw + sw, 110, sx + bw + sw * 1.3, 210); ctx.stroke();
+          ctx.strokeStyle = 'rgba(248,198,136,0.12)'; ctx.lineWidth = 1.2;
+        }
+      }
+      return;
+    }
+    if (th === 'snow') {
+      // Frost-laden foreground pine boughs & jagged glacial corner ridges
+      ctx.fillStyle = 'rgba(4,7,12,0.88)';
+      for (let i = 0; i < fgTrees.length; i++) {
+        const t = fgTrees[i], sx = t.x - state.camX * px;
+        if (sx < -130 || sx > VW + 130) continue;
+        const boughY = 48 + (i * 31) % 68;
+        ctx.beginPath();
+        ctx.moveTo(sx - t.w * 0.85, -10);
+        ctx.lineTo(sx + t.w * 0.1, boughY);
+        ctx.lineTo(sx + t.w * 0.75, boughY - 22);
+        ctx.lineTo(sx + t.w * 0.4, -10);
+        ctx.closePath(); ctx.fill();
+        if (i % 2 === 0) {
+          ctx.beginPath();
+          ctx.moveTo(sx - t.w * 0.55, VH + 10);
+          ctx.lineTo(sx - 4, VH - 68 - (i * 19) % 45);
+          ctx.lineTo(sx + t.w * 0.45, VH + 10);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      return;
+    }
+    if (th === 'sanctuary') {
+      // Broken gothic foreground stone pillars with pointed arch capitals
+      ctx.fillStyle = 'rgba(4,4,7,0.90)';
+      ctx.strokeStyle = 'rgba(248,238,210,0.13)'; ctx.lineWidth = 1.3;
+      for (let i = 0; i < fgTrees.length; i++) {
+        const t = fgTrees[i], sx = t.x - state.camX * px;
+        if (sx < -120 || sx > VW + 120) continue;
+        const pw = Math.max(28, t.w * 0.52);
+        ctx.fillRect(sx - pw * 0.5, 0, pw, VH);
+        ctx.beginPath();
+        ctx.moveTo(sx - pw * 0.7, 90); ctx.lineTo(sx + pw * 0.7, 90);
+        ctx.lineTo(sx + pw * 0.5, 112); ctx.lineTo(sx - pw * 0.5, 112);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(sx - pw * 0.5, 0); ctx.lineTo(sx - pw * 0.5, VH); ctx.stroke();
+      }
+      return;
+    }
+    // Forest / Rain / Storm / Spider: foreground trunks + bottom swaying ferns
+    drawTrees(fgTrees, px, 'rgba(3,4,4,0.90)', false);
+    ctx.fillStyle = 'rgba(3,4,4,0.92)';
+    for (let i = 0; i < fgTrees.length; i++) {
+      const t = fgTrees[i], sx = t.x + 125 - state.camX * px;
+      if (sx < -90 || sx > VW + 90) continue;
+      const sway = Math.sin(state.time * 1.9 + i) * 5;
+      ctx.beginPath();
+      ctx.moveTo(sx - 26, VH + 8);
+      ctx.quadraticCurveTo(sx - 8 + sway, VH - 66, sx + 18 + sway * 1.4, VH - 82);
+      ctx.quadraticCurveTo(sx + 6 + sway, VH - 46, sx + 22, VH + 8);
+      ctx.closePath(); ctx.fill();
+    }
   }
 
   function drawDistantHills() {
@@ -3272,6 +3604,8 @@ const CHAPTERS = [
     resize();
     const activeStage = (cur.def.stages && cur.def.stages[state.stageIdx]) || cur.def;
     const th = state.activeTheme;
+    const pal = BIOME_PALETTE[th] || BIOME_PALETTE.forest;
+    const tex = terrainPatterns[th] || terrainPatterns.forest;
     rebuildStaticCaches(activeStage.skyTone || cur.def.skyTone, th);
 
     const cw = canvas.width, ch = canvas.height;
@@ -3363,26 +3697,29 @@ const CHAPTERS = [
     // 3. DISTINCT BIOME ARCHITECTURE PER STAGE!
     if (th === 'cave') {
       drawCaveBackdrop();
-      // Subtle glowing cave crystal accents on distant pillars
-      ctx.fillStyle = 'rgba(230,238,255,0.24)';
+      // Glowing bioluminescent cyan cave crystal clusters on distant pillars
       for (let i = 0; i < cavePillars.length; i += 2) {
         const pl = cavePillars[i], sx = pl.x - state.camX * 0.28;
-        if (sx < -40 || sx > VW + 40) continue;
+        if (sx < -45 || sx > VW + 45) continue;
         const cy = 115 + (i * 37) % 190;
+        const pulse = 0.22 + 0.14 * Math.sin(state.time * 2.1 + i);
+        stampGlow(sx, cy - 3, 28, pulse, 'cyan', true);
+        ctx.fillStyle = 'rgba(150,235,255,0.44)';
         ctx.beginPath();
-        ctx.moveTo(sx - 5, cy); ctx.lineTo(sx, cy - 14); ctx.lineTo(sx + 5, cy); ctx.lineTo(sx, cy + 8);
+        ctx.moveTo(sx - 5, cy); ctx.lineTo(sx, cy - 15); ctx.lineTo(sx + 5, cy); ctx.lineTo(sx, cy + 8);
         ctx.closePath(); ctx.fill();
       }
     } else if (th === 'snow') {
       drawSnowPeaks();
-      drawTrees(farTrees, 0.24, 'rgba(32,36,42,0.55)', false);
+      drawTrees(farTrees, 0.24, 'rgba(28,36,48,0.58)', false);
     } else if (th === 'factory') {
       drawDistantHills();
-      // Distant industrial smokestacks
-      ctx.fillStyle = 'rgba(14,14,16,0.72)';
+      // Distant industrial smokestacks + warm amber furnace horizon glow
+      ctx.fillStyle = 'rgba(14,12,12,0.78)';
       for (let i = 0; i < factoryStacks.length; i++) {
         const fs2 = factoryStacks[i], sx = fs2.x - state.camX * 0.16;
-        if (sx < -40 || sx > VW + 40) continue;
+        if (sx < -45 || sx > VW + 45) continue;
+        if (i % 3 === 0) stampGlow(sx, GROUND_Y - 12, 72, 0.22 + Math.sin(state.time * 3 + i) * 0.05, 'amber', true);
         ctx.fillRect(sx - fs2.w * 0.5, GROUND_Y - fs2.h, fs2.w, fs2.h + 40);
         ctx.fillRect(sx - fs2.w * 0.72, GROUND_Y - fs2.h, fs2.w * 1.44, 7);
       }
@@ -3391,7 +3728,7 @@ const CHAPTERS = [
       drawDistantHills();
       // Distant ruined gothic spires in Sanctuary biome!
       if (th === 'sanctuary') {
-        ctx.fillStyle = 'rgba(20,20,24,0.68)';
+        ctx.fillStyle = 'rgba(18,18,24,0.72)';
         for (let i = 0; i < sanctuarySpires.length; i++) {
           const sp2 = sanctuarySpires[i], sx = sp2.x - state.camX * 0.15;
           if (sx < -60 || sx > VW + 60) continue;
@@ -3405,8 +3742,8 @@ const CHAPTERS = [
           ctx.closePath(); ctx.fill();
         }
       }
-      drawTrees(farTrees, 0.2, 'rgba(38,38,38,0.72)', false);
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      drawTrees(farTrees, 0.2, 'rgba(34,36,40,0.72)', false);
+      ctx.fillStyle = pal.subRim;
       ctx.beginPath();
       for (let i = 0; i < 3; i++) {
         const rx = ((i * 255 + 85) - state.camX * 0.3) % 765;
@@ -3415,13 +3752,13 @@ const CHAPTERS = [
         ctx.lineTo(dx + 180, GROUND_Y + 40); ctx.lineTo(dx + 56, GROUND_Y + 40); ctx.closePath();
       }
       ctx.fill();
-      drawTrees(midTrees, 0.45, 'rgba(15,15,15,0.88)', true);
+      drawTrees(midTrees, 0.45, 'rgba(14,15,17,0.88)', true);
       if (th === 'spider') drawSpiderWebs();
     }
 
     // Volumetric Rolling Ground Fog Layer (behind world geometry)
     if (th !== 'factory') {
-      ctx.globalAlpha = th === 'cave' ? 0.34 : 0.62;
+      ctx.globalAlpha = th === 'cave' ? 0.36 : 0.64;
       for (let i = 0; i < fogBanks.length; i++) {
         const fb = fogBanks[i];
         ctx.drawImage(fogSprite, fb.x, GROUND_Y - fb.h * 0.72 + fb.yOff, fb.w, fb.h);
@@ -3438,29 +3775,31 @@ const CHAPTERS = [
     cur.memories.forEach(m => {
       const sx = wxToSx(m.x), sy = wyToSy(m.y);
       if (sx < -40 || sx > VW + 40) return;
-      ctx.fillStyle = '#090909';
+      ctx.fillStyle = '#09090b';
       ctx.beginPath();
       ctx.moveTo(sx - 7, sy); ctx.lineTo(sx - 5, sy - 24); ctx.lineTo(sx, sy - 30);
       ctx.lineTo(sx + 5, sy - 24); ctx.lineTo(sx + 7, sy); ctx.closePath(); ctx.fill();
-      stampGlow(sx, sy - 20, m.read ? 14 : 26, m.read ? 0.25 : 0.72);
+      stampGlow(sx, sy - 20, m.read ? 16 : 30, m.read ? 0.25 : 0.72, pal.glow, true);
       ctx.fillStyle = m.read ? 'rgba(255,255,255,0.4)' : '#ffffff';
       ctx.beginPath(); ctx.arc(sx, sy - 20, 2.3, 0, Math.PI * 2); ctx.fill();
     });
 
-    // Multi-Checkpoint Lanterns (with volumetric light beam when lit!)
+    // Multi-Checkpoint Lanterns (volumetric light beam + warm ground light pool!)
     cur.checkpoints.forEach((cp, i) => {
       if (i === 0) return;
       const sx = wxToSx(cp.x), sy = wyToSy(cp.y);
       if (sx < -90 || sx > VW + 90) return;
+      const lanternTint = th === 'cave' ? 'cyan' : (th === 'snow' ? 'ice' : 'amber');
       if (cp.lit) {
-        ctx.globalAlpha = 0.38 + Math.sin(state.time * 2.5 + i) * 0.08;
+        ctx.globalAlpha = 0.36 + Math.sin(state.time * 2.5 + i) * 0.08;
         ctx.drawImage(beamSprite, sx - 32, sy - 240, 64, 240);
         ctx.globalAlpha = 1;
+        stampGlow(sx, sy - 2, 56, 0.26, lanternTint, true);
       }
-      ctx.strokeStyle = '#060606'; ctx.lineWidth = 2.6;
+      ctx.strokeStyle = '#060608'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 54); ctx.stroke();
-      stampGlow(sx, sy - 54, cp.lit ? 68 : 24, cp.lit ? 0.94 : 0.42);
-      ctx.fillStyle = cp.lit ? '#ffffff' : 'rgba(220,220,220,0.55)';
+      stampGlow(sx, sy - 54, cp.lit ? 74 : 26, cp.lit ? 0.92 : 0.42, lanternTint, true);
+      ctx.fillStyle = cp.lit ? '#fffcf2' : 'rgba(220,220,220,0.55)';
       ctx.beginPath(); ctx.arc(sx, sy - 54, 4.2, 0, Math.PI * 2); ctx.fill();
     });
 
@@ -3468,12 +3807,12 @@ const CHAPTERS = [
     if (cur.def.exit) {
       const ex = cur.def.exit, ax = wxToSx(ex.x), ay = wyToSy(ex.y);
       if (ax > -160 && ax < VW + 160) {
-        stampGlow(ax, ay - 46, 112, 0.9);
+        stampGlow(ax, ay - 46, 120, 0.88, th === 'cave' ? 'cyan' : 'gold', true);
         const sw = Math.sin(state.time * 2.1) * 3;
-        ctx.strokeStyle = '#050505'; ctx.lineWidth = 3.2;
+        ctx.strokeStyle = '#050507'; ctx.lineWidth = 3.2;
         ctx.beginPath(); ctx.moveTo(ax - 16, ay); ctx.lineTo(ax - 16, ay - 76); ctx.lineTo(ax + 4, ay - 76); ctx.stroke();
         ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ax + 4, ay - 76); ctx.lineTo(ax + 4 + sw, ay - 56); ctx.stroke();
-        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ax + 4 + sw, ay - 51, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fffdf5'; ctx.beginPath(); ctx.arc(ax + 4 + sw, ay - 51, 6.2, 0, Math.PI * 2); ctx.fill();
       }
     }
 
@@ -3482,7 +3821,7 @@ const CHAPTERS = [
       if (sh.collected) return;
       const sx = wxToSx(sh.x), sy = wyToSy(sh.y + Math.sin(state.time * 3.2 + sh.x) * 5);
       if (sx < -40 || sx > VW + 40) return;
-      stampGlow(sx, sy, 28, 0.78);
+      stampGlow(sx, sy, 32, 0.78, pal.glow, true);
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.moveTo(sx, sy - 8); ctx.lineTo(sx + 5.5, sy);
@@ -3516,25 +3855,46 @@ const CHAPTERS = [
       }
     });
 
-    // Deep Lethal Water (double crest + subtle underwater caustic shimmer!)
+    // Deep Lethal Water (biome tint + real-time Moon/Lantern/Noctis reflections + double crest!)
+    const moonSx = VW * 0.66 - state.camX * 0.022;
     cur.waters.forEach(w => {
       const wx = wxToSx(w.x), sy = wyToSy(w.surfaceY);
       if (wx + w.w < -20 || wx > VW + 20) return;
-      ctx.fillStyle = 'rgba(4,4,4,0.88)'; ctx.fillRect(wx, sy, w.w, VH - sy + 40);
-      // Shimmering underwater caustic streaks
-      ctx.fillStyle = 'rgba(235,240,255,0.08)';
-      for (let k = 0; k < 4; k++) {
-        const cx = wx + ((k * 52 + state.time * 18) % Math.max(24, w.w - 28));
-        ctx.fillRect(cx, sy + 9 + (k % 2) * 8, 22, 2);
+      const wh = VH - sy + 40;
+      ctx.fillStyle = pal.water; ctx.fillRect(wx, sy, w.w, wh);
+      // Real-time clipped reflections (Moon shimmer column, nearby checkpoints, Noctis)
+      ctx.save(); ctx.beginPath(); ctx.rect(wx, sy, w.w, Math.min(120, wh)); ctx.clip();
+      if (th !== 'cave' && moonSx > wx - 40 && moonSx < wx + w.w + 40) {
+        ctx.fillStyle = pal.rim;
+        for (let row = 0; row < 7; row++) {
+          const rw = Math.max(8, 36 - row * 4);
+          const rx = moonSx - rw * 0.5 + Math.sin(state.time * 3.1 + row * 1.3) * (3 + row * 0.9);
+          ctx.globalAlpha = 0.28 - row * 0.032;
+          ctx.fillRect(rx, sy + 5 + row * 7, rw, 2.2);
+        }
+        ctx.globalAlpha = 1;
       }
-      ctx.strokeStyle = 'rgba(245,248,255,0.68)'; ctx.lineWidth = 1.9;
+      if (!state.dead && cat.x + cat.w > w.x - 16 && cat.x < w.x + w.w + 16 && cat.yBottom > w.surfaceY - 20 && cat.yBottom < w.surfaceY + 135) {
+        ctx.globalAlpha = 0.34;
+        drawShadowCat(true, sy + (cat.yBottom - w.surfaceY) * 0.45 + 6);
+        ctx.globalAlpha = 1;
+      }
+      // Shimmering underwater caustic ribbons
+      ctx.fillStyle = pal.subRim;
+      for (let k = 0; k < 5; k++) {
+        const cx = wx + ((k * 56 + state.time * 20) % Math.max(24, w.w - 28));
+        ctx.fillRect(cx, sy + 10 + (k % 3) * 9, 26, 2);
+      }
+      ctx.restore();
+      // Double surface wave crests
+      ctx.strokeStyle = pal.accent; ctx.lineWidth = 2;
       ctx.beginPath();
       for (let x = 0; x <= w.w; x += 12) {
-        const wy = sy + Math.sin(state.time * 3.2 + (w.x + x) * 0.08) * 1.6;
+        const wy = sy + Math.sin(state.time * 3.2 + (w.x + x) * 0.08) * 1.7;
         if (x === 0) ctx.moveTo(wx + x, wy); else ctx.lineTo(wx + x, wy);
       }
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(220,225,235,0.22)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(235,242,255,0.22)'; ctx.lineWidth = 1;
       ctx.beginPath();
       for (let x = 0; x <= w.w; x += 16) {
         const wy = sy + 5 + Math.cos(state.time * 2.5 + (w.x + x) * 0.09) * 1.2;
@@ -3543,48 +3903,93 @@ const CHAPTERS = [
       ctx.stroke();
     });
 
-    // Solid Terrain + SINGLE BATCHED Grass/Snow + Hanging Roots under Floating Ledges!
+    // Solid Terrain (world-locked procedural biome textures + organic rim-light + micro-details!)
     const grassSegs = [];
     const rootSegs = [];
+    const detailSegs = [];
     cur.solids.forEach(s => {
       const sx = wxToSx(s.x), syTop = wyToSy(s.yBottom + s.h);
       const isFloating = s.h < 60;
       const drawH = isFloating ? s.h : Math.max(s.h, VH - syTop + 140);
       if (sx + s.w < -25 || sx > VW + 25) return;
-      ctx.fillStyle = '#050505'; ctx.fillRect(sx, syTop, s.w, drawH);
-      // Subtle underground strata line on deep terrain
-      if (!isFloating && s.w >= 120) {
-        ctx.fillStyle = 'rgba(255,255,255,0.035)';
-        ctx.fillRect(sx + 6, syTop + 26, s.w - 12, 2);
+
+      // World-locked procedural texture fill (zero swimming as camera moves!)
+      ctx.save();
+      ctx.translate(-state.camX, state.camY);
+      ctx.fillStyle = tex;
+      ctx.fillRect(s.x, GROUND_Y - (s.yBottom + s.h), s.w, drawH);
+      ctx.restore();
+
+      // Subtle side-cliff edge shading + bottom bevel on floating ledges
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.fillRect(sx, syTop, 3, drawH);
+      ctx.fillRect(sx + s.w - 3, syTop, 3, drawH);
+      if (isFloating) {
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(sx, syTop + s.h - 4, s.w, 4);
       }
-      // Organic hanging roots/vines under floating shelves
-      if (isFloating && s.w >= 80) {
-        for (let rx = s.x + 18; rx < s.x + s.w - 14; rx += 32) {
+
+      // Organic hanging roots / chains / icicles under floating shelves
+      if (isFloating && s.w >= 70) {
+        for (let rx = s.x + 18; rx < s.x + s.w - 14; rx += 30) {
           const rLen = 10 + ((rx * 17) % 18);
           rootSegs.push(wxToSx(rx), syTop + s.h, rLen, Math.sin(state.time * 1.6 + rx * 0.05) * 2.2);
         }
       }
-      if (s.w >= 50 && s.yBottom + s.h >= -10) {
+
+      if (s.w >= 45 && s.yBottom + s.h >= -10) {
         if (th === 'snow') {
-          ctx.fillStyle = 'rgba(248,250,255,0.84)';
+          // Crisp snow crust + subtle frozen mirror reflection strip
+          ctx.fillStyle = 'rgba(242,250,255,0.90)';
           ctx.fillRect(sx, syTop, s.w, 4.5);
-          ctx.fillStyle = 'rgba(210,222,240,0.28)';
-          ctx.fillRect(sx, syTop + 4.5, s.w, 2.5);
+          ctx.fillStyle = pal.subRim;
+          ctx.fillRect(sx, syTop + 4.5, s.w, 7);
+          if (!state.dead && cat.x + cat.w > s.x && cat.x < s.x + s.w && Math.abs(cat.yBottom - (s.yBottom + s.h)) < 44) {
+            ctx.save(); ctx.beginPath(); ctx.rect(sx, syTop + 2, s.w, 18); ctx.clip();
+            ctx.globalAlpha = 0.22;
+            drawShadowCat(true, syTop + 4);
+            ctx.globalAlpha = 1;
+            ctx.restore();
+          }
         } else {
-          ctx.fillStyle = th === 'cave' ? 'rgba(220,225,235,0.32)' : 'rgba(255,255,255,0.26)';
-          ctx.fillRect(sx, syTop, s.w, 2.2);
-          if (th !== 'cave' && th !== 'factory') {
-            const startBx = Math.max(s.x + 12, Math.floor((state.camX - 10) / 22) * 22);
-            const endBx = Math.min(s.x + s.w - 12, state.camX + VW + 10);
-            for (let bx = startBx; bx < endBx; bx += 22) {
+          // Crisp biome-tinted rim-light + subsurface scatter strip
+          ctx.fillStyle = pal.rim;
+          ctx.fillRect(sx, syTop, s.w, 2.4);
+          ctx.fillStyle = pal.subRim;
+          ctx.fillRect(sx, syTop + 2.4, s.w, 6);
+
+          const startBx = Math.max(s.x + 12, Math.floor((state.camX - 10) / 22) * 22);
+          const endBx = Math.min(s.x + s.w - 12, state.camX + VW + 10);
+          if (th === 'factory') {
+            for (let bx = startBx; bx < endBx; bx += 28) detailSegs.push(wxToSx(bx), syTop + 7, 1);
+          } else if (th === 'cave') {
+            for (let bx = startBx; bx < endBx; bx += 44) detailSegs.push(wxToSx(bx), syTop + 5, 2);
+          } else if (th === 'sanctuary') {
+            for (let bx = startBx; bx < endBx; bx += 36) detailSegs.push(wxToSx(bx), syTop + 6, 3);
+          } else {
+            for (let bx = startBx; bx < endBx; bx += 20) {
               grassSegs.push(wxToSx(bx), syTop, 5 + ((bx * 13) % 7), Math.sin(state.time * 2.2 + bx * 0.06) * 2.5);
             }
           }
         }
       }
     });
+    if (detailSegs.length) {
+      if (th === 'factory') {
+        ctx.fillStyle = 'rgba(248,198,136,0.34)';
+        for (let i = 0; i < detailSegs.length; i += 3) ctx.fillRect(detailSegs[i] - 1.5, detailSegs[i + 1], 3, 3);
+      } else if (th === 'cave') {
+        ctx.fillStyle = 'rgba(142,226,248,0.42)';
+        for (let i = 0; i < detailSegs.length; i += 3) {
+          ctx.beginPath(); ctx.moveTo(detailSegs[i] - 3, detailSegs[i + 1]); ctx.lineTo(detailSegs[i], detailSegs[i + 1] - 7); ctx.lineTo(detailSegs[i] + 3, detailSegs[i + 1]); ctx.closePath(); ctx.fill();
+        }
+      } else if (th === 'sanctuary') {
+        ctx.fillStyle = 'rgba(248,238,210,0.22)';
+        for (let i = 0; i < detailSegs.length; i += 3) ctx.fillRect(detailSegs[i] - 4, detailSegs[i + 1], 8, 2);
+      }
+    }
     if (grassSegs.length) {
-      ctx.strokeStyle = '#050505'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+      ctx.strokeStyle = '#050606'; ctx.lineWidth = 1.9; ctx.lineCap = 'round';
       ctx.beginPath();
       for (let i = 0; i < grassSegs.length; i += 4) {
         ctx.moveTo(grassSegs[i], grassSegs[i+1] + 1);
@@ -3593,7 +3998,8 @@ const CHAPTERS = [
       ctx.stroke();
     }
     if (rootSegs.length) {
-      ctx.strokeStyle = 'rgba(8,8,10,0.92)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.strokeStyle = th === 'snow' || th === 'cave' ? pal.rim : 'rgba(8,9,11,0.92)';
+      ctx.lineWidth = th === 'factory' ? 2.0 : 1.6; ctx.lineCap = 'round';
       ctx.beginPath();
       for (let i = 0; i < rootSegs.length; i += 4) {
         ctx.moveTo(rootSegs[i], rootSegs[i+1] - 1);
@@ -3606,13 +4012,12 @@ const CHAPTERS = [
     cur.levers.forEach(lv => {
       const lx = wxToSx(lv.x), ly = wyToSy(lv.yBottom);
       if (lx > -50 && lx < VW + 50) {
-        // Lever base + tilting handle + glowing orb
-        ctx.fillStyle = '#080808'; ctx.fillRect(lx - 10, ly - 6, 20, 6);
+        ctx.fillStyle = '#08080a'; ctx.fillRect(lx - 10, ly - 6, 20, 6);
         const ang = lv.pulled ? 0.55 : -0.55;
         const hx = lx + Math.sin(ang) * 24, hy = ly - 6 - Math.cos(ang) * 24;
         ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = 2.6;
         ctx.beginPath(); ctx.moveTo(lx, ly - 6); ctx.lineTo(hx, hy); ctx.stroke();
-        stampGlow(hx, hy, lv.pulled ? 22 : 30, lv.pulled ? 0.5 : 0.82);
+        stampGlow(hx, hy, lv.pulled ? 24 : 34, lv.pulled ? 0.55 : 0.85, pal.glow, true);
         ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(hx, hy, 4, 0, Math.PI * 2); ctx.fill();
       }
       if (lv.bridge) {
@@ -3622,8 +4027,9 @@ const CHAPTERS = [
           ctx.save();
           ctx.translate(bx, by);
           ctx.rotate(-(1 - lv.bridgeAmt) * Math.PI * 0.48);
-          ctx.fillStyle = '#0b0b0b'; ctx.fillRect(0, 0, b.w, b.h);
-          ctx.strokeStyle = lv.pulled ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.34)';
+          ctx.fillStyle = woodPattern; ctx.fillRect(0, 0, b.w, b.h);
+          ctx.fillStyle = pal.rim; ctx.fillRect(0, 0, b.w, 2.2);
+          ctx.strokeStyle = lv.pulled ? pal.accent : 'rgba(255,255,255,0.34)';
           ctx.lineWidth = 1.6; ctx.strokeRect(1, 1, b.w - 2, b.h - 2);
           ctx.restore();
         }
@@ -3857,29 +4263,34 @@ const CHAPTERS = [
       drawAlba(a.x, a.y, a.fled ? 1 : -1, a.fled, false, 0);
     }
 
-    // Crates
+    // Crates (textured timber planks + cross-brace + rivets)
     cur.crates.forEach(c => {
       const sx = wxToSx(c.x), sy = wyToSy(c.yBottom + c.h);
       if (sx + c.w < -20 || sx > VW + 20) return;
-      ctx.fillStyle = '#0e0e0e'; ctx.fillRect(sx, sy, c.w, c.h);
-      ctx.strokeStyle = c.buoyant ? 'rgba(255,255,255,0.62)' : 'rgba(245,245,245,0.46)';
-      ctx.lineWidth = 1.8; ctx.strokeRect(sx + 1, sy + 1, c.w - 2, c.h - 2);
-      ctx.beginPath(); ctx.moveTo(sx + 5, sy + 5); ctx.lineTo(sx + c.w - 5, sy + c.h - 5); ctx.moveTo(sx + c.w - 5, sy + 5); ctx.lineTo(sx + 5, sy + c.h - 5); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.65)';
-      ctx.fillRect(sx + 4, sy + 4, 2.5, 2.5); ctx.fillRect(sx + c.w - 6, sy + 4, 2.5, 2.5);
-      ctx.fillRect(sx + 4, sy + c.h - 6, 2.5, 2.5); ctx.fillRect(sx + c.w - 6, sy + c.h - 6, 2.5, 2.5);
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = woodPattern; ctx.fillRect(0, 0, c.w, c.h);
+      ctx.fillStyle = pal.rim; ctx.fillRect(0, 0, c.w, 2.2);
+      ctx.strokeStyle = c.buoyant ? pal.accent : 'rgba(245,245,245,0.46)';
+      ctx.lineWidth = 1.8; ctx.strokeRect(1, 1, c.w - 2, c.h - 2);
+      ctx.beginPath(); ctx.moveTo(5, 5); ctx.lineTo(c.w - 5, c.h - 5); ctx.moveTo(c.w - 5, 5); ctx.lineTo(5, c.h - 5); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.68)';
+      ctx.fillRect(4, 4, 2.5, 2.5); ctx.fillRect(c.w - 6, 4, 2.5, 2.5);
+      ctx.fillRect(4, c.h - 6, 2.5, 2.5); ctx.fillRect(c.w - 6, c.h - 6, 2.5, 2.5);
+      ctx.restore();
     });
 
-    // Boulders
+    // Boulders (textured basalt rock + faceted cracks + rim highlight)
     cur.boulders.forEach(b => {
       if (b.state === 'broken') return;
       const sx = wxToSx(b.x), cy = wyToSy(b.y);
       if (sx < -60 || sx > VW + 60) return;
-      if (b.state === 'hanging') { ctx.strokeStyle = '#070707'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, cy); ctx.stroke(); }
+      if (b.state === 'hanging') { ctx.strokeStyle = '#070709'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, cy); ctx.stroke(); }
       ctx.save(); ctx.translate(sx, cy); ctx.rotate(b.rot);
-      ctx.fillStyle = '#080808'; ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 1.8;
+      ctx.fillStyle = terrainPatterns.cave; ctx.strokeStyle = pal.rim; ctx.lineWidth = 1.9;
       ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-b.r * 0.6, -4); ctx.lineTo(b.r * 0.5, 6); ctx.stroke(); ctx.restore();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(-b.r * 0.6, -4); ctx.lineTo(b.r * 0.5, 6); ctx.moveTo(0, -b.r * 0.55); ctx.lineTo(b.r * 0.2, b.r * 0.35); ctx.stroke();
+      ctx.restore();
     });
 
     // Bear Traps
@@ -3960,12 +4371,13 @@ const CHAPTERS = [
     }
     ctx.globalAlpha = 1;
 
-    // Bioluminescent Fireflies / Spores (Forest, Cave & Sanctuary)
-    if (th === 'forest' || th === 'cave' || th === 'sanctuary') {
+    // Bioluminescent Fireflies / Spores (Forest, Cave, Factory Embers & Sanctuary)
+    if (th === 'forest' || th === 'cave' || th === 'sanctuary' || th === 'factory') {
+      const ffTint = th === 'cave' ? 'cyan' : (th === 'factory' ? 'amber' : (th === 'sanctuary' ? 'gold' : 'white'));
       for (let i = 0; i < fireflies.length; i++) {
         const ff = fireflies[i];
         const pulse = 0.25 + 0.65 * Math.abs(Math.sin(state.time * ff.spd + ff.ph));
-        stampGlow(ff.x, ff.y, 12, pulse * 0.55);
+        stampGlow(ff.x, ff.y, 14, pulse * 0.62, ffTint, true);
         ctx.fillStyle = `rgba(255,255,255,${pulse * 0.85})`;
         ctx.fillRect(ff.x - 1, ff.y - 1, 2, 2);
       }
@@ -3974,7 +4386,7 @@ const CHAPTERS = [
     // Batched Weather Overlays
     if (th === 'rain' || th === 'storm') {
       const slant = th === 'storm' ? 0.34 : 0.22;
-      ctx.strokeStyle = th === 'storm' ? 'rgba(242,242,248,0.40)' : 'rgba(235,235,240,0.30)';
+      ctx.strokeStyle = th === 'storm' ? 'rgba(225,238,255,0.44)' : 'rgba(215,230,248,0.32)';
       ctx.lineWidth = th === 'storm' ? 1.35 : 1.1;
       ctx.beginPath();
       for (let i = 0; i < raindrops.length; i++) {
@@ -3983,7 +4395,7 @@ const CHAPTERS = [
       }
       ctx.stroke();
     } else if (th === 'snow') {
-      ctx.fillStyle = 'rgba(255,255,255,0.84)';
+      ctx.fillStyle = 'rgba(242,250,255,0.88)';
       ctx.beginPath();
       for (let i = 0; i < snowflakes.length; i++) {
         const s = snowflakes[i];
@@ -4000,9 +4412,8 @@ const CHAPTERS = [
     }
     ctx.fill();
 
-    if (th !== 'cave' && th !== 'snow') {
-      drawTrees(fgTrees, 1.38, 'rgba(3,3,3,0.88)', false);
-    }
+    // 2.5D All-Biome Foreground Parallax Layer (1.38x)
+    drawForegroundParallax(th);
     ctx.drawImage(vigCache, 0, 0);
 
     // Subtle Limbo Cinema Film Grain (pre-rendered sprite, zero per-frame allocations!)
