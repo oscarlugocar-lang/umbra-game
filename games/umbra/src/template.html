@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#050505" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Cpath d='M16 28 L20 14 L28 24 L36 24 L44 14 L48 28 Q48 46 32 46 Q16 46 16 28Z' fill='%23181818'/%3E%3Ccircle cx='25' cy='32' r='3.5' fill='%23fff'/%3E%3Ccircle cx='39' cy='32' r='3.5' fill='%23fff'/%3E%3C/svg%3E" />
-<title>UMBRA v15 — Edición Play Store · Cuerdas, Persecución &amp; Sigilo Limbo</title>
+<title>UMBRA v16 — Edición Play Store · Pulido Limbo</title>
 <style>
   * {
     box-sizing: border-box; margin: 0; padding: 0;
@@ -194,13 +194,15 @@
   }
   .controls.hidden { opacity: 0; pointer-events: none; }
   .move-pad {
+    position: relative;
     pointer-events: auto;
     width: 178px; height: 76px; border-radius: 18px;
     background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2);
     box-shadow: 0 6px 24px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12);
     display: grid; grid-template-columns: 1fr 1fr;
-    overflow: hidden; touch-action: none;
+    overflow: visible; touch-action: none;
   }
+  .move-pad::before { content: ''; position: absolute; inset: -14px; }
   .move-half {
     display: flex; align-items: center; justify-content: center;
     font-size: 20px; color: rgba(240,240,240,0.82); pointer-events: none;
@@ -225,6 +227,7 @@
   .grab-pad.active { background: rgba(255,255,255,0.36); border-color: #fff; color: #fff; }
 
   .jump-pad {
+    position: relative;
     pointer-events: auto;
     width: 122px; height: 76px; border-radius: 18px;
     background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.24);
@@ -233,6 +236,7 @@
     letter-spacing: 0.18em; display: flex; align-items: center; justify-content: center;
     touch-action: none;
   }
+  .jump-pad::before { content: ''; position: absolute; inset: -14px; }
   .jump-pad.active {
     background: rgba(255,255,255,0.28); border-color: rgba(255,255,255,0.82); color: #fff;
   }

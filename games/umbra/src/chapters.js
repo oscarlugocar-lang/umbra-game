@@ -513,7 +513,7 @@ const CHAPTERS = [
     ropes: [
       { ax: 4680, ay: 285, len: 200, phase: -0.2 }
     ],
-    spiderChase: { triggerX: 290, startX: 80, stopX: 1620, baseY: 0, speed: 138 },
+    spiderChase: { triggerX: 340, startX: 40, stopX: 1620, baseY: 0, speed: 112 },
     puddles: [{ x: 125, y: 0, w: 110 }, { x: 2045, y: 0, w: 110 }, { x: 5600, y: 0, w: 105 }],
     crows: [{ x: 825, y: 0 }, { x: 2800, y: 0 }, { x: 5300, y: 0 }],
     props: [{ type: 'arch', x: 835, y: 0, h: 108 }, { type: 'ruin', x: 2440, y: 84, h: 72 }, { type: 'arch', x: 5650, y: 0, h: 108 }],
@@ -824,7 +824,7 @@ const CHAPTERS = [
       { x: 5475, yBottom: 0, w: 34, h: 12 }
     ],
     crates: [], waters: [], lifts: [], hLifts: [], springs: [], plates: [], gates: [],
-    spiderChase: { triggerX: 2620, startX: 2420, stopX: 3560, baseY: 0, speed: 146 },
+    spiderChase: { triggerX: 2660, startX: 2380, stopX: 3560, baseY: 0, speed: 120 },
     puddles: [{ x: 120, y: 0, w: 95 }, { x: 4035, y: 0, w: 105 }, { x: 5545, y: 0, w: 105 }],
     crows: [{ x: 265, y: 0 }, { x: 5060, y: 0 }, { x: 5625, y: 0 }],
     props: [{ type: 'ruin', x: 495, y: 0, h: 82 }, { type: 'arch', x: 2180, y: 0, h: 108 }, { type: 'ruin', x: 5085, y: 0, h: 88 }],

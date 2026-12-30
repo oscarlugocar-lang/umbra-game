@@ -586,8 +586,10 @@
     runPhase: 0, stepTimer: 0, blinkTimer: 2.5, blink: false,
     earTwitch: 0, squashX: 1, squashY: 1,
     lightExposure: 0, inLight: false, tailAng: 0, tailVel: 0,
+    tilt: 0, ropeAngle: 0,
     onLift: null, onHLift: null, onSwing: null, onRope: null, ropeCd: 0
   };
+  function haptic(ms = 12) { try { if (navigator && navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
 
   function showCue(num, name, story) {
     document.getElementById('cue-num').textContent = num;
@@ -1450,38 +1452,41 @@
     if (cat.ropeCd > 0) cat.ropeCd -= dt;
     if (cat.jumpBuffer > 0) cat.jumpBuffer -= dt;
 
-    // 7a. Swinging Ropes / Vines (classic Limbo pendulum physics!)
+    // 7a. Swinging Ropes / Vines (smooth, natural Limbo pendulum physics!)
     if (cur.ropes && cur.ropes.length) {
       cur.ropes.forEach(rp => {
         if (cat.onRope === rp) {
-          rp.angVel += (-Math.sin(rp.ang) * 9.5 + dir * 7.8) * dt;
-          rp.angVel *= Math.pow(0.55, dt);
-          rp.ang = Math.max(-0.92, Math.min(0.92, rp.ang + rp.angVel * dt));
+          rp.angVel += (-Math.sin(rp.ang) * 7.8 + dir * 6.2) * dt;
+          rp.angVel *= Math.pow(0.42, dt);
+          rp.ang = Math.max(-0.78, Math.min(0.78, rp.ang + rp.angVel * dt));
         } else {
-          rp.angVel += (-Math.sin(rp.ang) * 6.0) * dt;
-          rp.angVel *= Math.pow(0.32, dt);
+          rp.angVel += (-Math.sin(rp.ang) * 5.2) * dt;
+          rp.angVel *= Math.pow(0.26, dt);
           rp.ang += rp.angVel * dt;
         }
       });
     }
     if (cat.onRope) {
       const rp = cat.onRope;
-      const grabLen = rp.len * 0.86;
+      const grabLen = rp.grabFrac ? rp.len * rp.grabFrac : rp.len * 0.84;
       cat.x = rp.ax + Math.sin(rp.ang) * grabLen - cat.w * 0.5;
-      cat.yBottom = rp.ay - Math.cos(rp.ang) * grabLen - cat.h * 0.45;
+      cat.yBottom = rp.ay - Math.cos(rp.ang) * grabLen - cat.h * 0.55;
+      cat.ropeAngle += (rp.ang * 0.85 - cat.ropeAngle) * Math.min(1, dt * 12);
       cat.vx = 0; cat.vy = 0; cat.grounded = false; cat.coyote = 0;
       if (cat.jumpBuffer > 0) {
-        cat.jumpBuffer = 0; cat.ropeCd = 0.42;
-        cat.vx = rp.angVel * rp.len * 0.95 + dir * 135;
-        cat.vy = 575; cat.squashX = 0.82; cat.squashY = 1.22;
-        cat.onRope = null; Audio.jump();
-        spawnParticles(cat.x + cat.w * 0.5, cat.yBottom + 10, 6, 'rgba(225,235,220,0.68)', 90, 0.34);
+        cat.jumpBuffer = 0; cat.ropeCd = 0.48;
+        const swingMom = rp.angVel * rp.len * 0.65;
+        cat.vx = Math.max(-240, Math.min(240, swingMom + dir * 145));
+        cat.vy = 545; cat.squashX = 0.88; cat.squashY = 1.15;
+        cat.onRope = null; cat.ropeAngle = 0; Audio.jump(); haptic(14);
+        spawnParticles(cat.x + cat.w * 0.5, cat.yBottom + 10, 6, 'rgba(225,235,220,0.68)', 85, 0.34);
       }
-      // Update chase even while swinging!
+      // Fair rubber-banded chase even while swinging!
       if (cur.spiderChase && cur.spiderChase.active && !cur.spiderChase.done) {
-        const sc = cur.spiderChase;
-        sc.x += sc.speed * dt; sc.legPhase += dt * 11;
-        if (Math.abs(cat.x - sc.x) < 44 && cat.yBottom < sc.baseY + 95) { killCat(false); return; }
+        const sc = cur.spiderChase, gap = cat.x - sc.x;
+        const rMul = gap < 110 ? 0.58 : (gap > 270 ? 1.18 : 1.0);
+        sc.x += sc.speed * rMul * dt; sc.legPhase += dt * (8 + rMul * 3);
+        if (gap < 40 && cat.yBottom < sc.baseY + 88) { haptic(45); killCat(false); return; }
       }
       const lookR = cat.facing * 26;
       const tcxR = Math.max(0, Math.min(cur.def.worldW - VW, cat.x + cat.w * 0.5 + lookR - VW * 0.48));
@@ -1489,34 +1494,48 @@
       state.camX += (tcxR - state.camX) * Math.min(1, dt * 6.5);
       state.camY += (tcyR - state.camY) * Math.min(1, dt * 5.2);
       return;
-    } else if (cur.ropes && cur.ropes.length && cat.ropeCd <= 0 && !cat.grounded) {
-      const catCxR = cat.x + cat.w * 0.5, catCyR = cat.yBottom + cat.h * 0.6;
-      for (const rp of cur.ropes) {
-        const ex = rp.ax + Math.sin(rp.ang) * rp.len * 0.82;
-        const ey = rp.ay - Math.cos(rp.ang) * rp.len * 0.82;
-        if (Math.hypot(catCxR - ex, catCyR - ey) < 28) {
-          cat.onRope = rp; rp.angVel += cat.vx * 0.0085; cat.vx = 0; cat.vy = 0;
-          cat.onLift = null; cat.onHLift = null; cat.onSwing = null; cat.grabbing = null;
-          Audio.click(); break;
+    } else {
+      cat.ropeAngle *= Math.pow(0.02, dt);
+      if (cur.ropes && cur.ropes.length && cat.ropeCd <= 0 && !cat.grounded) {
+        const catCxR = cat.x + cat.w * 0.5, catCyR = cat.yBottom + cat.h * 0.6;
+        for (const rp of cur.ropes) {
+          // Forgiving grab anywhere along lower 45% of the rope!
+          let bestFrac = 0, bestD = 999;
+          for (const f of [0.58, 0.70, 0.82, 0.92]) {
+            const ex = rp.ax + Math.sin(rp.ang) * rp.len * f;
+            const ey = rp.ay - Math.cos(rp.ang) * rp.len * f;
+            const d = Math.hypot(catCxR - ex, catCyR - ey);
+            if (d < bestD) { bestD = d; bestFrac = f; }
+          }
+          if (bestD < 30) {
+            rp.grabFrac = bestFrac;
+            cat.onRope = rp; rp.angVel = Math.max(-1.6, Math.min(1.6, rp.angVel + cat.vx * 0.0055));
+            cat.vx = 0; cat.vy = 0;
+            cat.onLift = null; cat.onHLift = null; cat.onSwing = null; cat.grabbing = null;
+            Audio.click(); haptic(12); break;
+          }
         }
       }
     }
 
-    // 7b. Giant Shadow Spider Chase Set-Piece (Limbo adrenaline!)
+    // 7b. Giant Shadow Spider Chase Set-Piece (Fair rubber-banded Limbo tension!)
     if (cur.spiderChase && !cur.spiderChase.done) {
       const sc = cur.spiderChase;
       if (!sc.active && cat.x >= sc.triggerX && cat.x < sc.stopX) {
-        sc.active = true; sc.x = Math.min(sc.startX, cat.x - 165);
-        state.shake = 10; Audio.spider();
+        sc.active = true; sc.x = Math.min(sc.startX, cat.x - 245);
+        state.shake = 9; Audio.spider(); haptic(32);
         showWhisper('⚠ ¡CORRE! Te persigue la sombra');
       }
       if (sc.active) {
-        sc.x += sc.speed * dt;
-        sc.legPhase += dt * 11;
+        const gap = cat.x - sc.x;
+        // Smart fair rubber-banding: slows when close so jumps aren't unfair, speeds up when far to keep drama!
+        const rMul = gap < 105 ? 0.60 : (gap > 265 ? 1.18 : 1.0);
+        sc.x += sc.speed * rMul * dt;
+        sc.legPhase += dt * (8 + rMul * 3.2);
         sc.roarCd -= dt;
-        if (sc.roarCd <= 0) { sc.roarCd = 2.6; Audio.spider(); state.shake = Math.max(state.shake, 4); }
-        if (cat.x >= sc.stopX) { sc.done = true; sc.active = false; Audio.chime(); showWhisper('✦ Estás a salvo...'); }
-        else if (cat.x < sc.x + 42 && cat.yBottom < sc.baseY + 95) { killCat(false); return; }
+        if (sc.roarCd <= 0) { sc.roarCd = 2.8; Audio.spider(); state.shake = Math.max(state.shake, gap < 150 ? 5.5 : 3); }
+        if (cat.x >= sc.stopX) { sc.done = true; sc.active = false; Audio.chime(); haptic(18); showWhisper('✦ Estás a salvo...'); }
+        else if (gap < 36 && cat.yBottom < sc.baseY + 86) { haptic(45); killCat(false); return; }
       }
     }
 
@@ -2309,6 +2328,10 @@
     if (isReflection) { ctx.scale(cat.facing * cat.squashX, -cat.squashY * 0.72); ctx.globalAlpha = 0.28; }
     else {
       ctx.scale(cat.facing * cat.squashX, cat.squashY);
+      // Smooth dynamic rotation: cling to rope angle OR subtle acceleration/air lean
+      const airTilt = cat.grounded ? (Math.max(-0.14, Math.min(0.14, cat.vx * 0.00055 * cat.facing)))
+        : (cat.onRope ? cat.ropeAngle * cat.facing : Math.max(-0.24, Math.min(0.24, -cat.vy * 0.00038)));
+      ctx.rotate(airTilt);
       if (cat.grounded) { ctx.fillStyle = 'rgba(0,0,0,0.52)'; ctx.beginPath(); ctx.ellipse(0, 0.5, 16, 2.8, 0, 0, Math.PI * 2); ctx.fill(); }
     }
 
@@ -2321,10 +2344,32 @@
     ctx.bezierCurveTo(-20 - tailBend * 0.35, -14 - bob, -23 - tailBend * 0.75, -26 - bob + tailWag * 0.5, -17 + tailWag * 0.6 - tailBend, -32 - bob + Math.abs(tailBend) * 0.25);
     ctx.stroke();
 
+    // 3 distinct mid-air Limbo poses: rising (stretched), apex (tucked), falling (braced)
     ctx.beginPath();
-    ctx.moveTo(-8, -9 - bob); ctx.lineTo(-9 - stride * 0.85, -1); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-5 + stride * 0.7, -1);
-    if (cat.pushing) { ctx.moveTo(8, -10 - bob); ctx.lineTo(15, -13 - bob); ctx.moveTo(6, -9 - bob); ctx.lineTo(10, -1); }
-    else { ctx.moveTo(6, -9 - bob); ctx.lineTo(6 + stride * 0.9, -1); ctx.moveTo(9, -9 - bob); ctx.lineTo(9 - stride * 0.7, -1); }
+    if (cat.onRope) {
+      ctx.moveTo(-8, -9 - bob); ctx.lineTo(-10, -2); ctx.moveTo(-4, -9 - bob); ctx.lineTo(-2, -1);
+      ctx.moveTo(6, -12 - bob); ctx.lineTo(12, -24 - bob); ctx.moveTo(8, -11 - bob); ctx.lineTo(10, -22 - bob);
+    } else if (!cat.grounded) {
+      if (cat.vy > 140) {
+        // Rising leap: front paws forward, back legs stretched back
+        ctx.moveTo(-8, -9 - bob); ctx.lineTo(-14, 1); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-9, 2);
+        ctx.moveTo(6, -9 - bob); ctx.lineTo(13, -5); ctx.moveTo(9, -9 - bob); ctx.lineTo(15, -3);
+      } else if (cat.vy < -140) {
+        // Falling brace: paws angled down ready to land
+        ctx.moveTo(-8, -9 - bob); ctx.lineTo(-10, 3); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-6, 4);
+        ctx.moveTo(6, -9 - bob); ctx.lineTo(9, 4); ctx.moveTo(9, -9 - bob); ctx.lineTo(12, 3);
+      } else {
+        // Apex tucked
+        ctx.moveTo(-8, -9 - bob); ctx.lineTo(-6, -2); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-2, -1);
+        ctx.moveTo(6, -9 - bob); ctx.lineTo(9, -2); ctx.moveTo(9, -9 - bob); ctx.lineTo(11, -3);
+      }
+    } else if (cat.pushing) {
+      ctx.moveTo(-8, -9 - bob); ctx.lineTo(-9 - stride * 0.85, -1); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-5 + stride * 0.7, -1);
+      ctx.moveTo(8, -10 - bob); ctx.lineTo(15, -13 - bob); ctx.moveTo(6, -9 - bob); ctx.lineTo(10, -1);
+    } else {
+      ctx.moveTo(-8, -9 - bob); ctx.lineTo(-9 - stride * 0.85, -1); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-5 + stride * 0.7, -1);
+      ctx.moveTo(6, -9 - bob); ctx.lineTo(6 + stride * 0.9, -1); ctx.moveTo(9, -9 - bob); ctx.lineTo(9 - stride * 0.7, -1);
+    }
     ctx.stroke();
 
     ctx.beginPath(); ctx.ellipse(-1, -12 - bob, 12.8, 7.0, cat.pushing ? -0.15 : (moving ? 0.06 : 0), 0, Math.PI * 2); ctx.fill();
@@ -3016,22 +3061,27 @@
       });
     }
 
-    // NEW Limbo Mechanic: Swinging Ropes / Vines!
+    // Limbo Swinging Ropes / Vines (flexible catenary curve with weight sag!)
     if (cur.ropes && cur.ropes.length) {
       cur.ropes.forEach(rp => {
         const ax = wxToSx(rp.ax), ay = wyToSy(rp.ay);
         const ex = wxToSx(rp.ax + Math.sin(rp.ang) * rp.len);
         const ey = wyToSy(rp.ay - Math.cos(rp.ang) * rp.len);
         if (Math.min(ax, ex) > VW + 60 || Math.max(ax, ex) < -60) return;
-        ctx.strokeStyle = '#080a08'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
-        ctx.strokeStyle = pal.rim; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(ax + 1.5, ay); ctx.lineTo(ex + 1.5, ey); ctx.stroke();
-        // Rope grip knot / glowing tip so player reads grab zone instantly!
-        const kx = ax + (ex - ax) * 0.84, ky = ay + (ey - ay) * 0.84;
-        stampGlow(kx, ky, 20, 0.42, pal.glow, true);
-        ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(kx, ky, 5.5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.5; ctx.stroke();
+        const lag = (rp.angVel || 0) * -14;
+        const mx = (ax + ex) * 0.5 + lag;
+        const my = (ay + ey) * 0.5 + (cat.onRope === rp ? 10 : 4);
+        ctx.strokeStyle = '#080a08'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+        ctx.strokeStyle = pal.rim; ctx.lineWidth = 1.25;
+        ctx.beginPath(); ctx.moveTo(ax + 1.5, ay); ctx.quadraticCurveTo(mx + 1.5, my, ex + 1.5, ey); ctx.stroke();
+        // Rope grip knots along the lower half for instant visual clarity
+        const t = rp.grabFrac || 0.84;
+        const kx = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * mx + t * t * ex;
+        const ky = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * my + t * t * ey;
+        stampGlow(kx, ky, cat.onRope === rp ? 24 : 18, cat.onRope === rp ? 0.55 : 0.36, pal.glow, true);
+        ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(kx, ky, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.4; ctx.stroke();
       });
     }
 
