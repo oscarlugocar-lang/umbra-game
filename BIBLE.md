@@ -1,18 +1,16 @@
-# BIBLE.md — UMBRA v3 (Pure Simple Limbo · Shadow Cat)
+# BIBLE.md — UMBRA v4 (El Gato de Sombras · 5 Chapters + Graphics Upgrade)
 
-## Pivot Summary
-- Killed v2 auto-runner/spider chase (felt buggy and overly busy).
-- Built **v3** as a calm, ultra-simple, classic *Limbo*-style exploration & puzzle platformer starring a **Shadow Cat** (pointed ears, glowing eyes, swaying tail, 4-legged stride).
+## Active Scope (v4)
+Calm, pure *Limbo*-style vertical mobile puzzle-platformer starring the **Shadow Cat**, upgraded across 5 handcrafted chapters and a full atmospheric graphics pass:
 
-## Core Loop
-1. Walk left/right at your own calm pace and jump cleanly in a misty monochrome forest.
-2. Solve 2 classic tactile Limbo puzzles (no text walls needed):
-   - **Puzzle 1:** Push a wooden crate against a tall stone ledge and climb up.
-   - **Puzzle 2:** Jump a bear trap, then push a crate onto a wired pressure plate to keep a heavy stone gate open.
-3. Reach the pale Moonlight Archway to complete the chapter.
+### Graphics & Atmosphere Pass (`game-glossary` + `aura-check`)
+- **5-layer depth parallax**: Moon disc with drifting mist clouds, distant ruined jagged hills, far pines, gnarled mid trees with hanging vines & startled flying crows, ink-black foreground with organic terrain ridge, dangling roots, contact shadows, and blurred sweeping foreground silhouettes.
+- **Per-chapter atmosphere**: Silver mist & fireflies (I), drifting ash & ruins (II), atmospheric monochrome rain with water puddles & live mirrored cat reflections (III), industrial chains, glowing sparks & counterweight lift (IV), rising spores, giant moon & mirror pool finale (V).
+- **Upgraded Shadow Cat**: Flowing tail, twitching ears, subtle whiskers, soft fur outline, crouch/jump squash-and-stretch, glowing eyes that reflect in water puddles.
 
-## Technical & Mobile Invariants
-- Native 9:16 portrait framing (`VW = 460`, ground at ~64% screen height, camera strictly centered on the cat — NEVER crops the character).
-- Pointer-event multi-touch tracking (`pointerId` sets + left-zone thumb slide for `◀`/`▶` + right-zone `SALTAR`) — zero stuck keys, zero double-fires.
-- Zero softlocks (crates bounded on flat floors away from pits).
-- End-to-end verified in a `390×844` headless browser before shipping.
+### 5 Handcrafted Chapters (All Zero-Softlock Verified)
+1. **I · El Bosque Silencioso** — Firefly guide, chasm jump, crate-climb puzzle, startled crows.
+2. **II · La Compuerta de Piedra** — Bear trap, wired pressure plate + latched crate slot, stone gate.
+3. **III · El Puente de Lluvia** — Monochrome rain, reflective puddles, crumbling bridges, ruin climb.
+4. **IV · El Molino de Hierro** — Slow swinging pendulum saws, moving counterweight lift, latching switch.
+5. **V · El Santuario Lunar** — Crumbling gap, lift + drop-crate-onto-plate finale, mirror pool & Pale Archway.

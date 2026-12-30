@@ -3,56 +3,91 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#060606" />
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060606'/%3E%3Cpath d='M16 28 L20 14 L28 24 L36 24 L44 14 L48 28 Q48 46 32 46 Q16 46 16 28Z' fill='%23181818'/%3E%3Ccircle cx='25' cy='32' r='3.5' fill='%23fff'/%3E%3Ccircle cx='39' cy='32' r='3.5' fill='%23fff'/%3E%3C/svg%3E" />
-<title>UMBRA — El Gato de Sombras</title>
+<meta name="theme-color" content="#050505" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Cpath d='M16 28 L20 14 L28 24 L36 24 L44 14 L48 28 Q48 46 32 46 Q16 46 16 28Z' fill='%23181818'/%3E%3Ccircle cx='25' cy='32' r='3.5' fill='%23fff'/%3E%3Ccircle cx='39' cy='32' r='3.5' fill='%23fff'/%3E%3C/svg%3E" />
+<title>UMBRA — El Gato de Sombras (5 Capítulos)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    background: #050505; color: #ededed;
+    background: #040404; color: #ededed;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     touch-action: none;
   }
   #wrap {
     position: fixed; inset: 0;
     display: flex; align-items: center; justify-content: center;
-    background: #050505;
+    background: #040404;
   }
-  canvas { display: block; width: 100%; height: 100%; background: #060606; }
+  canvas { display: block; width: 100%; height: 100%; background: #050505; }
 
-  /* Minimal quiet HUD */
+  /* Minimal atmospheric HUD */
   .hud-top {
     position: fixed; top: max(12px, env(safe-area-inset-top, 12px));
     left: 14px; right: 14px; max-width: 500px; margin: 0 auto;
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     pointer-events: none; z-index: 20;
   }
-  .hud-title {
-    font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase;
-    color: rgba(240,240,240,0.62); text-shadow: 0 1px 8px rgba(0,0,0,0.95);
+  .hud-title-btn {
+    pointer-events: auto;
+    background: rgba(10,10,10,0.56); border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 999px; padding: 6px 12px;
+    font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+    color: rgba(242,242,242,0.82); cursor: pointer;
+    backdrop-filter: blur(5px);
+    display: flex; align-items: center; gap: 6px;
   }
-  .hud-btns { display: flex; gap: 8px; pointer-events: auto; }
+  .hud-title-btn:active { background: rgba(255,255,255,0.18); }
+  .hud-btns { display: flex; gap: 7px; pointer-events: auto; }
   .hud-btn {
     width: 34px; height: 34px; border-radius: 10px;
-    background: rgba(12,12,12,0.58); border: 1px solid rgba(255,255,255,0.16);
-    color: rgba(245,245,245,0.85); font-size: 14px;
+    background: rgba(10,10,10,0.58); border: 1px solid rgba(255,255,255,0.16);
+    color: rgba(245,245,245,0.88); font-size: 14px;
     display: flex; align-items: center; justify-content: center;
-    cursor: pointer; backdrop-filter: blur(4px);
+    cursor: pointer; backdrop-filter: blur(5px);
   }
-  .hud-btn:active { background: rgba(255,255,255,0.2); }
+  .hud-btn:active { background: rgba(255,255,255,0.22); }
 
-  /* Quiet chapter subtitle */
+  /* Chapter selector drawer */
+  .chapter-menu {
+    position: fixed; top: max(54px, calc(env(safe-area-inset-top, 12px) + 42px));
+    left: 14px; right: 14px; max-width: 310px; margin: 0 auto 0 14px;
+    background: rgba(9,9,9,0.92); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 14px; padding: 10px; z-index: 45;
+    backdrop-filter: blur(12px); box-shadow: 0 16px 40px rgba(0,0,0,0.85);
+    display: none; flex-direction: column; gap: 5px;
+  }
+  @media (min-width: 540px) { .chapter-menu { margin: 0 auto; } }
+  .chapter-menu.open { display: flex; }
+  .ch-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 11px; border-radius: 9px; border: 1px solid transparent;
+    background: rgba(255,255,255,0.04); color: rgba(240,240,240,0.84);
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    cursor: pointer; text-align: left;
+  }
+  .ch-item.active {
+    background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.38); color: #fff;
+  }
+  .ch-item small { font-size: 9px; color: rgba(220,220,220,0.48); letter-spacing: 0.08em; }
+
+  /* Chapter title banner */
   .chapter-cue {
-    position: fixed; top: 18%; left: 50%; transform: translateX(-50%);
-    font-size: 12px; letter-spacing: 0.34em; text-transform: uppercase;
-    color: rgba(245,245,245,0.84); text-shadow: 0 2px 18px rgba(0,0,0,0.95);
-    pointer-events: none; z-index: 16; opacity: 0; transition: opacity 0.8s ease;
-    white-space: nowrap;
+    position: fixed; top: 19%; left: 50%; transform: translateX(-50%);
+    text-align: center; pointer-events: none; z-index: 16;
+    opacity: 0; transition: opacity 0.85s ease; white-space: nowrap;
   }
   .chapter-cue.show { opacity: 1; }
+  .chapter-cue .num {
+    font-size: 10px; letter-spacing: 0.36em; color: rgba(235,235,235,0.55);
+    margin-bottom: 5px; text-transform: uppercase;
+  }
+  .chapter-cue .name {
+    font-size: 14px; letter-spacing: 0.32em; color: rgba(250,250,250,0.92);
+    text-shadow: 0 2px 22px rgba(0,0,0,0.98); text-transform: uppercase;
+  }
 
-  /* Underground Mobile Controls — completely below ground level, zero overlap */
+  /* Underground Mobile Controls */
   .controls {
     position: fixed; bottom: max(18px, env(safe-area-inset-bottom, 18px));
     left: 16px; right: 16px; max-width: 496px; margin: 0 auto;
@@ -60,75 +95,78 @@
     z-index: 25; pointer-events: none;
   }
   .controls.hidden { opacity: 0; pointer-events: none; }
-
-  /* Left-thumb smooth slide/tap movement pad */
   .move-pad {
     pointer-events: auto;
-    width: 176px; height: 74px; border-radius: 16px;
+    width: 178px; height: 76px; border-radius: 18px;
     background: rgba(255,255,255,0.045);
     border: 1px solid rgba(255,255,255,0.16);
     display: grid; grid-template-columns: 1fr 1fr;
-    overflow: hidden; touch-action: none;
-    backdrop-filter: blur(4px);
+    overflow: hidden; touch-action: none; backdrop-filter: blur(5px);
   }
   .move-half {
     display: flex; align-items: center; justify-content: center;
-    font-size: 20px; color: rgba(240,240,240,0.72);
-    transition: background 0.08s, color 0.08s;
-    pointer-events: none;
+    font-size: 20px; color: rgba(240,240,240,0.74);
+    transition: background 0.08s, color 0.08s; pointer-events: none;
   }
   .move-half:first-child { border-right: 1px solid rgba(255,255,255,0.09); }
-  .move-half.active { background: rgba(255,255,255,0.2); color: #ffffff; }
+  .move-half.active { background: rgba(255,255,255,0.22); color: #ffffff; }
 
-  /* Right-thumb jump button */
   .jump-pad {
     pointer-events: auto;
-    width: 120px; height: 74px; border-radius: 16px;
+    width: 122px; height: 76px; border-radius: 18px;
     background: rgba(255,255,255,0.055);
     border: 1px solid rgba(255,255,255,0.2);
-    color: rgba(245,245,245,0.84);
+    color: rgba(245,245,245,0.86);
     font-size: 12px; font-weight: 600; letter-spacing: 0.18em;
     display: flex; align-items: center; justify-content: center;
-    touch-action: none; backdrop-filter: blur(4px);
+    touch-action: none; backdrop-filter: blur(5px);
     transition: background 0.08s, border-color 0.08s, transform 0.08s;
   }
   .jump-pad.active {
-    background: rgba(255,255,255,0.22);
-    border-color: rgba(255,255,255,0.65);
-    color: #ffffff;
-    transform: scale(0.97);
+    background: rgba(255,255,255,0.24); border-color: rgba(255,255,255,0.68);
+    color: #fff; transform: scale(0.97);
   }
 
-  /* Start / End Overlays */
+  /* Start / Victory Overlays */
   .overlay {
     position: fixed; inset: 0; z-index: 40;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 42%, rgba(25,25,25,0.45) 0%, rgba(5,5,5,0.92) 74%);
-    transition: opacity 0.55s ease;
+    background: radial-gradient(circle at 50% 38%, rgba(28,28,28,0.42) 0%, rgba(4,4,4,0.92) 74%);
+    transition: opacity 0.6s ease;
     padding: 28px; text-align: center;
   }
   .overlay.hidden { opacity: 0; pointer-events: none; }
   .title {
     font-size: clamp(46px, 14vw, 76px);
     font-weight: 300; letter-spacing: 0.42em; padding-left: 0.42em;
-    color: #f4f4f4;
-    text-shadow: 0 0 36px rgba(255,255,255,0.28), 0 4px 20px rgba(0,0,0,0.95);
-    margin-bottom: 12px;
+    color: #f6f6f6;
+    text-shadow: 0 0 40px rgba(255,255,255,0.34), 0 4px 22px rgba(0,0,0,0.96);
+    margin-bottom: 10px;
   }
   .subtitle {
     font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;
-    color: rgba(225,225,225,0.62); margin-bottom: 34px; max-width: 290px; line-height: 1.75;
+    color: rgba(228,228,228,0.66); margin-bottom: 28px; max-width: 300px; line-height: 1.75;
   }
   .cta {
-    background: #f2f2f2; color: #060606; border: none;
-    padding: 15px 40px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: #f4f4f4; color: #050505; border: none;
+    padding: 15px 42px; border-radius: 999px; font-size: 12px; font-weight: 700;
     letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer;
-    box-shadow: 0 0 34px rgba(255,255,255,0.22);
+    box-shadow: 0 0 38px rgba(255,255,255,0.24);
   }
   .cta:active { transform: scale(0.97); }
+  .start-chapters {
+    display: flex; gap: 7px; margin-top: 22px;
+  }
+  .sc-pill {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(240,240,240,0.78); font-size: 11px; letter-spacing: 0.04em;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .sc-pill:active, .sc-pill:hover { background: rgba(255,255,255,0.2); color: #fff; }
   .hint-small {
-    margin-top: 24px; font-size: 11px; letter-spacing: 0.1em;
-    color: rgba(210,210,210,0.44); line-height: 1.7;
+    margin-top: 18px; font-size: 10px; letter-spacing: 0.12em;
+    color: rgba(215,215,215,0.44); line-height: 1.7; text-transform: uppercase;
   }
 </style>
 </head>
@@ -137,34 +175,42 @@
   <canvas id="game"></canvas>
 
   <div class="hud-top">
-    <div class="hud-title" id="hud-chapter">I · EL BOSQUE</div>
+    <button class="hud-title-btn" id="btn-chapters" aria-label="Elegir capítulo">
+      <span id="hud-chapter">I · EL BOSQUE</span>
+      <span style="opacity:0.55;font-size:9px;">▾</span>
+    </button>
     <div class="hud-btns">
       <button class="hud-btn" id="btn-mute" aria-label="Audio">🔊</button>
       <button class="hud-btn" id="btn-restart" aria-label="Reiniciar">↻</button>
     </div>
   </div>
 
-  <div class="chapter-cue" id="chapter-cue">I · EL BOSQUE SILENCIOSO</div>
+  <!-- Chapter Selector Drawer -->
+  <div class="chapter-menu" id="chapter-menu"></div>
+
+  <!-- Atmospheric Chapter Title -->
+  <div class="chapter-cue" id="chapter-cue">
+    <div class="num" id="cue-num">CAPÍTULO I</div>
+    <div class="name" id="cue-name">EL BOSQUE SILENCIOSO</div>
+  </div>
 
   <!-- Start Screen -->
   <div class="overlay" id="start-overlay">
     <div class="title">UMBRA</div>
-    <div class="subtitle">Guía al gato sombra por el bosque de niebla hasta el claro de la luna.</div>
+    <div class="subtitle">Cinco capítulos en el bosque de niebla. Guía al gato sombra hasta el santuario lunar.</div>
     <button class="cta" id="btn-start">Despertar</button>
-    <div class="hint-small">
-      Camina, salta y empuja cajas a tu ritmo.<br />
-      Móvil: ◀ ▶ y SALTAR · Teclado: A/D + Espacio
-    </div>
+    <div class="start-chapters" id="start-chapters"></div>
+    <div class="hint-small">5 Capítulos · Móvil: ◀ ▶ + SALTAR · PC: A/D + Espacio</div>
   </div>
 
-  <!-- End Screen -->
+  <!-- Finale Screen -->
   <div class="overlay hidden" id="win-overlay">
-    <div class="title" style="font-size: clamp(32px, 11vw, 56px);">FIN DEL CAPÍTULO</div>
-    <div class="subtitle" id="win-stats">El gato sombra encontró la luz de la luna.</div>
-    <button class="cta" id="btn-replay">Jugar otra vez</button>
+    <div class="title" style="font-size: clamp(30px, 10vw, 52px);">SANTUARIO</div>
+    <div class="subtitle" id="win-stats">El gato sombra alcanzó la luz de la luna.</div>
+    <button class="cta" id="btn-replay">Jugar de nuevo</button>
   </div>
 
-  <!-- Clean Underground Controls -->
+  <!-- Underground Controls -->
   <div class="controls hidden" id="controls">
     <div class="move-pad" id="move-pad">
       <div class="move-half" id="vis-left">◀</div>
@@ -179,12 +225,10 @@
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
 
-  // Native Portrait Framing: VW=460 ALWAYS fits 100% horizontally on any vertical phone
+  // Native Portrait Stage (VW=460 always fills 100% phone width cleanly)
   const VW = 460;
   let VH = 820;
-  let GROUND_Y = 540; // Top ~65% = Limbo forest stage, Bottom ~35% = dark earth + controls
-  const WORLD_W = 2480;
-
+  let GROUND_Y = 535;
   let dpr = 1, scale = 1, frameOffX = 0, frameW = 460, frameH = 820;
   let lastW = 0, lastH = 0;
 
@@ -203,14 +247,12 @@
 
     if (w / h <= 0.78) {
       frameW = w; frameH = h; frameOffX = 0;
-      scale = w / VW;
-      VH = h / scale;
+      scale = w / VW; VH = h / scale;
     } else {
       frameH = h;
       frameW = Math.min(w, Math.round(h * 0.5625));
       frameOffX = Math.round((w - frameW) * 0.5);
-      scale = frameW / VW;
-      VH = h / scale;
+      scale = frameW / VW; VH = h / scale;
     }
     GROUND_Y = Math.round(VH * 0.65);
   }
@@ -218,12 +260,12 @@
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(document.getElementById('wrap'));
   resize();
 
-  // Subtle 35mm film grain tile
+  // Offscreen 35mm Film Grain Tile
   const grainCanvas = document.createElement('canvas');
-  grainCanvas.width = 120; grainCanvas.height = 120;
+  grainCanvas.width = 128; grainCanvas.height = 128;
   const gctx = grainCanvas.getContext('2d');
   (() => {
-    const img = gctx.createImageData(120, 120);
+    const img = gctx.createImageData(128, 128);
     for (let i = 0; i < img.data.length; i += 4) {
       const v = Math.random() * 255;
       img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 255;
@@ -231,7 +273,7 @@
     gctx.putImageData(img, 0, 0);
   })();
 
-  // Quiet Limbo-style Web Audio ambience + soft foley
+  // Procedural Web Audio (Limbo wind/rain bed + tactile foley)
   const Audio = {
     ctx: null, muted: false, started: false,
     init() {
@@ -241,22 +283,29 @@
         if (!AC) return;
         this.ctx = new AC();
         this.started = true;
-        this.startWind();
+        this.startAmbience();
       } catch {}
     },
-    startWind() {
+    startAmbience() {
       const c = this.ctx;
       const buf = c.createBuffer(1, c.sampleRate * 3, c.sampleRate);
       const d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      const n = c.createBufferSource(); n.buffer = buf; n.loop = true;
-      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 155;
-      this.bedGain = c.createGain(); this.bedGain.gain.value = this.muted ? 0 : 0.065;
-      n.connect(f); f.connect(this.bedGain); this.bedGain.connect(c.destination);
-      n.start();
-      const osc = c.createOscillator(); osc.type = 'sine'; osc.frequency.value = 55;
-      const dg = c.createGain(); dg.gain.value = 0.05;
+      const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+      this.bedFilter = c.createBiquadFilter();
+      this.bedFilter.type = 'lowpass'; this.bedFilter.frequency.value = 165;
+      this.bedGain = c.createGain();
+      this.bedGain.gain.value = this.muted ? 0 : 0.065;
+      src.connect(this.bedFilter); this.bedFilter.connect(this.bedGain); this.bedGain.connect(c.destination);
+      src.start();
+      const osc = c.createOscillator(); osc.type = 'sine'; osc.frequency.value = 54;
+      const dg = c.createGain(); dg.gain.value = 0.048;
       osc.connect(dg); dg.connect(this.bedGain); osc.start();
+    },
+    setWeather(weather) {
+      if (!this.bedFilter || !this.ctx) return;
+      const freq = weather === 'rain' ? 780 : (weather === 'industrial' ? 230 : 165);
+      this.bedFilter.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.4);
     },
     setMuted(m) {
       this.muted = m;
@@ -270,67 +319,266 @@
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
     },
-    step() { this.tone('triangle', 110 + Math.random()*25, 48, 0.04, 0.032); },
-    jump() { this.tone('sine', 180, 340, 0.12, 0.065); },
-    scrape() { this.tone('triangle', 82 + Math.random()*16, 45, 0.06, 0.025); },
-    click() { this.tone('triangle', 320, 520, 0.14, 0.08); },
-    snap() { this.tone('sawtooth', 520, 48, 0.2, 0.18); },
-    chime() {
+    step()   { this.tone('triangle', 112 + Math.random()*24, 46, 0.042, 0.032); },
+    splash() { this.tone('sine', 420 + Math.random()*140, 180, 0.06, 0.028); },
+    jump()   { this.tone('sine', 180, 345, 0.12, 0.065); },
+    scrape() { this.tone('triangle', 84 + Math.random()*16, 44, 0.06, 0.024); },
+    click()  { this.tone('triangle', 340, 560, 0.15, 0.085); },
+    rumble() { this.tone('sawtooth', 54, 32, 0.42, 0.12); },
+    crow()   { this.tone('sawtooth', 520, 340, 0.14, 0.035); },
+    snap()   { this.tone('sawtooth', 540, 46, 0.2, 0.18); },
+    chime()  {
       if (this.muted || !this.ctx) return;
-      [261.6, 329.6, 392, 523.25].forEach((f, i) => setTimeout(() => this.tone('sine', f, f * 1.005, 1.1, 0.06), i * 110));
+      [261.6, 329.6, 392, 523.25].forEach((f, i) => setTimeout(() => this.tone('sine', f, f * 1.005, 1.15, 0.06), i * 105));
     }
   };
 
-  // --- WORLD COORDINATE SYSTEM ---
-  // Y is measured UPWARD from GROUND_Y (y = 0 is main forest floor, y > 0 is up, y < 0 is down into pits).
-  // Every solid box uses { x, yBottom, w, h } where its top surface is yTop = yBottom + h.
-  const CHECKPOINTS = [
-    { x: 110,  y: 2,   label: 'I · EL BOSQUE',      cue: 'I · EL BOSQUE SILENCIOSO' },
-    { x: 1110, y: 136, label: 'II · LA COMPUERTA',  cue: 'II · LA COMPUERTA DE PIEDRA' },
-    { x: 1920, y: 2,   label: 'III · EL CLARO',     cue: 'III · EL CLARO DE LA LUNA' }
+  // =========================================================================
+  // 5 HANDCRAFTED CHAPTERS (all jumps <= 86px high / <= 84px wide; zero softlocks)
+  // =========================================================================
+  const CHAPTERS = [
+    {
+      roman: 'I',
+      shortTitle: 'I · EL BOSQUE',
+      num: 'CAPÍTULO I',
+      name: 'EL BOSQUE SILENCIOSO',
+      weather: 'mist',
+      skyTone: [15, 62, 160, 206],
+      moonSize: 34,
+      worldW: 1520,
+      spawn: { x: 105, y: 2 },
+      firefly: { x: 245, y: 58 },
+      solids: [
+        { x: -80,  yBottom: -300, w: 80,  h: 900 },
+        { x: 0,    yBottom: -300, w: 410, h: 300 },
+        { x: 486,  yBottom: -300, w: 224, h: 300 },
+        { x: 710,  yBottom: -300, w: 370, h: 342 }, // top = 42
+        { x: 1080, yBottom: -300, w: 440, h: 474 }, // top = 174 (delta 132 -> crate 48 -> 84 jump!)
+        { x: 1520, yBottom: -300, w: 80,  h: 900 }
+      ],
+      crates: [
+        { x: 840, yBottom: 42, w: 48, h: 48, minX: 726, maxX: 1032 }
+      ],
+      traps: [],
+      bridges: [],
+      lifts: [],
+      saws: [],
+      plates: [],
+      gates: [],
+      puddles: [
+        { x: 175, y: 0, w: 120 },
+        { x: 540, y: 0, w: 105 }
+      ],
+      crows: [
+        { x: 615, y: 0 },
+        { x: 1175, y: 174 }
+      ],
+      props: [
+        { type: 'ruin', x: 300, y: 0, h: 78 },
+        { type: 'fence', x: 760, y: 42, w: 72 },
+        { type: 'arch', x: 1240, y: 174, h: 96 }
+      ],
+      exit: { x: 1385, y: 174, finale: false }
+    },
+    {
+      roman: 'II',
+      shortTitle: 'II · LA COMPUERTA',
+      num: 'CAPÍTULO II',
+      name: 'LA COMPUERTA DE PIEDRA',
+      weather: 'ash',
+      skyTone: [12, 54, 146, 194],
+      moonSize: 38,
+      worldW: 1640,
+      spawn: { x: 95, y: 2 },
+      solids: [
+        { x: -80,  yBottom: -300, w: 80,   h: 900 },
+        { x: 0,    yBottom: -300, w: 1180, h: 300 }, // top = 0
+        { x: 1262, yBottom: -300, w: 378,  h: 326 }, // top = 26 (gap 82px)
+        { x: 1640, yBottom: -300, w: 80,   h: 900 }
+      ],
+      crates: [
+        { x: 635, yBottom: 0, w: 46, h: 46, minX: 432, maxX: 814 }
+      ],
+      traps: [
+        { x: 375, yBottom: 0, w: 34, h: 12 }
+      ],
+      bridges: [],
+      lifts: [],
+      saws: [],
+      plates: [
+        { id: 0, x: 810, yBottom: 0, w: 54, h: 8, latch: false }
+      ],
+      gates: [
+        { id: 0, x: 962, yBottom: 0, w: 22, h: 112 }
+      ],
+      puddles: [
+        { x: 165, y: 0, w: 135 },
+        { x: 1030, y: 0, w: 110 }
+      ],
+      crows: [
+        { x: 525, y: 0 },
+        { x: 1345, y: 26 }
+      ],
+      props: [
+        { type: 'ruin', x: 240, y: 0, h: 92 },
+        { type: 'arch', x: 700, y: 0, h: 110 },
+        { type: 'fence', x: 1380, y: 26, w: 84 }
+      ],
+      exit: { x: 1510, y: 26, finale: false }
+    },
+    {
+      roman: 'III',
+      shortTitle: 'III · LLUVIA',
+      num: 'CAPÍTULO III',
+      name: 'EL PUENTE DE LLUVIA',
+      weather: 'rain',
+      skyTone: [10, 48, 134, 186],
+      moonSize: 30,
+      worldW: 1780,
+      spawn: { x: 95, y: 2 },
+      solids: [
+        { x: -80,  yBottom: -300, w: 80,  h: 900 },
+        { x: 0,    yBottom: -300, w: 560, h: 300 }, // top = 0
+        { x: 560,  yBottom: -300, w: 210, h: 428 }, // top = 128 (crate 48 -> 80 jump!)
+        { x: 1020, yBottom: -300, w: 72,  h: 428 }, // mid ravine pillar top = 128
+        { x: 1315, yBottom: -300, w: 465, h: 428 }, // far cliff top = 128
+        { x: 1780, yBottom: -300, w: 80,  h: 900 }
+      ],
+      crates: [
+        { x: 315, yBottom: 0, w: 48, h: 48, minX: 155, maxX: 512 }
+      ],
+      traps: [
+        { x: 1470, yBottom: 128, w: 34, h: 12 }
+      ],
+      bridges: [
+        { x: 832,  yBottom: 110, w: 126, h: 18 }, // top = 128, gaps 62 & 62
+        { x: 1142, yBottom: 110, w: 118, h: 18 }  // top = 128, gaps 50 & 55
+      ],
+      lifts: [],
+      saws: [],
+      plates: [],
+      gates: [],
+      puddles: [
+        { x: 130, y: 0,   w: 155 },
+        { x: 390, y: 0,   w: 125 },
+        { x: 605, y: 128, w: 130 },
+        { x: 1535, y: 128, w: 115 }
+      ],
+      crows: [
+        { x: 645, y: 128 },
+        { x: 1365, y: 128 }
+      ],
+      props: [
+        { type: 'fence', x: 195, y: 0, w: 92 },
+        { type: 'ruin',  x: 690, y: 128, h: 86 },
+        { type: 'arch',  x: 1570, y: 128, h: 102 }
+      ],
+      exit: { x: 1670, y: 128, finale: false }
+    },
+    {
+      roman: 'IV',
+      shortTitle: 'IV · EL MOLINO',
+      num: 'CAPÍTULO IV',
+      name: 'EL MOLINO DE HIERRO',
+      weather: 'industrial',
+      skyTone: [12, 46, 128, 178],
+      moonSize: 32,
+      worldW: 1850,
+      spawn: { x: 90, y: 2 },
+      solids: [
+        { x: -80,  yBottom: -300, w: 80,   h: 900 },
+        { x: 0,    yBottom: -300, w: 1850, h: 300 }, // top = 0
+        { x: 730,  yBottom: 152,  w: 410,  h: 22 },  // upper balcony top = 174
+        { x: 1850, yBottom: -300, w: 80,   h: 900 }
+      ],
+      crates: [],
+      traps: [],
+      bridges: [],
+      lifts: [
+        { x: 612, w: 94, h: 16, minY: 4, maxY: 174, speed: 64 }
+      ],
+      saws: [
+        { ax: 395, ay: 280, len: 238, maxAng: 0.72, speed: 1.45, phase: 0,   r: 25 },
+        { ax: 1465, ay: 280, len: 238, maxAng: 0.74, speed: 1.55, phase: 1.3, r: 25 }
+      ],
+      plates: [
+        { id: 0, x: 1028, yBottom: 174, w: 56, h: 8, latch: true }
+      ],
+      gates: [
+        { id: 0, x: 1225, yBottom: 0, w: 22, h: 112 }
+      ],
+      puddles: [
+        { x: 175, y: 0, w: 120 },
+        { x: 1565, y: 0, w: 125 }
+      ],
+      crows: [
+        { x: 840, y: 174 },
+        { x: 1320, y: 0 }
+      ],
+      props: [
+        { type: 'gear', x: 395, y: 245, r: 44 },
+        { type: 'gear', x: 1465, y: 245, r: 48 },
+        { type: 'ruin', x: 920, y: 174, h: 72 }
+      ],
+      exit: { x: 1730, y: 0, finale: false }
+    },
+    {
+      roman: 'V',
+      shortTitle: 'V · SANTUARIO',
+      num: 'CAPÍTULO V',
+      name: 'EL SANTUARIO LUNAR',
+      weather: 'lunar',
+      skyTone: [18, 72, 178, 226],
+      moonSize: 58,
+      worldW: 2020,
+      spawn: { x: 90, y: 2 },
+      solids: [
+        { x: -80,  yBottom: -300, w: 80,   h: 900 },
+        { x: 0,    yBottom: -300, w: 340,  h: 300 }, // top = 0
+        // Chasm 340..585 bridged by crumbling bridge at 402..522
+        { x: 585,  yBottom: -300, w: 1435, h: 300 }, // top = 0
+        // Upper balcony ends cleanly at x=1046 -> pushing crate past edge drops it STRAIGHT onto plate (1046..1116)!
+        { x: 816,  yBottom: 142,  w: 230,  h: 22 },  // top = 164
+        { x: 2020, yBottom: -300, w: 80,   h: 900 }
+      ],
+      crates: [
+        { x: 885, yBottom: 164, w: 46, h: 46, minX: 830, maxX: 1064 }
+      ],
+      traps: [],
+      bridges: [
+        { x: 402, yBottom: -18, w: 120, h: 18 } // top = 0, gaps 62 & 63
+      ],
+      lifts: [
+        { x: 696, w: 94, h: 16, minY: 4, maxY: 164, speed: 64 }
+      ],
+      saws: [
+        { ax: 1410, ay: 280, len: 238, maxAng: 0.72, speed: 1.5, phase: 0.6, r: 25 }
+      ],
+      plates: [
+        { id: 0, x: 1046, yBottom: 0, w: 70, h: 8, latch: false }
+      ],
+      gates: [
+        { id: 0, x: 1220, yBottom: 0, w: 22, h: 112 }
+      ],
+      puddles: [
+        { x: 145,  y: 0, w: 120 },
+        { x: 1545, y: 0, w: 270 } // Grand lunar mirror pool!
+      ],
+      crows: [
+        { x: 245, y: 0 },
+        { x: 965, y: 164 },
+        { x: 1640, y: 0 }
+      ],
+      props: [
+        { type: 'arch', x: 180, y: 0, h: 105 },
+        { type: 'ruin', x: 1310, y: 0, h: 95 },
+        { type: 'arch', x: 1660, y: 0, h: 124 }
+      ],
+      exit: { x: 1870, y: 0, finale: true }
+    }
   ];
 
-  // Static level geometry (100% mathematically checked: max cat jump = 104px high, 142px wide!)
-  const SOLIDS = [
-    { x: -80,  yBottom: -300, w: 80,  h: 900 },  // Left boundary wall
-    { x: 0,    yBottom: -300, w: 400, h: 300 },  // Start forest floor (top = 0)
-    // Gap 1: x = 400..476 (76px wide — easy first leap!)
-    { x: 476,  yBottom: -300, w: 230, h: 300 },  // Floor after gap 1 (top = 0)
-    // Gentle step up (42px high -> keeps Crate 1 safely inside Puzzle 1!)
-    { x: 706,  yBottom: -300, w: 364, h: 342 },  // Puzzle 1 floor (top = 42, x = 706..1070)
-    // Tall stone cliff (top = 176 -> 134px above Puzzle 1 floor! Too high without Crate 1, easy 86px jump WITH 48px crate!)
-    { x: 1070, yBottom: -300, w: 220, h: 476 },  // High cliff + Checkpoint 2 (top = 176, x = 1070..1290)
-    // Gentle step down (top = 88)
-    { x: 1290, yBottom: -300, w: 95,  h: 388 },
-    // Puzzle 2 floor (top = 0, x = 1385..2035)
-    { x: 1385, yBottom: -300, w: 650, h: 300 },
-    // Final misty gap: x = 2035..2115 (80px wide!)
-    { x: 2115, yBottom: -300, w: 365, h: 300 },  // Moonlight clearing (top = 0)
-    { x: 2480, yBottom: -300, w: 80,  h: 900 }   // Right boundary wall
-  ];
-
-  // Dynamic entities reset cleanly on respawn
-  let crates = [], traps = [], plate = null, gate = null;
-
-  function initEntities() {
-    crates = [
-      // Crate 1 sits on Puzzle 1 floor (yBottom = 42). Push right to x=1022 against cliff at x=1070!
-      { x: 845,  yBottom: 42, w: 48, h: 48, vx: 0, vy: 0, minX: 722, maxX: 1022 },
-      // Crate 2 sits on Puzzle 2 floor (yBottom = 0). Push right into the pressure-plate slot (x=1719)!
-      { x: 1600, yBottom: 0,  w: 46, h: 46, vx: 0, vy: 0, minX: 1525, maxX: 1719 }
-    ];
-    traps = [
-      { x: 1475, yBottom: 0, w: 34, h: 12, snapped: false }
-    ];
-    plate = { x: 1715, yBottom: 0, w: 54, h: 8, pressed: false, wasPressed: false };
-    gate  = { x: 1850, yBottom: 0, w: 22, h: 112, openAmt: 0 };
-  }
-  initEntities();
-
-  // Final Moonlight Archway
-  const ARCH = { x: 2305, yBottom: 0, w: 64, h: 122 };
-
-  // Forest parallax + fireflies
+  // Seeded RNG for deterministic organic silhouettes & parallax layers
   function mulberry32(a) {
     return () => {
       let t = a += 0x6D2B79F5;
@@ -339,215 +587,314 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  const rng = mulberry32(202612);
-  const farTrees = Array.from({ length: 24 }, (_, i) => ({ x: i * 115 + rng() * 55, w: 20 + rng() * 34, lean: (rng() - 0.5) * 32 }));
-  const midTrees = Array.from({ length: 20 }, (_, i) => ({ x: i * 150 + rng() * 65, w: 30 + rng() * 48, lean: (rng() - 0.5) * 44, br: 2 + Math.floor(rng() * 3) }));
-  const fgTrees  = Array.from({ length: 9 },  (_, i) => ({ x: i * 360 + rng() * 140, w: 64 + rng() * 60 }));
-  const motes    = Array.from({ length: 42 }, () => ({ x: rng() * VW, y: rng() * 640, r: 0.9 + rng() * 2.0, vx: -8 - rng() * 10, vy: -4 + rng() * 8, a: 0.16 + rng() * 0.4 }));
+  const rng = mulberry32(884210);
+  const bgClouds = Array.from({ length: 7 }, (_, i) => ({ x: i * 165, y: 65 + rng() * 145, rx: 95 + rng() * 85, ry: 22 + rng() * 18, spd: 4 + rng() * 7 }));
+  const farHills = Array.from({ length: 18 }, (_, i) => ({ x: i * 145 - 60, w: 200 + rng() * 110, h: 75 + rng() * 95 }));
+  const farTrees = Array.from({ length: 24 }, (_, i) => ({ x: i * 105 + rng() * 45, w: 18 + rng() * 30, lean: (rng() - 0.5) * 28 }));
+  const midTrees = Array.from({ length: 18 }, (_, i) => ({
+    x: i * 145 + rng() * 55, w: 28 + rng() * 48, lean: (rng() - 0.5) * 44,
+    br: 2 + Math.floor(rng() * 3), vine: rng() < 0.6
+  }));
+  const fgTrees  = Array.from({ length: 8 }, (_, i) => ({ x: i * 360 + rng() * 140, w: 62 + rng() * 58 }));
+  const motes    = Array.from({ length: 48 }, () => ({ x: rng() * VW, y: rng() * 640, r: 0.9 + rng() * 2.1, vx: -9 - rng() * 12, vy: -5 + rng() * 10, a: 0.16 + rng() * 0.42 }));
+  const raindrops = Array.from({ length: 75 }, () => ({ x: rng() * VW, y: rng() * 680, len: 10 + rng() * 14, spd: 420 + rng() * 180 }));
 
-  // Game State
+  // Live Runtime State
   const state = {
     started: false,
     won: false,
     dead: false,
     deathTimer: 0,
+    transitioning: false,
+    transTimer: 0,
     deaths: 0,
-    cpIdx: 0,
+    chIdx: 0,
     time: 0,
     camX: 0,
     camY: 0,
     shake: 0,
     fade: 0,
     cueTimer: 0,
-    particles: []
+    particles: [],
+    ripples: []
   };
 
-  // Shadow Cat Player (yBottom = feet height above y=0)
+  let cur = null; // Cloned runtime chapter entities
+
   const cat = {
-    x: 110, yBottom: 2,
-    w: 30, h: 24,
-    vx: 0, vy: 0,
-    facing: 1,
-    grounded: false,
-    coyote: 0,
-    jumpBuffer: 0,
-    pushing: false,
-    runPhase: 0,
-    stepTimer: 0,
-    blinkTimer: 2.6,
-    blink: false,
-    earTwitch: 0,
-    squashX: 1, squashY: 1
+    x: 100, yBottom: 2, w: 30, h: 24,
+    vx: 0, vy: 0, facing: 1,
+    grounded: false, coyote: 0, jumpBuffer: 0,
+    pushing: false, runPhase: 0, stepTimer: 0,
+    blinkTimer: 2.5, blink: false, earTwitch: 0,
+    squashX: 1, squashY: 1, onLift: null
   };
 
-  // --- ROCK-SOLID POINTER-ID MULTI-TOUCH + KEYBOARD INPUT ---
-  const input = { left: false, right: false, keyLeft: false, keyRight: false, touchDir: 0 };
+  function showCue(num, name) {
+    document.getElementById('cue-num').textContent = num;
+    document.getElementById('cue-name').textContent = name;
+    document.getElementById('chapter-cue').classList.add('show');
+    state.cueTimer = 2.8;
+  }
+
+  function buildChapterUI() {
+    const menu = document.getElementById('chapter-menu');
+    const pills = document.getElementById('start-chapters');
+    menu.innerHTML = ''; pills.innerHTML = '';
+    CHAPTERS.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'ch-item' + (idx === state.chIdx ? ' active' : '');
+      btn.innerHTML = `<span>${ch.roman} · ${ch.name}</span><small>${idx === state.chIdx ? 'ACTUAL' : 'IR'}</small>`;
+      btn.onclick = () => {
+        Audio.init();
+        menu.classList.remove('open');
+        state.started = true; state.won = false;
+        document.getElementById('start-overlay').classList.add('hidden');
+        document.getElementById('win-overlay').classList.add('hidden');
+        document.getElementById('controls').classList.remove('hidden');
+        loadChapter(idx, true);
+      };
+      menu.appendChild(btn);
+
+      const p = document.createElement('button');
+      p.className = 'sc-pill';
+      p.textContent = ch.roman;
+      p.title = ch.name;
+      p.onclick = () => {
+        Audio.init();
+        state.started = true; state.won = false;
+        document.getElementById('start-overlay').classList.add('hidden');
+        document.getElementById('controls').classList.remove('hidden');
+        loadChapter(idx, true);
+      };
+      pills.appendChild(p);
+    });
+  }
+
+  function loadChapter(idx, announce = true) {
+    state.chIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
+    const def = CHAPTERS[state.chIdx];
+    cur = {
+      def,
+      solids: def.solids.map(s => ({ ...s })),
+      crates: def.crates.map(c => ({ ...c, vx: 0, vy: 0, landed: true })),
+      traps: def.traps.map(t => ({ ...t, snapped: false })),
+      bridges: def.bridges.map(b => ({ ...b, state: 'idle', timer: 0, vy: 0, shake: 0 })),
+      lifts: def.lifts.map(l => ({ ...l, yTop: l.minY, dir: 1, pause: 0.5, dy: 0 })),
+      saws: def.saws.map(s => ({ ...s })),
+      plates: def.plates.map(p => ({ ...p, pressed: false, wasPressed: false, latched: false })),
+      gates: def.gates.map(g => ({ ...g, openAmt: 0 })),
+      puddles: def.puddles.map(p => ({ ...p })),
+      crows: def.crows.map(c => ({ ...c, flying: false, vx: 0, vy: 0, wing: Math.random() * 6 })),
+      props: def.props.map(p => ({ ...p }))
+    };
+    cat.x = def.spawn.x; cat.yBottom = def.spawn.y;
+    cat.vx = 0; cat.vy = 0; cat.facing = 1;
+    cat.grounded = false; cat.coyote = 0; cat.jumpBuffer = 0; cat.onLift = null;
+    state.dead = false; state.deathTimer = 0;
+    state.transitioning = false; state.transTimer = 0;
+    state.fade = 0.92;
+    state.particles = []; state.ripples = [];
+    state.camX = Math.max(0, Math.min(def.worldW - VW, cat.x - VW * 0.44));
+    state.camY = Math.max(0, cat.yBottom - 60) * 0.6;
+    document.getElementById('hud-chapter').textContent = def.shortTitle;
+    Audio.setWeather(def.weather);
+    buildChapterUI();
+    if (announce && state.started) showCue(def.num, def.name);
+  }
+  loadChapter(0, false);
+
+  // =========================================================================
+  // MULTI-TOUCH POINTER CONTROLS + KEYBOARD (ZERO STUCK KEYS!)
+  // =========================================================================
+  const input = { keyLeft: false, keyRight: false, touchDir: 0 };
   const movePad = document.getElementById('move-pad');
   const jumpPad = document.getElementById('jump-pad');
   const visLeft = document.getElementById('vis-left');
   const visRight = document.getElementById('vis-right');
 
   let activeMovePointer = null;
-  function updateMoveFromClientX(clientX) {
+  function updateMoveTouch(clientX) {
     const r = movePad.getBoundingClientRect();
-    const mid = r.left + r.width * 0.5;
-    input.touchDir = clientX < mid ? -1 : 1;
+    input.touchDir = clientX < (r.left + r.width * 0.5) ? -1 : 1;
     visLeft.classList.toggle('active', input.touchDir === -1);
     visRight.classList.toggle('active', input.touchDir === 1);
   }
   movePad.addEventListener('pointerdown', e => {
     e.preventDefault(); Audio.init();
+    document.getElementById('chapter-menu').classList.remove('open');
     activeMovePointer = e.pointerId;
     try { movePad.setPointerCapture(e.pointerId); } catch {}
-    updateMoveFromClientX(e.clientX);
+    updateMoveTouch(e.clientX);
   });
   movePad.addEventListener('pointermove', e => {
     if (e.pointerId !== activeMovePointer) return;
-    e.preventDefault();
-    updateMoveFromClientX(e.clientX);
+    e.preventDefault(); updateMoveTouch(e.clientX);
   });
-  const clearMovePointer = e => {
+  const clearMove = e => {
     if (e.pointerId !== activeMovePointer) return;
-    activeMovePointer = null;
-    input.touchDir = 0;
-    visLeft.classList.remove('active');
-    visRight.classList.remove('active');
+    activeMovePointer = null; input.touchDir = 0;
+    visLeft.classList.remove('active'); visRight.classList.remove('active');
   };
-  movePad.addEventListener('pointerup', clearMovePointer);
-  movePad.addEventListener('pointercancel', clearMovePointer);
+  movePad.addEventListener('pointerup', clearMove);
+  movePad.addEventListener('pointercancel', clearMove);
 
-  const jumpPointers = new Set();
+  const jumpPtrs = new Set();
   jumpPad.addEventListener('pointerdown', e => {
     e.preventDefault(); Audio.init();
-    jumpPointers.add(e.pointerId);
+    document.getElementById('chapter-menu').classList.remove('open');
+    jumpPtrs.add(e.pointerId);
     jumpPad.classList.add('active');
-    cat.jumpBuffer = 0.13;
+    cat.jumpBuffer = 0.14;
   });
-  const clearJumpPointer = e => {
-    jumpPointers.delete(e.pointerId);
-    if (jumpPointers.size === 0) jumpPad.classList.remove('active');
+  const clearJump = e => {
+    jumpPtrs.delete(e.pointerId);
+    if (jumpPtrs.size === 0) jumpPad.classList.remove('active');
   };
-  jumpPad.addEventListener('pointerup', clearJumpPointer);
-  jumpPad.addEventListener('pointercancel', clearJumpPointer);
-  jumpPad.addEventListener('pointerleave', clearJumpPointer);
+  jumpPad.addEventListener('pointerup', clearJump);
+  jumpPad.addEventListener('pointercancel', clearJump);
+  jumpPad.addEventListener('pointerleave', clearJump);
 
   window.addEventListener('keydown', e => {
     if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(e.code)) e.preventDefault();
     Audio.init();
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.keyLeft = true;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') input.keyRight = true;
-    if (!e.repeat && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) cat.jumpBuffer = 0.13;
-    if (!e.repeat && e.code === 'KeyR' && state.started && !state.won) respawn(true);
+    if (!e.repeat && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) cat.jumpBuffer = 0.14;
+    if (!e.repeat && e.code === 'KeyR' && state.started && !state.won) loadChapter(state.chIdx, false);
   });
   window.addEventListener('keyup', e => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.keyLeft = false;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') input.keyRight = false;
   });
 
+  document.getElementById('btn-chapters').onclick = () => {
+    document.getElementById('chapter-menu').classList.toggle('open');
+  };
   document.getElementById('btn-mute').onclick = e => {
     Audio.init(); Audio.setMuted(!Audio.muted);
     e.target.textContent = Audio.muted ? '🔇' : '🔊';
   };
-  document.getElementById('btn-restart').onclick = () => { Audio.init(); respawn(true); };
-
-  function showCue(text) {
-    const el = document.getElementById('chapter-cue');
-    el.textContent = text; el.classList.add('show'); state.cueTimer = 2.8;
-  }
-
-  function spawnParticles(wx, y, count, color, speed = 130, life = 0.55) {
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.8) * speed;
-      state.particles.push({ wx, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s + 70, r: 1.4 + Math.random()*2.6, life, maxLife: life, color });
-    }
-  }
-
-  function killCat() {
-    if (state.dead || state.won) return;
-    state.dead = true; state.deathTimer = 0.78;
-    state.deaths++; state.shake = 12;
-    Audio.snap();
-    spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 20, '#050505', 190, 0.7);
-    spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 9, '#ffffff', 160, 0.4);
-  }
-
-  function respawn(manual = false) {
-    const cp = CHECKPOINTS[state.cpIdx];
-    cat.x = cp.x; cat.yBottom = cp.y;
-    cat.vx = 0; cat.vy = 0; cat.grounded = false; cat.coyote = 0; cat.jumpBuffer = 0;
-    state.dead = false; state.deathTimer = 0;
-    state.fade = manual ? 0.5 : 0.85;
-    // Reset traps and crate only for current or later puzzles so player never loses progress
-    traps.forEach(t => t.snapped = false);
-    if (state.cpIdx === 0) {
-      crates[0].x = 845; crates[0].yBottom = 42; crates[0].vx = 0; crates[0].vy = 0;
-    }
-    if (state.cpIdx <= 1) {
-      crates[1].x = 1600; crates[1].yBottom = 0; crates[1].vx = 0; crates[1].vy = 0;
-      gate.openAmt = 0; plate.pressed = false; plate.wasPressed = false;
-    }
-    document.getElementById('hud-chapter').textContent = cp.label;
-  }
-
-  document.getElementById('btn-start').onclick = () => {
+  document.getElementById('btn-restart').onclick = () => {
     Audio.init();
-    state.started = true;
+    if (state.started && !state.won) loadChapter(state.chIdx, false);
+  };
+  document.getElementById('btn-start').onclick = () => {
+    Audio.init(); state.started = true;
     document.getElementById('start-overlay').classList.add('hidden');
     document.getElementById('controls').classList.remove('hidden');
-    showCue(CHECKPOINTS[0].cue);
+    showCue(cur.def.num, cur.def.name);
   };
   document.getElementById('btn-replay').onclick = () => {
-    Audio.init();
-    state.won = false; state.deaths = 0; state.cpIdx = 0;
-    initEntities();
+    Audio.init(); state.won = false; state.deaths = 0;
     document.getElementById('win-overlay').classList.add('hidden');
     document.getElementById('controls').classList.remove('hidden');
-    respawn(true);
-    showCue(CHECKPOINTS[0].cue);
+    loadChapter(0, true);
   };
 
-  // AABB helper (yBottom grows UPWARD)
+  function spawnParticles(wx, y, count, color, speed = 135, life = 0.55) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.8) * speed;
+      state.particles.push({ wx, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s + 70, r: 1.3 + Math.random()*2.5, life, maxLife: life, color });
+    }
+  }
+  function spawnRipple(wx, y) {
+    state.ripples.push({ wx, y, r: 2, maxR: 22 + Math.random() * 14, a: 0.72 });
+  }
+  function killCat() {
+    if (state.dead || state.won || state.transitioning) return;
+    state.dead = true; state.deathTimer = 0.78;
+    state.deaths++; state.shake = 13;
+    Audio.snap();
+    spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 22, '#050505', 195, 0.7);
+    spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 10, '#ffffff', 165, 0.4);
+  }
+
   function boxOverlap(a, b) {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.yBottom < b.yBottom + b.h && a.yBottom + a.h > b.yBottom;
   }
-
-  function getActiveSolids(excludeCrate = null) {
-    const arr = SOLIDS.slice();
-    if (gate.openAmt < 0.78) {
-      arr.push({ x: gate.x, yBottom: gate.yBottom + gate.openAmt * 96, w: gate.w, h: gate.h });
-    }
-    crates.forEach(c => { if (c !== excludeCrate) arr.push(c); });
+  function getSawPos(s) {
+    const ang = Math.sin(state.time * s.speed + s.phase) * s.maxAng;
+    return { x: s.ax + Math.sin(ang) * s.len, y: s.ay - Math.cos(ang) * s.len };
+  }
+  function isInPuddle(wx, y) {
+    return cur.puddles.some(p => wx >= p.x && wx <= p.x + p.w && Math.abs(y - p.y) < 4);
+  }
+  function getAllSolids(excludeCrate = null) {
+    const arr = cur.solids.slice();
+    cur.bridges.forEach(b => { if (b.state !== 'gone') arr.push(b); });
+    cur.lifts.forEach(l => arr.push({ x: l.x, yBottom: l.yTop - l.h, w: l.w, h: l.h, isLift: true, ref: l }));
+    cur.gates.forEach(g => {
+      if (g.openAmt < 0.78) arr.push({ x: g.x, yBottom: g.yBottom + g.openAmt * 98, w: g.w, h: g.h });
+    });
+    cur.crates.forEach(c => { if (c !== excludeCrate) arr.push(c); });
     return arr;
   }
 
-  // Expose debug read-only snapshot for testing if needed
-  window.__UMBRA = () => ({ x: cat.x, y: cat.yBottom, cp: state.cpIdx, won: state.won, dead: state.dead, gateOpen: gate.openAmt, plate: plate.pressed, c0: crates[0].x, c1: crates[1].x });
-
+  // =========================================================================
+  // UPDATE LOOP
+  // =========================================================================
   let lastT = performance.now();
   function update(rawDt) {
     const dt = Math.min(rawDt, 0.04);
     state.time += dt;
     if (state.shake > 0) state.shake = Math.max(0, state.shake - rawDt * 38);
-    if (state.fade > 0) state.fade = Math.max(0, state.fade - rawDt * 1.9);
+    if (state.fade > 0 && !state.transitioning) state.fade = Math.max(0, state.fade - rawDt * 1.65);
     if (state.cueTimer > 0) {
       state.cueTimer -= rawDt;
       if (state.cueTimer <= 0) document.getElementById('chapter-cue').classList.remove('show');
     }
 
+    // Drifting clouds & spores
+    bgClouds.forEach(c => { c.x += c.spd * dt; if (c.x > VW + 180) c.x = -180; });
     motes.forEach(m => {
-      m.x += m.vx * dt; m.y += m.vy * dt + Math.sin(state.time * 1.4 + m.x * 0.02) * 4 * dt;
+      const up = cur.def.weather === 'lunar' ? -24 : m.vy;
+      m.x += m.vx * dt; m.y += up * dt + Math.sin(state.time * 1.5 + m.x * 0.02) * 4 * dt;
       if (m.x < -10) m.x = VW + 10;
-      if (m.y < -10) m.y = GROUND_Y;
-      if (m.y > GROUND_Y + 10) m.y = -10;
+      if (m.y < -10) m.y = GROUND_Y + 20;
+      if (m.y > GROUND_Y + 30) m.y = -10;
     });
 
+    // Monochrome rain + puddle ripples in Chapter III
+    if (cur.def.weather === 'rain') {
+      raindrops.forEach(r => {
+        r.x -= r.spd * 0.22 * dt; r.y += r.spd * dt;
+        if (r.y > GROUND_Y + 40) {
+          r.y = -20; r.x = Math.random() * (VW + 120);
+        }
+      });
+      if (Math.random() < 0.25 && cur.puddles.length) {
+        const pd = cur.puddles[Math.floor(Math.random() * cur.puddles.length)];
+        spawnRipple(pd.x + Math.random() * pd.w, pd.y);
+      }
+    }
+
+    // Ripples & particles
+    for (let i = state.ripples.length - 1; i >= 0; i--) {
+      const rp = state.ripples[i];
+      rp.r += 28 * dt; rp.a -= 1.3 * dt;
+      if (rp.a <= 0 || rp.r > rp.maxR) state.ripples.splice(i, 1);
+    }
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
       p.life -= dt; if (p.life <= 0) { state.particles.splice(i, 1); continue; }
       p.vy -= 520 * dt; p.wx += p.vx * dt; p.y += p.vy * dt;
     }
 
-    // Idle blink & ear twitch
+    // Startled silhouette crows!
+    cur.crows.forEach(cr => {
+      if (!cr.flying && state.started && Math.hypot(cat.x - cr.x, cat.yBottom - cr.y) < 130) {
+        cr.flying = true;
+        cr.vx = (cr.x >= cat.x ? 1 : -1) * (95 + Math.random() * 45);
+        cr.vy = 110 + Math.random() * 45;
+        Audio.crow();
+      }
+      if (cr.flying) {
+        cr.x += cr.vx * dt; cr.y += cr.vy * dt; cr.wing += dt * 16;
+      }
+    });
+
+    // Cat blink & ear twitch
     cat.blinkTimer -= dt;
     if (cat.blinkTimer <= 0) {
       cat.blink = true;
@@ -556,25 +903,46 @@
     cat.earTwitch = Math.max(0, cat.earTwitch - dt * 5);
     if (Math.random() < 0.004) cat.earTwitch = 1;
 
-    if (!state.started) {
-      state.camX = 0; state.camY = 0;
+    if (!state.started) return;
+
+    // Chapter transition fade-out -> load next chapter
+    if (state.transitioning) {
+      state.fade = Math.min(1, state.fade + rawDt * 2.2);
+      state.transTimer -= rawDt;
+      if (state.transTimer <= 0) {
+        loadChapter(state.chIdx + 1, true);
+      }
       return;
     }
     if (state.dead) {
       state.deathTimer -= rawDt;
-      if (state.deathTimer <= 0) respawn(false);
+      if (state.deathTimer <= 0) loadChapter(state.chIdx, false);
       return;
     }
     if (state.won) return;
 
-    // Horizontal input (calm Limbo walk speed = 185 px/s)
+    // Moving counterweight lifts
+    cur.lifts.forEach(l => {
+      l.dy = 0;
+      if (l.pause > 0) { l.pause -= dt; return; }
+      const prev = l.yTop;
+      l.yTop += l.dir * l.speed * dt;
+      if (l.yTop >= l.maxY) { l.yTop = l.maxY; l.dir = -1; l.pause = 0.9; }
+      else if (l.yTop <= l.minY) { l.yTop = l.minY; l.dir = 1; l.pause = 0.9; }
+      l.dy = l.yTop - prev;
+    });
+    if (cat.onLift) {
+      cat.yBottom += cat.onLift.dy;
+    }
+
+    // Horizontal movement
     const dir = input.touchDir !== 0
       ? input.touchDir
       : ((input.keyRight ? 1 : 0) - (input.keyLeft ? 1 : 0));
     if (dir !== 0) cat.facing = dir;
 
-    const maxSpeed = 185;
-    const accel = cat.grounded ? 1900 : 1250;
+    const maxSpeed = 190;
+    const accel = cat.grounded ? 1950 : 1280;
     const targetVx = dir * maxSpeed;
     if (cat.vx < targetVx) cat.vx = Math.min(targetVx, cat.vx + accel * dt);
     else if (cat.vx > targetVx) cat.vx = Math.max(targetVx, cat.vx - accel * dt);
@@ -585,225 +953,329 @@
     else if (cat.coyote > 0) cat.coyote -= dt;
 
     if (cat.jumpBuffer > 0 && cat.coyote > 0) {
-      cat.vy = 540;
-      cat.grounded = false;
-      cat.coyote = 0;
-      cat.jumpBuffer = 0;
+      cat.vy = 545; cat.grounded = false; cat.onLift = null;
+      cat.coyote = 0; cat.jumpBuffer = 0;
       cat.squashX = 0.82; cat.squashY = 1.22;
       Audio.jump();
-      spawnParticles(cat.x + cat.w / 2, cat.yBottom + 2, 5, 'rgba(225,225,225,0.55)', 65, 0.28);
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + 2, 5, 'rgba(230,230,230,0.58)', 70, 0.28);
+      if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) spawnRipple(cat.x + cat.w/2, cat.yBottom);
     }
 
-    // Gravity
     cat.vy = Math.max(cat.vy - 1400 * dt, -820);
 
-    // Horizontal movement + Crate pushing!
+    // Horizontal move + Crate pushing
     cat.pushing = false;
     cat.x += cat.vx * dt;
 
-    // First resolve crate pushing if walking against a crate's side
-    crates.forEach(c => {
+    cur.crates.forEach(c => {
       if (boxOverlap(cat, c)) {
-        const hitLeft = cat.vx > 0 && (cat.x + cat.w - c.x) < 22 && cat.yBottom < c.yBottom + c.h - 6;
+        const hitLeft  = cat.vx > 0 && (cat.x + cat.w - c.x) < 22 && cat.yBottom < c.yBottom + c.h - 6;
         const hitRight = cat.vx < 0 && (c.x + c.w - cat.x) < 22 && cat.yBottom < c.yBottom + c.h - 6;
         if (hitLeft || hitRight) {
-          const pushSpd = 112;
-          c.vx = hitLeft ? pushSpd : -pushSpd;
+          c.vx = hitLeft ? 114 : -114;
           c.x += c.vx * dt;
           if (c.minX !== undefined) c.x = Math.max(c.minX, c.x);
           if (c.maxX !== undefined) c.x = Math.min(c.maxX, c.x);
           cat.pushing = true;
           if (Math.random() < 0.18) Audio.scrape();
-          // Keep crate against static walls & gate
-          const crateWalls = SOLIDS.slice();
-          if (gate.openAmt < 0.78) crateWalls.push(gate);
-          crateWalls.forEach(s => {
+          const walls = cur.solids.slice();
+          cur.gates.forEach(g => { if (g.openAmt < 0.78) walls.push(g); });
+          walls.forEach(s => {
             if (boxOverlap(c, s)) {
-              if (c.vx > 0) c.x = s.x - c.w;
-              else c.x = s.x + s.w;
+              if (c.vx > 0) c.x = s.x - c.w; else c.x = s.x + s.w;
             }
           });
-          if (hitLeft) cat.x = c.x - cat.w;
-          else cat.x = c.x + c.w;
+          if (hitLeft) cat.x = c.x - cat.w; else cat.x = c.x + c.w;
         }
       }
     });
 
-    // Resolve cat horizontal against all solids (walls, gate, crates)
-    const solidsNow = getActiveSolids();
+    const solidsNow = getAllSolids();
     solidsNow.forEach(s => {
       if (boxOverlap(cat, s)) {
-        if (cat.vx > 0) cat.x = s.x - cat.w;
-        else if (cat.vx < 0) cat.x = s.x + s.w;
+        if (cat.vx > 0) cat.x = s.x - cat.w; else if (cat.vx < 0) cat.x = s.x + s.w;
         cat.vx = 0;
       }
     });
 
-    // Vertical movement
+    // Vertical move
     const wasGrounded = cat.grounded;
     cat.grounded = false;
+    cat.onLift = null;
     cat.yBottom += cat.vy * dt;
     solidsNow.forEach(s => {
       if (boxOverlap(cat, s)) {
         if (cat.vy <= 0) {
-          // Landing on top of solid!
           cat.yBottom = s.yBottom + s.h;
-          if (!wasGrounded && cat.vy < -240) {
-            cat.squashX = 1.22; cat.squashY = 0.8;
-            Audio.step();
-            spawnParticles(cat.x + cat.w / 2, cat.yBottom + 1, 4, 'rgba(210,210,210,0.45)', 55, 0.25);
+          if (!wasGrounded && cat.vy < -230) {
+            cat.squashX = 1.24; cat.squashY = 0.78;
+            if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) {
+              Audio.splash(); spawnRipple(cat.x + cat.w/2, cat.yBottom);
+              spawnParticles(cat.x + cat.w/2, cat.yBottom + 2, 7, 'rgba(240,240,240,0.65)', 85, 0.32);
+            } else {
+              Audio.step();
+              spawnParticles(cat.x + cat.w/2, cat.yBottom + 1, 5, 'rgba(215,215,215,0.48)', 60, 0.25);
+            }
           }
-          cat.vy = 0;
-          cat.grounded = true;
+          cat.vy = 0; cat.grounded = true;
+          if (s.isLift) cat.onLift = s.ref;
+          if (s.state === 'idle') { s.state = 'shaking'; s.timer = 0.65; Audio.rumble(); }
         } else {
-          // Bonked ceiling
-          cat.yBottom = s.yBottom - cat.h;
-          cat.vy = 0;
+          cat.yBottom = s.yBottom - cat.h; cat.vy = 0;
         }
       }
     });
 
-    // Crate gravity
-    crates.forEach(c => {
-      c.vy = Math.max(c.vy - 1400 * dt, -700);
+    // Crate gravity (supports Chapter V vertical drop-crate onto pressure plate!)
+    cur.crates.forEach(c => {
+      const prevVy = c.vy;
+      c.vy = Math.max(c.vy - 1400 * dt, -760);
       c.yBottom += c.vy * dt;
-      SOLIDS.forEach(s => {
+      let hitFloor = false;
+      cur.solids.forEach(s => {
         if (boxOverlap(c, s) && c.vy <= 0) {
           c.yBottom = s.yBottom + s.h;
-          c.vy = 0;
+          if (prevVy < -260) {
+            state.shake = 10; Audio.rumble();
+            spawnParticles(c.x + c.w/2, c.yBottom + 2, 14, 'rgba(225,225,225,0.65)', 135, 0.48);
+          }
+          c.vy = 0; hitFloor = true;
         }
       });
+      if (!hitFloor) c.landed = false;
       c.vx = 0;
     });
 
-    // Pressure plate check (cat OR crate holds it down!)
-    const plateZone = { x: plate.x, yBottom: plate.yBottom, w: plate.w, h: plate.h + 6 };
-    plate.pressed = boxOverlap(cat, plateZone) || crates.some(c => boxOverlap(c, plateZone));
-    if (plate.pressed && !plate.wasPressed) Audio.click();
-    plate.wasPressed = plate.pressed;
-
-    // Gate smoothly raises when plate is pressed, lowers if released
-    if (plate.pressed) gate.openAmt = Math.min(1, gate.openAmt + dt * 2.4);
-    else gate.openAmt = Math.max(0, gate.openAmt - dt * 1.6);
-
-    // Bear trap hazard
-    for (const tr of traps) {
-      if (!tr.snapped && boxOverlap(cat, tr)) {
-        tr.snapped = true; killCat(); return;
-      }
-    }
-
-    // Abyss fall check
-    if (cat.yBottom < -140) { killCat(); return; }
-
-    // Checkpoints
-    CHECKPOINTS.forEach((cp, idx) => {
-      if (idx > state.cpIdx && cat.x >= cp.x - 15) {
-        state.cpIdx = idx;
-        document.getElementById('hud-chapter').textContent = cp.label;
-        showCue(cp.cue);
-        Audio.chime();
+    // Crumbling bridges
+    cur.bridges.forEach(b => {
+      if (b.state === 'shaking') {
+        b.timer -= dt; b.shake = Math.sin(state.time * 58) * 2.8;
+        if (Math.random() < 0.35) spawnParticles(b.x + Math.random()*b.w, b.yBottom, 1, 'rgba(195,195,195,0.55)', 35, 0.45);
+        if (b.timer <= 0) { b.state = 'falling'; b.vy = -50; }
+      } else if (b.state === 'falling') {
+        b.vy -= 1200 * dt; b.yBottom += b.vy * dt;
+        if (b.yBottom < -260) b.state = 'gone';
       }
     });
 
-    // Victory Moonlight Archway!
-    if (cat.x + cat.w > ARCH.x + 12 && cat.x < ARCH.x + ARCH.w - 12 && cat.yBottom < 60) {
-      state.won = true;
+    // Pressure Plates & Gates
+    cur.plates.forEach(pl => {
+      const zone = { x: pl.x, yBottom: pl.yBottom, w: pl.w, h: pl.h + 7 };
+      const activeNow = boxOverlap(cat, zone) || cur.crates.some(c => boxOverlap(c, zone));
+      if (pl.latch && activeNow) pl.latched = true;
+      pl.pressed = pl.latched || activeNow;
+      if (pl.pressed && !pl.wasPressed) {
+        Audio.click();
+        spawnParticles(pl.x + pl.w/2, pl.yBottom + 6, 8, '#ffffff', 95, 0.38);
+      }
+      pl.wasPressed = pl.pressed;
+      const gt = cur.gates.find(g => g.id === pl.id);
+      if (gt) {
+        if (pl.pressed) gt.openAmt = Math.min(1, gt.openAmt + dt * 2.5);
+        else gt.openAmt = Math.max(0, gt.openAmt - dt * 1.6);
+      }
+    });
+
+    // Hazards: Bear traps & Swinging Saws
+    for (const tr of cur.traps) {
+      if (!tr.snapped && boxOverlap(cat, tr)) { tr.snapped = true; killCat(); return; }
+    }
+    for (const s of cur.saws) {
+      const bp = getSawPos(s);
+      const cx = cat.x + cat.w * 0.5, cy = cat.yBottom + cat.h * 0.5;
+      if (Math.hypot(cx - bp.x, cy - bp.y) < s.r + 7) { killCat(); return; }
+      if (Math.random() < 0.14) spawnParticles(bp.x, bp.y - s.r * 0.6, 1, 'rgba(255,255,255,0.65)', 55, 0.25);
+    }
+
+    // Abyss check
+    if (cat.yBottom < -150) { killCat(); return; }
+
+    // Exit Lantern / Lunar Archway check!
+    const ex = cur.def.exit;
+    if (Math.abs((cat.x + cat.w/2) - ex.x) < 32 && Math.abs(cat.yBottom - ex.y) < 48) {
       Audio.chime();
-      document.getElementById('controls').classList.add('hidden');
-      document.getElementById('win-stats').textContent = state.deaths === 0
-        ? 'Cruzaste el bosque sin caer una sola vez.'
-        : `El gato sombra alcanzó la luz · Caídas: ${state.deaths}`;
-      document.getElementById('win-overlay').classList.remove('hidden');
+      if (ex.finale || state.chIdx >= CHAPTERS.length - 1) {
+        state.won = true;
+        document.getElementById('controls').classList.add('hidden');
+        document.getElementById('win-stats').textContent = state.deaths === 0
+          ? 'Completaste los 5 capítulos sin caer una sola vez.'
+          : `Completaste los 5 capítulos del bosque · Caídas: ${state.deaths}`;
+        document.getElementById('win-overlay').classList.remove('hidden');
+      } else {
+        state.transitioning = true;
+        state.transTimer = 0.58;
+      }
       return;
     }
 
-    // Squash recovery + footsteps
+    // Squash recovery & footsteps / puddle splashes
     cat.squashX += (1 - cat.squashX) * Math.min(1, dt * 14);
     cat.squashY += (1 - cat.squashY) * Math.min(1, dt * 14);
-
     if (cat.grounded && Math.abs(cat.vx) > 20) {
       cat.runPhase += dt * Math.abs(cat.vx) * 0.068;
       cat.stepTimer -= dt;
       if (cat.stepTimer <= 0) {
-        Audio.step();
+        if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) {
+          Audio.splash(); spawnRipple(cat.x + cat.w/2, cat.yBottom);
+        } else {
+          Audio.step();
+        }
         cat.stepTimer = cat.pushing ? 0.36 : 0.24;
       }
     }
 
-    // Smooth camera strictly centered on the cat — NEVER eats the character!
-    const targetCamX = Math.max(0, Math.min(WORLD_W - VW, cat.x + cat.w * 0.5 - VW * 0.45));
-    const targetCamY = Math.max(0, cat.yBottom - 60) * 0.65;
-    state.camX += (targetCamX - state.camX) * Math.min(1, rawDt * 6.5);
+    // Smooth camera strictly centered on the cat (with gentle lookahead)
+    const look = cat.facing * 26;
+    const targetCamX = Math.max(0, Math.min(cur.def.worldW - VW, cat.x + cat.w * 0.5 + look - VW * 0.48));
+    const targetCamY = Math.max(0, cat.yBottom - 45) * 0.68;
+    state.camX += (targetCamX - state.camX) * Math.min(1, rawDt * 6.0);
     state.camY += (targetCamY - state.camY) * Math.min(1, rawDt * 5.0);
   }
 
-  // Coordinate converters
+  // =========================================================================
+  // UPGRADED LIMBO GRAPHICS RENDERER
+  // =========================================================================
   function wxToSx(wx) { return wx - state.camX; }
   function wyToSy(wy) { return GROUND_Y - (wy - state.camY); }
 
-  function drawTrees(trees, parallax, color, branchy) {
+  function drawDistantHills() {
+    ctx.fillStyle = 'rgba(28,28,28,0.52)';
+    ctx.beginPath();
+    ctx.moveTo(-20, VH);
+    farHills.forEach((h, i) => {
+      const sx = h.x - state.camX * 0.1;
+      const peakY = GROUND_Y - h.h;
+      if (i === 0) ctx.lineTo(sx, peakY);
+      else ctx.quadraticCurveTo(sx - h.w * 0.3, peakY - 12, sx, peakY + (i % 2 === 0 ? 18 : -8));
+    });
+    ctx.lineTo(VW + 40, VH);
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawTrees(trees, parallax, color, detailed) {
     ctx.fillStyle = color;
     trees.forEach(t => {
       const sx = t.x - state.camX * parallax;
-      if (sx < -140 || sx > VW + 140) return;
+      if (sx < -150 || sx > VW + 150) return;
       ctx.beginPath();
-      ctx.moveTo(sx - t.w * 0.52, VH + 40);
-      ctx.lineTo(sx - t.w * 0.22 + t.lean * 0.5, GROUND_Y * 0.45);
-      ctx.lineTo(sx - t.w * 0.12 + t.lean, -40);
-      ctx.lineTo(sx + t.w * 0.12 + t.lean, -40);
-      ctx.lineTo(sx + t.w * 0.22 + t.lean * 0.5, GROUND_Y * 0.45);
-      ctx.lineTo(sx + t.w * 0.52, VH + 40);
+      ctx.moveTo(sx - t.w * 0.56, VH + 50);
+      ctx.lineTo(sx - t.w * 0.24 + t.lean * 0.45, GROUND_Y * 0.48);
+      ctx.lineTo(sx - t.w * 0.13 + t.lean, -45);
+      ctx.lineTo(sx + t.w * 0.13 + t.lean, -45);
+      ctx.lineTo(sx + t.w * 0.24 + t.lean * 0.45, GROUND_Y * 0.48);
+      ctx.lineTo(sx + t.w * 0.56, VH + 50);
       ctx.closePath(); ctx.fill();
 
-      if (branchy) {
+      if (detailed) {
         ctx.strokeStyle = color; ctx.lineCap = 'round';
         for (let b = 0; b < t.br; b++) {
-          const by = 85 + b * 108 + (t.w % 26);
+          const by = 80 + b * 104 + (t.w % 24);
           const dir = ((Math.floor(t.x) + b) % 2 === 0) ? 1 : -1;
-          const reach = 64 + b * 16;
-          ctx.lineWidth = Math.max(2.2, 5.5 - b * 1.2);
+          const reach = 64 + b * 18;
+          ctx.lineWidth = Math.max(2.2, 5.8 - b * 1.2);
           ctx.beginPath();
           ctx.moveTo(sx + t.lean * 0.5, by);
-          ctx.quadraticCurveTo(sx + dir * reach * 0.5, by - 4, sx + dir * reach, by - 28);
+          ctx.quadraticCurveTo(sx + dir * reach * 0.48, by - 2, sx + dir * reach, by - 28);
+          ctx.stroke();
+          // Forked twig
+          ctx.lineWidth = Math.max(1.2, 2.5 - b * 0.4);
+          ctx.beginPath();
+          ctx.moveTo(sx + t.lean * 0.5 + dir * reach * 0.58, by - 11);
+          ctx.lineTo(sx + t.lean * 0.5 + dir * reach * 0.85, by - 40);
+          ctx.stroke();
+        }
+        // Swaying hanging vine
+        if (t.vine) {
+          const sway = Math.sin(state.time * 1.5 + t.x * 0.03) * 7;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(sx + 18, 95);
+          ctx.quadraticCurveTo(sx + 18 + sway, 175, sx + 14 + sway * 1.4, 240);
           ctx.stroke();
         }
       }
     });
   }
 
-  // Draw the original Shadow Cat protagonist!
-  function drawShadowCat() {
+  function drawProps() {
+    cur.props.forEach(pr => {
+      const sx = wxToSx(pr.x), sy = wyToSy(pr.y);
+      if (sx < -140 || sx > VW + 140) return;
+      ctx.save();
+      if (pr.type === 'ruin') {
+        ctx.fillStyle = 'rgba(12,12,12,0.85)';
+        ctx.fillRect(sx - 14, sy - pr.h, 28, pr.h);
+        // Broken jagged top
+        ctx.beginPath();
+        ctx.moveTo(sx - 14, sy - pr.h); ctx.lineTo(sx - 4, sy - pr.h - 14);
+        ctx.lineTo(sx + 6, sy - pr.h - 4); ctx.lineTo(sx + 14, sy - pr.h - 10);
+        ctx.lineTo(sx + 14, sy - pr.h); ctx.closePath(); ctx.fill();
+      } else if (pr.type === 'arch') {
+        ctx.strokeStyle = 'rgba(11,11,11,0.86)'; ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(sx - 34, sy); ctx.lineTo(sx - 34, sy - pr.h + 34);
+        ctx.arc(sx, sy - pr.h + 34, 34, Math.PI, 0);
+        ctx.lineTo(sx + 34, sy); ctx.stroke();
+      } else if (pr.type === 'fence') {
+        ctx.strokeStyle = 'rgba(10,10,10,0.88)'; ctx.lineWidth = 3;
+        for (let i = 0; i < 4; i++) {
+          const px = sx + i * (pr.w / 3), lean = ((i * 7) % 5) - 2;
+          ctx.beginPath(); ctx.moveTo(px, sy); ctx.lineTo(px + lean, sy - 24); ctx.stroke();
+        }
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sx - 4, sy - 16); ctx.lineTo(sx + pr.w + 4, sy - 14); ctx.stroke();
+      } else if (pr.type === 'gear') {
+        ctx.translate(sx, sy); ctx.rotate(state.time * 0.45);
+        ctx.strokeStyle = 'rgba(20,20,20,0.68)'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4;
+          ctx.beginPath(); ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
+          ctx.lineTo(Math.cos(a) * (pr.r + 9), Math.sin(a) * (pr.r + 9)); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    });
+  }
+
+  function drawShadowCat(isReflection = false, reflectY = 0) {
     const cx = wxToSx(cat.x + cat.w * 0.5);
-    const feetY = wyToSy(cat.yBottom);
+    const feetY = isReflection ? reflectY : wyToSy(cat.yBottom);
     const moving = cat.grounded && Math.abs(cat.vx) > 15;
-    const stride = moving ? Math.sin(cat.runPhase) * 7.5 : (!cat.grounded ? 5 : 0);
+    const stride = moving ? Math.sin(cat.runPhase) * 7.8 : (!cat.grounded ? 5.5 : 0);
     const bob = moving ? Math.abs(Math.sin(cat.runPhase)) * 2.2 : Math.sin(state.time * 2.2) * 0.8;
 
     ctx.save();
     ctx.translate(cx, feetY);
-    ctx.scale(cat.facing * cat.squashX, cat.squashY);
+    if (isReflection) {
+      ctx.scale(cat.facing * cat.squashX, -cat.squashY * 0.72);
+      ctx.globalAlpha = 0.28;
+    } else {
+      ctx.scale(cat.facing * cat.squashX, cat.squashY);
+      // Soft ambient occlusion contact shadow under paws when grounded
+      if (cat.grounded) {
+        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.beginPath(); ctx.ellipse(0, 0.5, 16, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+      }
+    }
 
-    // Graceful curved swaying tail
-    ctx.strokeStyle = '#040404';
-    ctx.lineWidth = 3.6;
-    ctx.lineCap = 'round';
-    const tailWag = Math.sin(state.time * (moving ? 9 : 3.2)) * 5;
+    // Flowing curved feline tail
+    ctx.strokeStyle = isReflection ? '#dcdcdc' : '#030303';
+    ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+    const tailWag = Math.sin(state.time * (moving ? 9 : 3.2)) * 5.2;
     ctx.beginPath();
     ctx.moveTo(-11, -11 - bob);
-    ctx.bezierCurveTo(-20, -14 - bob, -23, -25 - bob + tailWag * 0.5, -17 + tailWag * 0.6, -31 - bob);
+    ctx.bezierCurveTo(-20, -14 - bob, -23, -26 - bob + tailWag * 0.5, -17 + tailWag * 0.6, -32 - bob);
     ctx.stroke();
 
-    ctx.fillStyle = '#030303';
-    ctx.strokeStyle = '#030303';
+    ctx.fillStyle = isReflection ? '#cccccc' : '#030303';
+    ctx.strokeStyle = isReflection ? '#cccccc' : '#030303';
 
-    // 4 articulated feline legs
+    // 4 articulated legs
     ctx.lineWidth = 3.6;
     ctx.beginPath();
-    // Back legs
-    ctx.moveTo(-8, -9 - bob); ctx.lineTo(-9 - stride * 0.8, -1);
+    ctx.moveTo(-8, -9 - bob); ctx.lineTo(-9 - stride * 0.85, -1);
     ctx.moveTo(-5, -9 - bob); ctx.lineTo(-5 + stride * 0.7, -1);
-    // Front legs (reach forward if pushing crate!)
     if (cat.pushing) {
       ctx.moveTo(8, -10 - bob); ctx.lineTo(15, -13 - bob);
       ctx.moveTo(6, -9 - bob);  ctx.lineTo(10, -1);
@@ -813,47 +1285,41 @@
     }
     ctx.stroke();
 
-    // Sleek feline body
+    // Sleek arched body + fur tuft
     ctx.beginPath();
-    ctx.ellipse(-1, -12 - bob, 12.5, 6.8, cat.pushing ? -0.15 : 0, 0, Math.PI * 2);
+    ctx.ellipse(-1, -12 - bob, 12.8, 7.0, cat.pushing ? -0.15 : 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Head
     const hx = 10, hy = -19 - bob;
-    ctx.beginPath();
-    ctx.ellipse(hx, hy, 8.2, 7.2, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hx, hy, 8.4, 7.3, 0, 0, Math.PI * 2); ctx.fill();
 
-    // Pointed cat ears (with subtle twitch!)
-    const tw = cat.earTwitch * 2.2;
+    // Pointed twitching ears
+    const tw = cat.earTwitch * 2.4;
     ctx.beginPath();
-    // Back ear
-    ctx.moveTo(hx - 6, hy - 4);
-    ctx.lineTo(hx - 8 - tw, hy - 14);
-    ctx.lineTo(hx - 1, hy - 6);
-    // Front ear
-    ctx.moveTo(hx + 0.5, hy - 6);
-    ctx.lineTo(hx + 4 + tw * 0.5, hy - 14.5);
-    ctx.lineTo(hx + 6.5, hy - 4);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(hx - 6, hy - 4); ctx.lineTo(hx - 8 - tw, hy - 14.5); ctx.lineTo(hx - 1, hy - 6);
+    ctx.moveTo(hx + 0.5, hy - 6); ctx.lineTo(hx + 4 + tw * 0.5, hy - 15); ctx.lineTo(hx + 6.5, hy - 4);
+    ctx.closePath(); ctx.fill();
 
-    // Faint moonlight rim highlight on head & back
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(hx, hy, 8.2, -Math.PI * 0.7, -Math.PI * 0.1);
-    ctx.stroke();
+    // Subtle whiskers & moonlight rim
+    if (!isReflection) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(hx, hy, 8.4, -Math.PI * 0.72, -Math.PI * 0.08); ctx.stroke();
+      ctx.strokeStyle = 'rgba(240,240,240,0.34)'; ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(hx + 6, hy + 1); ctx.lineTo(hx + 12, hy);
+      ctx.moveTo(hx + 6, hy + 2.6); ctx.lineTo(hx + 11.5, hy + 3.4);
+      ctx.stroke();
+    }
 
     // Glowing luminous feline eyes!
     if (!cat.blink) {
       ctx.save();
-      ctx.shadowColor = 'rgba(255,255,255,0.95)';
-      ctx.shadowBlur = 9;
+      ctx.shadowColor = 'rgba(255,255,255,0.95)'; ctx.shadowBlur = 10;
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.ellipse(hx + 1.8, hy - 0.8, 1.8, 2.3, -0.1, 0, Math.PI * 2);
-      ctx.ellipse(hx + 5.6, hy - 0.8, 1.6, 2.2, 0.1, 0, Math.PI * 2);
+      ctx.ellipse(hx + 1.8, hy - 0.8, 1.8, 2.35, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(hx + 5.7, hy - 0.8, 1.6, 2.25, 0.1, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -865,179 +1331,279 @@
     resize();
     const cw = canvas.width, ch = canvas.height;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#050505';
+    ctx.fillStyle = '#040404';
     ctx.fillRect(0, 0, cw / dpr, ch / dpr);
 
     ctx.save();
-    const sx = (Math.random() - 0.5) * state.shake;
-    const sy = (Math.random() - 0.5) * state.shake;
-    ctx.translate(frameOffX + sx, sy);
+    const shX = (Math.random() - 0.5) * state.shake;
+    const shY = (Math.random() - 0.5) * state.shake;
+    ctx.translate(frameOffX + shX, shY);
     ctx.scale(scale, scale);
 
     ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
 
-    // Limbo Pale Moonlit Sky (brightens gently near final clearing)
-    const clearingProx = Math.max(0, Math.min(1, (cat.x - 1950) / 360));
+    // 1. Atmospheric Sky Gradient (per-chapter mood!)
+    const [s0, s1, s2, s3] = cur.def.skyTone;
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y + 60);
-    sky.addColorStop(0, '#111111');
-    sky.addColorStop(0.38, '#404040');
-    sky.addColorStop(0.78, clearingProx > 0 ? `rgb(${Math.round(158+clearingProx*75)},${Math.round(158+clearingProx*75)},${Math.round(158+clearingProx*75)})` : '#9e9e9e');
-    sky.addColorStop(1, '#c9c9c9');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, VW, VH);
+    sky.addColorStop(0, `rgb(${s0},${s0},${s0})`);
+    sky.addColorStop(0.36, `rgb(${s1},${s1},${s1})`);
+    sky.addColorStop(0.76, `rgb(${s2},${s2},${s2})`);
+    sky.addColorStop(1, `rgb(${s3},${s3},${s3})`);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
 
-    // Moon halo
-    const moonX = VW * 0.65 - state.camX * 0.05;
-    const moon = ctx.createRadialGradient(moonX, GROUND_Y * 0.3, 14, moonX, GROUND_Y * 0.3, 250);
-    moon.addColorStop(0, 'rgba(255,255,255,0.58)');
-    moon.addColorStop(0.42, 'rgba(220,220,220,0.2)');
-    moon.addColorStop(1, 'rgba(20,20,20,0)');
-    ctx.fillStyle = moon;
-    ctx.fillRect(0, 0, VW, GROUND_Y + 80);
+    // 2. Moon Disc + Bloom + Drifting Mist Clouds
+    const moonX = VW * 0.68 - state.camX * 0.04;
+    const moonY = GROUND_Y * 0.28;
+    const halo = ctx.createRadialGradient(moonX, moonY, cur.def.moonSize * 0.4, moonX, moonY, 270);
+    halo.addColorStop(0, 'rgba(255,255,255,0.72)');
+    halo.addColorStop(0.32, 'rgba(225,225,225,0.24)');
+    halo.addColorStop(1, 'rgba(20,20,20,0)');
+    ctx.fillStyle = halo; ctx.fillRect(0, 0, VW, GROUND_Y + 80);
 
-    // Far & Mid parallax forest
-    drawTrees(farTrees, 0.2, 'rgba(42,42,42,0.72)', false);
+    ctx.fillStyle = 'rgba(252,252,252,0.82)';
+    ctx.beginPath(); ctx.arc(moonX, moonY, cur.def.moonSize, 0, Math.PI * 2); ctx.fill();
 
-    // Diagonal moonlight shafts
+    // Soft mist clouds passing across moon
+    bgClouds.forEach(cl => {
+      const cg = ctx.createRadialGradient(cl.x, cl.y, 4, cl.x, cl.y, cl.rx);
+      cg.addColorStop(0, 'rgba(200,200,200,0.12)');
+      cg.addColorStop(1, 'rgba(200,200,200,0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.ellipse(cl.x, cl.y, cl.rx, cl.ry, 0, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 3. Distant Hills & Far Pines
+    drawDistantHills();
+    drawTrees(farTrees, 0.2, 'rgba(38,38,38,0.72)', false);
+
+    // 4. Volumetric Diagonal Moonlight Shafts
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 3; i++) {
-      const rx = ((i * 250 + 90) - state.camX * 0.32) % 750;
-      const drawX = rx < -150 ? rx + 750 : rx;
-      const rg = ctx.createLinearGradient(drawX, 0, drawX + 100, GROUND_Y);
-      rg.addColorStop(0, 'rgba(255,255,255,0.09)');
+      const rx = ((i * 255 + 85) - state.camX * 0.3) % 765;
+      const dx = rx < -160 ? rx + 765 : rx;
+      const rg = ctx.createLinearGradient(dx, 0, dx + 100, GROUND_Y);
+      rg.addColorStop(0, 'rgba(255,255,255,0.1)');
       rg.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.moveTo(drawX, 0); ctx.lineTo(drawX + 64, 0);
-      ctx.lineTo(drawX + 170, GROUND_Y + 40); ctx.lineTo(drawX + 55, GROUND_Y + 40);
+      ctx.moveTo(dx, 0); ctx.lineTo(dx + 66, 0);
+      ctx.lineTo(dx + 185, GROUND_Y + 40); ctx.lineTo(dx + 58, GROUND_Y + 40);
       ctx.closePath(); ctx.fill();
     }
     ctx.restore();
 
-    drawTrees(midTrees, 0.45, 'rgba(17,17,17,0.88)', true);
+    // 5. Mid Gnarled Trees + Background Architectural Props
+    drawTrees(midTrees, 0.45, 'rgba(15,15,15,0.88)', true);
+    drawProps();
 
-    // Backlight ground mist so black silhouettes read razor-sharp
-    const mist = ctx.createLinearGradient(0, GROUND_Y - 190, 0, GROUND_Y + 30);
-    mist.addColorStop(0, 'rgba(220,220,220,0)');
-    mist.addColorStop(0.75, 'rgba(232,232,232,0.34)');
-    mist.addColorStop(1, 'rgba(245,245,245,0.44)');
-    ctx.fillStyle = mist;
-    ctx.fillRect(0, GROUND_Y - 190, VW, 220);
+    // Ground Backlight Fog Band (peaks cleanly along horizon and fades seamlessly into chasms)
+    const mist = ctx.createLinearGradient(0, GROUND_Y - 195, 0, GROUND_Y + 85);
+    mist.addColorStop(0, 'rgba(225,225,225,0)');
+    mist.addColorStop(0.62, 'rgba(235,235,235,0.34)');
+    mist.addColorStop(0.76, 'rgba(245,245,245,0.44)');
+    mist.addColorStop(1, 'rgba(225,225,225,0)');
+    ctx.fillStyle = mist; ctx.fillRect(0, GROUND_Y - 195, VW, 280);
 
     // --- WORLD GEOMETRY ---
 
-    // Checkpoint hanging lanterns
-    CHECKPOINTS.slice(1).forEach((cp, idx) => {
-      const sx = wxToSx(cp.x), sy = wyToSy(cp.y);
-      if (sx < -60 || sx > VW + 60) return;
-      const lit = state.cpIdx >= idx + 1;
-      ctx.strokeStyle = '#060606'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 58); ctx.stroke();
-      const lg = ctx.createRadialGradient(sx, sy - 58, 2, sx, sy - 58, lit ? 58 : 22);
-      lg.addColorStop(0, lit ? 'rgba(255,255,255,0.95)' : 'rgba(200,200,200,0.4)');
-      lg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = lg;
-      ctx.beginPath(); ctx.arc(sx, sy - 58, lit ? 58 : 22, 0, Math.PI * 2); ctx.fill();
-    });
+    // Exit Lantern / Grand Pale Archway
+    {
+      const ex = cur.def.exit;
+      const ax = wxToSx(ex.x), ay = wyToSy(ex.y);
+      if (ax > -180 && ax < VW + 180) {
+        const rad = ex.finale ? 240 : 120;
+        const ag = ctx.createRadialGradient(ax, ay - (ex.finale ? 64 : 44), 8, ax, ay - (ex.finale ? 64 : 44), rad);
+        ag.addColorStop(0, 'rgba(255,255,255,0.98)');
+        ag.addColorStop(0.35, 'rgba(238,238,238,0.42)');
+        ag.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath(); ctx.arc(ax, ay - (ex.finale ? 64 : 44), rad, 0, Math.PI * 2); ctx.fill();
 
-    // Moonlight Exit Archway
-    const ax = wxToSx(ARCH.x), ay = wyToSy(ARCH.yBottom);
-    if (ax < VW + 150 && ax > -150) {
-      const ag = ctx.createRadialGradient(ax + ARCH.w/2, ay - ARCH.h/2, 12, ax + ARCH.w/2, ay - ARCH.h/2, 200);
-      ag.addColorStop(0, 'rgba(255,255,255,0.98)');
-      ag.addColorStop(0.35, 'rgba(240,240,240,0.45)');
-      ag.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = ag;
-      ctx.beginPath(); ctx.arc(ax + ARCH.w/2, ay - ARCH.h/2, 200, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.lineTo(ax, ay - ARCH.h + ARCH.w/2);
-      ctx.arc(ax + ARCH.w/2, ay - ARCH.h + ARCH.w/2, ARCH.w/2, Math.PI, 0);
-      ctx.lineTo(ax + ARCH.w, ay);
-      ctx.closePath(); ctx.fill();
+        if (ex.finale) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(ax - 34, ay); ctx.lineTo(ax - 34, ay - 96);
+          ctx.arc(ax, ay - 96, 34, Math.PI, 0);
+          ctx.lineTo(ax + 34, ay); ctx.closePath(); ctx.fill();
+        } else {
+          // Hanging swaying Limbo Lantern Post
+          const sw = Math.sin(state.time * 2.1) * 3;
+          ctx.strokeStyle = '#050505'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(ax - 16, ay); ctx.lineTo(ax - 16, ay - 76); ctx.lineTo(ax + 4, ay - 76); ctx.stroke();
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(ax + 4, ay - 76); ctx.lineTo(ax + 4 + sw, ay - 56); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(ax + 4 + sw, ay - 51, 6.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
     }
 
-    // Solid Platforms & Cliffs
-    SOLIDS.forEach(s => {
+    // Solid Organic Terrain & Hanging Roots
+    cur.solids.forEach(s => {
       const sx = wxToSx(s.x), syTop = wyToSy(s.yBottom + s.h);
-      const drawH = Math.max(s.h, VH - syTop + 120);
-      if (sx + s.w < -20 || sx > VW + 20) return;
+      const isFloating = s.h < 60;
+      const drawH = isFloating ? s.h : Math.max(s.h, VH - syTop + 140);
+      if (sx + s.w < -25 || sx > VW + 25) return;
+
       ctx.fillStyle = '#050505';
-      ctx.fillRect(sx, syTop, s.w, drawH);
-      // Thin pale rim along top walkable edge
-      if (s.w >= 90) {
-        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      // Organic slightly uneven soil ridge along top edge
+      ctx.beginPath();
+      ctx.moveTo(sx, syTop + drawH);
+      ctx.lineTo(sx, syTop);
+      if (s.w >= 60) {
+        const steps = Math.max(4, Math.floor(s.w / 24));
+        for (let i = 1; i < steps; i++) {
+          const px = sx + (i * s.w) / steps;
+          const bump = Math.sin((s.x + i * 24) * 0.17) * 1.8;
+          ctx.lineTo(px, syTop + bump);
+        }
+      }
+      ctx.lineTo(sx + s.w, syTop);
+      ctx.lineTo(sx + s.w, syTop + drawH);
+      ctx.closePath(); ctx.fill();
+
+      // Moonlight rim highlight + swaying grass + dangling roots under balconies/cliffs
+      if (s.w >= 60) {
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
         ctx.fillRect(sx, syTop, s.w, 2);
-        // Grass tufts
         ctx.strokeStyle = '#050505'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
-        for (let bx = s.x + 14; bx < s.x + s.w - 14; bx += 22) {
-          const bsx = wxToSx(bx), bh = 5 + ((bx * 13) % 7);
-          const sw = Math.sin(state.time * 2.2 + bx * 0.06) * 2.5;
-          ctx.beginPath(); ctx.moveTo(bsx, syTop + 1); ctx.lineTo(bsx + sw, syTop - bh); ctx.stroke();
+        for (let bx = s.x + 12; bx < s.x + s.w - 12; bx += 19) {
+          const bsx = wxToSx(bx), bh = 5 + ((bx * 13) % 8);
+          const sway = Math.sin(state.time * 2.2 + bx * 0.06) * 2.6;
+          ctx.beginPath(); ctx.moveTo(bsx, syTop + 1); ctx.lineTo(bsx + sway, syTop - bh); ctx.stroke();
+        }
+        // Dangling roots under floating ledges
+        if (isFloating) {
+          ctx.strokeStyle = '#060606'; ctx.lineWidth = 1.8;
+          for (let rx = s.x + 18; rx < s.x + s.w - 18; rx += 34) {
+            const rsx = wxToSx(rx), rlen = 16 + ((rx * 7) % 24);
+            const sw = Math.sin(state.time * 1.7 + rx * 0.04) * 3;
+            ctx.beginPath(); ctx.moveTo(rsx, syTop + drawH); ctx.quadraticCurveTo(rsx + sw, syTop + drawH + rlen * 0.6, rsx + sw * 1.2, syTop + drawH + rlen); ctx.stroke();
+          }
         }
       }
     });
 
-    // Inlaid glowing wire connecting Pressure Plate -> Stone Gate (drawn on top of soil for clarity!)
-    {
-      const px = wxToSx(plate.x + plate.w/2), py = wyToSy(plate.yBottom);
-      const gx = wxToSx(gate.x + gate.w/2), gyTop = wyToSy(gate.yBottom + gate.h + 18);
-      if (gx > -40 && px < VW + 40) {
-        ctx.strokeStyle = plate.pressed ? 'rgba(255,255,255,0.92)' : 'rgba(255,255,255,0.34)';
-        ctx.lineWidth = plate.pressed ? 2.6 : 1.6;
-        ctx.beginPath();
-        ctx.moveTo(px, py + 2);
-        ctx.lineTo(px, py + 16);
-        ctx.lineTo(gx, py + 16);
-        ctx.lineTo(gx, gyTop);
-        ctx.stroke();
+    // Reflective Water Puddles + Live Cat Mirror Reflections!!
+    cur.puddles.forEach(pd => {
+      const px = wxToSx(pd.x), py = wyToSy(pd.y);
+      if (px + pd.w < -20 || px > VW + 20) return;
+      ctx.save();
+      // Luminous glassy puddle surface
+      const pg = ctx.createLinearGradient(px, py, px, py + 14);
+      pg.addColorStop(0, 'rgba(225,225,225,0.42)');
+      pg.addColorStop(0.35, 'rgba(140,140,140,0.22)');
+      pg.addColorStop(1, 'rgba(5,5,5,0)');
+      ctx.fillStyle = pg;
+      ctx.fillRect(px, py, pd.w, 16);
+      ctx.fillStyle = 'rgba(255,255,255,0.52)';
+      ctx.fillRect(px + 4, py, pd.w - 8, 1.5);
+
+      // Clip reflection strictly inside the puddle bounds & reflect the Shadow Cat!
+      if (!state.dead && cat.x + cat.w > pd.x - 10 && cat.x < pd.x + pd.w + 10 && Math.abs(cat.yBottom - pd.y) < 42) {
+        ctx.beginPath(); ctx.rect(px, py, pd.w, 34); ctx.clip();
+        drawShadowCat(true, py + (cat.yBottom - pd.y) * 0.6 + 2);
       }
-    }
+      ctx.restore();
+    });
 
-    // Pressure Plate
-    {
-      const sx = wxToSx(plate.x), sy = wyToSy(plate.yBottom + (plate.pressed ? 3 : 8));
-      ctx.fillStyle = plate.pressed ? '#ffffff' : 'rgba(235,235,235,0.68)';
-      ctx.fillRect(sx, sy, plate.w, plate.pressed ? 3 : 8);
-    }
-
-    // Heavy Stone Gate
-    {
-      const sx = wxToSx(gate.x), lift = gate.openAmt * 96;
-      const syTop = wyToSy(gate.yBottom + lift + gate.h);
-      // Overhead stone arch beam
-      ctx.fillStyle = '#050505';
-      ctx.fillRect(sx - 6, 0, gate.w + 12, wyToSy(gate.yBottom + gate.h + 12));
-      // Moving stone slab
-      ctx.fillStyle = '#0b0b0b';
-      ctx.fillRect(sx, syTop, gate.w, gate.h);
-      ctx.strokeStyle = plate.pressed ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(sx + 1, syTop + 1, gate.w - 2, gate.h - 2);
-    }
-
-    // Pushable Wooden Crates (clear pale frame & X diagonals)
-    crates.forEach(c => {
-      const sx = wxToSx(c.x), sy = wyToSy(c.yBottom + c.h);
-      if (sx + c.w < -20 || sx > VW + 20) return;
-      ctx.fillStyle = '#0e0e0e';
-      ctx.fillRect(sx, sy, c.w, c.h);
-      ctx.strokeStyle = 'rgba(245,245,245,0.44)'; ctx.lineWidth = 1.8;
-      ctx.strokeRect(sx + 1, sy + 1, c.w - 2, c.h - 2);
+    // Puddle ripples
+    state.ripples.forEach(rp => {
+      ctx.strokeStyle = `rgba(255,255,255,${rp.a * 0.55})`;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.moveTo(sx + 4, sy + 4); ctx.lineTo(sx + c.w - 4, sy + c.h - 4);
-      ctx.moveTo(sx + c.w - 4, sy + 4); ctx.lineTo(sx + 4, sy + c.h - 4);
+      ctx.ellipse(wxToSx(rp.wx), wyToSy(rp.y) + 2, rp.r, rp.r * 0.22, 0, 0, Math.PI * 2);
       ctx.stroke();
     });
 
-    // Bear Trap
-    traps.forEach(tr => {
+    // Crumbling Moss Bridges
+    cur.bridges.forEach(b => {
+      if (b.state === 'gone') return;
+      const sx = wxToSx(b.x) + b.shake, sy = wyToSy(b.yBottom + b.h);
+      ctx.fillStyle = '#0c0c0c'; ctx.fillRect(sx, sy, b.w, b.h);
+      ctx.fillStyle = 'rgba(255,255,255,0.34)'; ctx.fillRect(sx, sy, b.w, 2.5);
+      // Plank seams
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.2;
+      for (let i = 1; i < 4; i++) {
+        ctx.beginPath(); ctx.moveTo(sx + (i * b.w) / 4, sy); ctx.lineTo(sx + (i * b.w) / 4, sy + b.h); ctx.stroke();
+      }
+    });
+
+    // Counterweight Moving Lifts
+    cur.lifts.forEach(l => {
+      const sx = wxToSx(l.x), syTop = wyToSy(l.yTop);
+      // Twin taut steel suspension cables
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sx + 10, 0); ctx.lineTo(sx + 10, syTop);
+      ctx.moveTo(sx + l.w - 10, 0); ctx.lineTo(sx + l.w - 10, syTop);
+      ctx.stroke();
+      // Heavy iron lift deck
+      ctx.fillStyle = '#0a0a0a'; ctx.fillRect(sx, syTop, l.w, l.h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.44)'; ctx.lineWidth = 1.8;
+      ctx.strokeRect(sx + 1, syTop + 1, l.w - 2, l.h - 2);
+    });
+
+    // Glowing Wires connecting Plates -> Gates
+    cur.plates.forEach(pl => {
+      const gt = cur.gates.find(g => g.id === pl.id);
+      if (!gt) return;
+      const px = wxToSx(pl.x + pl.w / 2), py = wyToSy(pl.yBottom);
+      const gx = wxToSx(gt.x + gt.w / 2), gy = wyToSy(gt.yBottom + gt.h + 16);
+      ctx.strokeStyle = pl.pressed ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.34)';
+      ctx.lineWidth = pl.pressed ? 2.6 : 1.6;
+      ctx.beginPath();
+      ctx.moveTo(px, py + 2);
+      ctx.lineTo(px, py + 15);
+      ctx.lineTo(gx, py + 15);
+      ctx.lineTo(gx, gy);
+      ctx.stroke();
+
+      // Pressure plate slab
+      const sy = wyToSy(pl.yBottom + (pl.pressed ? 3 : 8));
+      ctx.fillStyle = pl.pressed ? '#ffffff' : 'rgba(240,240,240,0.72)';
+      ctx.fillRect(wxToSx(pl.x), sy, pl.w, pl.pressed ? 3 : 8);
+    });
+
+    // Heavy Stone / Iron Gates
+    cur.gates.forEach(g => {
+      const sx = wxToSx(g.x), lift = g.openAmt * 98;
+      const syTop = wyToSy(g.yBottom + lift + g.h);
+      ctx.fillStyle = '#050505';
+      ctx.fillRect(sx - 7, 0, g.w + 14, wyToSy(g.yBottom + g.h + 14));
+      ctx.fillStyle = '#0c0c0c';
+      ctx.fillRect(sx, syTop, g.w, g.h);
+      ctx.strokeStyle = g.openAmt > 0.2 ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(sx + 1, syTop + 1, g.w - 2, g.h - 2);
+    });
+
+    // Detailed Weathered Wooden Crates (with corner brackets & subtle contact AO)
+    cur.crates.forEach(c => {
+      const sx = wxToSx(c.x), sy = wyToSy(c.yBottom + c.h);
+      if (sx + c.w < -20 || sx > VW + 20) return;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(sx - 3, sy + c.h - 2, c.w + 6, 4);
+      ctx.fillStyle = '#0e0e0e';
+      ctx.fillRect(sx, sy, c.w, c.h);
+      ctx.strokeStyle = 'rgba(245,245,245,0.48)'; ctx.lineWidth = 1.8;
+      ctx.strokeRect(sx + 1, sy + 1, c.w - 2, c.h - 2);
+      ctx.beginPath();
+      ctx.moveTo(sx + 5, sy + 5); ctx.lineTo(sx + c.w - 5, sy + c.h - 5);
+      ctx.moveTo(sx + c.w - 5, sy + 5); ctx.lineTo(sx + 5, sy + c.h - 5);
+      ctx.stroke();
+      // Iron corner rivets
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      [[4,4],[c.w-6,4],[4,c.h-6],[c.w-6,c.h-6]].forEach(([dx,dy]) => ctx.fillRect(sx + dx, sy + dy, 2.5, 2.5));
+    });
+
+    // Bear Traps
+    cur.traps.forEach(tr => {
       const sx = wxToSx(tr.x), sy = wyToSy(tr.yBottom);
       if (sx + tr.w < -20 || sx > VW + 20) return;
       ctx.fillStyle = '#050505'; ctx.fillRect(sx, sy - 4, tr.w, 5);
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.62)'; ctx.lineWidth = 1.5;
       const jaw = tr.snapped ? 0.14 : 0.96;
       for (const dir of [-1, 1]) {
         ctx.save(); ctx.translate(sx + tr.w/2 + dir * 12, sy - 3); ctx.rotate(dir * (Math.PI/2 - jaw));
@@ -1047,19 +1613,58 @@
       }
     });
 
-    // Gentle floating guide firefly ahead of the cat in Chapter I
-    if (cat.x < 380) {
-      const fx = wxToSx(255 + Math.sin(state.time * 1.4) * 28);
-      const fy = wyToSy(56 + Math.cos(state.time * 2.1) * 14);
-      const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, 20);
-      fg.addColorStop(0, 'rgba(255,255,255,0.95)');
-      fg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, 20, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(fx, fy, 2.2, 0, Math.PI * 2); ctx.fill();
+    // Swinging Pendulum Saws
+    cur.saws.forEach(s => {
+      const bp = getSawPos(s);
+      const ax = wxToSx(s.ax), ay = wyToSy(s.ay);
+      const bx = wxToSx(bp.x), by = wyToSy(bp.y);
+      ctx.strokeStyle = '#090909'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(state.time * 8.5);
+      ctx.fillStyle = '#050505'; ctx.strokeStyle = 'rgba(255,255,255,0.52)'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      const teeth = 12;
+      for (let i = 0; i < teeth * 2; i++) {
+        const a = (i * Math.PI) / teeth, r = i % 2 === 0 ? s.r : s.r * 0.74;
+        if (i === 0) ctx.moveTo(Math.cos(a)*r, Math.sin(a)*r); else ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+
+    // Silhouette Crows (perched or flapping away!)
+    cur.crows.forEach(cr => {
+      const cx = wxToSx(cr.x), cy = wyToSy(cr.y);
+      if (cx < -60 || cx > VW + 60) return;
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.fillStyle = '#040404'; ctx.strokeStyle = '#040404'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      if (!cr.flying) {
+        ctx.beginPath(); ctx.ellipse(0, -7, 6.5, 4.2, -0.25, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(5, -11, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(7, -11); ctx.lineTo(11, -10); ctx.lineTo(7, -9); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(-1, -4); ctx.lineTo(-1, 0); ctx.moveTo(2, -4); ctx.lineTo(2, 0); ctx.stroke();
+      } else {
+        const fl = Math.sin(cr.wing) * 9;
+        ctx.beginPath(); ctx.moveTo(-10, fl); ctx.quadraticCurveTo(-4, -5, 0, 0);
+        ctx.quadraticCurveTo(4, -5, 10, fl); ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    // Chapter I Firefly Guide
+    if (cur.def.firefly && cat.x < 390) {
+      const f = cur.def.firefly;
+      const fx = wxToSx(f.x + Math.sin(state.time * 1.4) * 28);
+      const fy = wyToSy(f.y + Math.cos(state.time * 2.1) * 14);
+      const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, 22);
+      fg.addColorStop(0, 'rgba(255,255,255,0.96)'); fg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(fx, fy, 2.3, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Shadow Cat!
-    if (!state.dead) drawShadowCat();
+    // Shadow Cat Protagonist!
+    if (!state.dead) drawShadowCat(false, 0);
 
     // Particles
     state.particles.forEach(p => {
@@ -1069,24 +1674,35 @@
     });
     ctx.globalAlpha = 1;
 
-    // Floating spores
+    // Monochrome Limbo Rain (Chapter III)
+    if (cur.def.weather === 'rain') {
+      ctx.strokeStyle = 'rgba(235,235,235,0.28)'; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      raindrops.forEach(r => {
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - r.len * 0.22, r.y + r.len);
+      });
+      ctx.stroke();
+    }
+
+    // Floating Spores / Ash
     motes.forEach(m => {
-      ctx.fillStyle = `rgba(250,250,250,${m.a})`;
+      ctx.fillStyle = `rgba(252,252,252,${cur.def.weather === 'lunar' ? m.a * 1.4 : m.a})`;
       ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
     });
 
-    // Foreground silhouettes
-    drawTrees(fgTrees, 1.35, 'rgba(3,3,3,0.9)', false);
+    // 6. Sweeping Blurred Dark Foreground Silhouettes (2.5D Depth!)
+    drawTrees(fgTrees, 1.38, 'rgba(3,3,3,0.9)', false);
 
-    // Subtle film grain
-    ctx.save(); ctx.globalAlpha = 0.09;
-    const gx2 = -Math.floor(Math.random() * 100), gy2 = -Math.floor(Math.random() * 100);
+    // Subtle 35mm Film Grain
+    ctx.save(); ctx.globalAlpha = 0.085;
+    const gx2 = -Math.floor(Math.random() * 110), gy2 = -Math.floor(Math.random() * 110);
     ctx.translate(gx2, gy2); ctx.fillStyle = ctx.createPattern(grainCanvas, 'repeat');
-    ctx.fillRect(-gx2, -gy2, VW + 100, VH + 100);
+    ctx.fillRect(-gx2, -gy2, VW + 110, VH + 110);
     ctx.restore();
 
-    // Soft Limbo vignette
-    const vig = ctx.createRadialGradient(VW * 0.5, GROUND_Y * 0.65, VW * 0.28, VW * 0.5, VH * 0.48, VH * 0.68);
+    // Soft Limbo Vignette
+    const vig = ctx.createRadialGradient(VW * 0.5, GROUND_Y * 0.62, VW * 0.28, VW * 0.5, VH * 0.48, VH * 0.68);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
     vig.addColorStop(1, 'rgba(0,0,0,0.82)');
     ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);
@@ -1094,7 +1710,6 @@
     if (state.fade > 0) {
       ctx.fillStyle = `rgba(0,0,0,${state.fade})`; ctx.fillRect(0, 0, VW, VH);
     }
-
     ctx.restore();
   }
 
