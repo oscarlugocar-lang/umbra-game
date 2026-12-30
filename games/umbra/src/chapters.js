@@ -1,5 +1,5 @@
 // =========================================================================
-// UMBRA v24 — 12 EXPANSIVE MULTI-STAGE LEVELS · PROGRESSIVE DIFFICULTY (I Suave -> XII Limbo · ~45 min)
+// UMBRA v25 — 12 EXPANSIVE MULTI-STAGE LEVELS · PROGRESSIVE DIFFICULTY (I Suave -> XII Limbo · ~45 min)
 // Each level spans ~5,640–5,940px across 3 visually distinct Stages with carved Stage Archways.
 // Cat Physics: w=30, h=24, maxJumpH=124.7px, maxJumpGap=168px, springApex=217px.
 // =========================================================================
@@ -14,9 +14,9 @@ const CHAPTERS = [
     skyTone: [14, 58, 156, 202], moonSize: 34, worldW: 5640,
     spawn: { x: 92, y: 0 },
     stages: [
-      { startX: 0,    gateY: 0,   cpIdx: 0, short: 'BOSQUE',  name: 'CLARO DE NIEBLA',     theme: 'forest', skyTone: [14, 58, 156, 202], hint: 'Salta los claros y sigue los fragmentos de luz.' },
-      { startX: 1860, gateY: 112, cpIdx: 1, short: 'GRUTA',   name: 'GRUTA DE CRISTAL',    theme: 'cave',   skyTone: [7, 26, 72, 108],   hint: 'Dentro de la cueva, los géiseres de vapor te elevan sin peligro.' },
-      { startX: 3740, gateY: 112, cpIdx: 3, short: 'LLUVIA',  name: 'PUENTE DE LLUVIA',    theme: 'rain',   skyTone: [10, 44, 126, 178], hint: 'Activa la palanca del puente y cruza las tablas colgantes.' }
+      { startX: 0,    gateY: 0,   cpIdx: 0, short: 'BOSQUE',  name: 'CLARO DE NIEBLA',     theme: 'forest', skyTone: [14, 58, 156, 202], hint: 'Libera a Chispa en el santuario dorado y calma la raíz sombría con ✦ ECO.' },
+      { startX: 1860, gateY: 112, cpIdx: 1, short: 'GRUTA',   name: 'GRUTA DE CRISTAL',    theme: 'cave',   skyTone: [7, 26, 72, 108],   hint: 'Envía a Chispa (✦ ECO) al sello elevado y salta la sierra de riel.' },
+      { startX: 3740, gateY: 112, cpIdx: 3, short: 'LLUVIA',  name: 'PUENTE DE LLUVIA',    theme: 'rain',   skyTone: [10, 44, 126, 178], hint: 'Esquiva el chorro de vapor, baja el puente y cruza las tablas colgantes.' }
     ],
     checkpoints: [
       { x: 92,   y: 0 },
@@ -25,8 +25,8 @@ const CHAPTERS = [
       { x: 3810, y: 112 }
     ],
     memories: [
-      { x: 225,  y: 0,   text: '«Alba corrió hacia la niebla. Sigue el rastro luminoso.»' },
-      { x: 2010, y: 112, text: '«Entraste a la gruta. Súbete a la corriente de vapor para subir.»' },
+      { x: 225,  y: 0,   text: '«Un eco luminoso de Alba brilla en el cristal frente a ti. ¡Libérala!»' },
+      { x: 2010, y: 112, text: '«Pulsa ✦ ECO (o F) para que Chispa encienda el sello y abra el portón.»' },
       { x: 3890, y: 112, text: '«Al cruzar la tormenta suave verás a Alba más adelante.»' }
     ],
     shards: [
@@ -38,23 +38,44 @@ const CHAPTERS = [
     solids: [
       { x: -80,  yBottom: -300, w: 80,  h: 900 },
       // STAGE 1: Misty Forest Clearing (0..1860)
-      { x: 0,    yBottom: -300, w: 420, h: 300 }, // top=0
+      { x: 0,    yBottom: -300, w: 420, h: 300 }, // top=0 -> Chispa Crystal Shrine right at x=295!
       // Easy gap 90px (420..510)
-      { x: 510,  yBottom: -300, w: 720, h: 300 }, // Mushroom + optional high shard + gentle spikes
+      { x: 510,  yBottom: -300, w: 720, h: 300 }, // Shadow Vine + Mushroom + optional high shard + gentle spikes
       { x: 1030, yBottom: 158,  w: 130, h: 20 },  // High canopy shard branch top=178 (mushroom at 945!)
       // Easy gap 90px (1230..1320)
       { x: 1320, yBottom: -300, w: 380, h: 300 }, // Simple crate step-up onto Stage 2 cliff
-      { x: 1700, yBottom: -300, w: 1280, h: 412 }, // top=112 -> Stage 2 Archway at x=1860 + Cave floor + CP2 at 2860!
+      { x: 1700, yBottom: -300, w: 1280, h: 412 }, // top=112 -> Stage 2 Archway at x=1860 + Chispa Seal Gate + Rail Saw + CP2 at 2860!
       // STAGE 2: Crystal Cave (1860..3740)
       { x: 2495, yBottom: 232,  w: 135, h: 20 },  // High cave shard ledge top=252 (vent at 2365!)
       // Cave gap 2980..3210 bridged by 1 gentle crumbling bridge (delay 0.85s)
       { x: 3210, yBottom: -300, w: 940, h: 412 }, // Cave exit + Stage 3 Archway at x=3740! (top=112)
       // STAGE 3: Rainy Bridge & Swinging Canyon (3740..5640)
       // Ravine 4150..4380 crossed by Drawbridge Lever at x=4100!
-      { x: 4380, yBottom: -300, w: 280, h: 412 }, // top=112
+      { x: 4380, yBottom: -300, w: 280, h: 412 }, // top=112 + Pressurized Steam Jet!
       // Misty canyon 4660..5030 (370px) crossed by Twin Swinging Timber Platforms!
       { x: 5030, yBottom: -300, w: 610, h: 412 }, // Alba sighting + Exit Lantern (top=112)
       { x: 5640, yBottom: -300, w: 80,  h: 900 }
+    ],
+    altars: [
+      { x: 295, y: 0, type: 'echo' }
+    ],
+    seals: [
+      { id: 0, x: 2255, y: 215, gateId: 10, panX: 2305, panY: 155 }
+    ],
+    cables: [
+      { sealId: 0, points: [[2255, 215], [2255, 168], [2316, 168]] }
+    ],
+    gates: [
+      { id: 10, x: 2305, yBottom: 112, w: 22, h: 112, sealIds: [0] }
+    ],
+    shadowVines: [
+      { x: 635, y: 0, h: 82 }
+    ],
+    railSaws: [
+      { minX: 2475, maxX: 2610, y: 112, r: 19, speed: 88, phase: 0 }
+    ],
+    flameJets: [
+      { x: 4595, y: 112, dir: -1, len: 105, period: 3.6, phase: 0.4 }
     ],
     crates: [
       { x: 1525, yBottom: 0, w: 48, h: 48, minX: 1360, maxX: 1652, buoyant: false }
@@ -66,7 +87,7 @@ const CHAPTERS = [
       { x: 2365, y: 112, w: 68, h: 175, always: true }
     ],
     wisps: [
-      { x: 2180, y: 146, ampX: 65, ampY: 20, speed: 1.25, phase: 0, r: 12 },
+      { x: 2165, y: 146, ampX: 55, ampY: 20, speed: 1.25, phase: 0, r: 12 },
       { x: 3440, y: 162, ampX: 0,  ampY: 36, speed: 1.35, phase: 0.9, r: 12 }
     ],
     spikes: [
@@ -92,7 +113,7 @@ const CHAPTERS = [
       { x: 5165, yBottom: 112, w: 34, h: 12 },
       { x: 5365, yBottom: 112, w: 34, h: 12 }
     ],
-    boulders: [], crushers: [], waters: [], lifts: [], hLifts: [], saws: [], spiders: [], plates: [], gates: [],
+    boulders: [], crushers: [], waters: [], lifts: [], hLifts: [], saws: [], spiders: [], plates: [],
     searchlights: [
       { ax: 4300, ay: 340, len: 310, spread: 0.18, maxAng: 0.48, speed: 0.60, phase: 0 }
     ],
@@ -103,8 +124,8 @@ const CHAPTERS = [
     crows: [{ x: 575, y: 0 }, { x: 4480, y: 112 }, { x: 5450, y: 112 }],
     props: [
       { type: 'sign', x: 195, y: 0 },
-      { type: 'mural', x: 280, y: 0 },
-      { type: 'ruin', x: 350, y: 0, h: 82 }, { type: 'arch', x: 1430, y: 0, h: 104 },
+      { type: 'mural', x: 365, y: 0 },
+      { type: 'arch', x: 1430, y: 0, h: 104 },
       { type: 'fence', x: 3955, y: 112, w: 80 }, { type: 'banner', x: 4220, y: 112, h: 74 },
       { type: 'ruin', x: 5120, y: 112, h: 90 }
     ],
@@ -121,9 +142,9 @@ const CHAPTERS = [
     skyTone: [10, 48, 134, 184], moonSize: 30, worldW: 5760,
     spawn: { x: 92, y: 0 },
     stages: [
-      { startX: 0,    gateY: 0, cpIdx: 0, short: 'LLUVIA',   name: 'ORILLA DE LLUVIA',     theme: 'rain',  skyTone: [10, 48, 134, 184], hint: 'Despierta a Chispa en el altar y empuja la madera al agua.' },
-      { startX: 1900, gateY: 0, cpIdx: 1, short: 'TORMENTA', name: 'DIQUE EN TORMENTA',    theme: 'storm', skyTone: [8, 34, 108, 158],  hint: 'Envía a Chispa (✦ ECO) al sello elevado para abrir el portón.' },
-      { startX: 3820, gateY: 0, cpIdx: 3, short: 'CISTERNA', name: 'CISTERNA SUBTERRÁNEA', theme: 'cave',  skyTone: [7, 24, 68, 104],   hint: 'Flota con el vapor y cruza el lago oscuro.' }
+      { startX: 0,    gateY: 0, cpIdx: 0, short: 'LLUVIA',   name: 'ORILLA DE LLUVIA',     theme: 'rain',  skyTone: [10, 48, 134, 184], hint: 'Empuja la madera al agua profunda y calma las raíces sombrías con Chispa.' },
+      { startX: 1900, gateY: 0, cpIdx: 1, short: 'TORMENTA', name: 'DIQUE EN TORMENTA',    theme: 'storm', skyTone: [8, 34, 108, 158],  hint: 'Envía a Chispa (✦ ECO) al sello elevado y esquiva el chorro de vapor.' },
+      { startX: 3820, gateY: 0, cpIdx: 3, short: 'CISTERNA', name: 'CISTERNA SUBTERRÁNEA', theme: 'cave',  skyTone: [7, 24, 68, 104],   hint: 'Salta la sierra de riel y flota sobre el lago oscuro.' }
     ],
     checkpoints: [
       { x: 92,   y: 0 },
@@ -132,7 +153,7 @@ const CHAPTERS = [
       { x: 3890, y: 0 }
     ],
     memories: [
-      { x: 210,  y: 0, text: '«Un eco dorado de Alba espera en el altar. Úsalo con ✦ ECO (o F).»' },
+      { x: 210,  y: 0, text: '«El agua profunda traga sombras. Empuja la balsa y avanza con Chispa.»' },
       { x: 2050, y: 0, text: '«Pulsa ✦ ECO para que Chispa encienda el sello lunar y abra el portón.»' },
       { x: 3970, y: 0, text: '«Bajo tierra el vapor abre caminos hacia los tesoros.»' }
     ],
@@ -146,29 +167,35 @@ const CHAPTERS = [
       // STAGE 1: Rainy Bank + Buoyant Raft 1 (0..1900)
       { x: 0,    yBottom: -300, w: 560, h: 300 },
       { x: 560,  yBottom: -300, w: 195, h: 195 }, // Deep water 1 (560..755)
-      { x: 755,  yBottom: -300, w: 520, h: 300 }, // Spikes + wisp
+      { x: 755,  yBottom: -300, w: 520, h: 300 }, // Spikes + Shadow Vine + wisp
       // Gap 1275..1525 bridged by crumbling bridge
       { x: 1525, yBottom: -300, w: 895, h: 300 }, // Enters Stage 2 Storm Archway at x=1900!
       // STAGE 2: Thunder Storm Dam (1900..3820)
       { x: 2420, yBottom: -300, w: 420, h: 195 },
-      { x: 2840, yBottom: -300, w: 520, h: 300 }, // CP2 at 2945 + crusher + Drawbridge Lever!
+      { x: 2840, yBottom: -300, w: 520, h: 300 }, // CP2 at 2945 + crusher + Flame Jet + Drawbridge Lever!
       // Storm spillway 3360..3590 bridged by Drawbridge Lever at x=3305!
       { x: 3590, yBottom: -300, w: 980, h: 300 }, // Enters Stage 3 Underground Cistern Cave at x=3820!
       // STAGE 3: Underground Cistern Cave (3820..5760)
       { x: 4320, yBottom: 144,  w: 130, h: 20 },  // High cavern shard ledge top=164 (vent at 4205!)
       // Deep underground lake 4570..4765 (195px) with underwater floor so buoyant raft never sinks!
       { x: 4570, yBottom: -300, w: 195, h: 195 },
-      { x: 4765, yBottom: -300, w: 995, h: 300 }, // Cave wisps + icicles + Exit Lantern
+      { x: 4765, yBottom: -300, w: 995, h: 300 }, // Rail Saw + Cave wisps + icicles + Exit Lantern
       { x: 5760, yBottom: -300, w: 80,  h: 900 }
-    ],
-    altars: [
-      { x: 220, y: 0, type: 'echo' }
     ],
     seals: [
       { id: 0, x: 2310, y: 122, gateId: 10, panX: 2360, panY: 45 }
     ],
     cables: [
       { sealId: 0, points: [[2310, 122], [2310, 60], [2371, 60]] }
+    ],
+    shadowVines: [
+      { x: 1045, y: 0, h: 84 }
+    ],
+    flameJets: [
+      { x: 3250, y: 0, dir: -1, len: 92, period: 3.5, phase: 0.2 }
+    ],
+    railSaws: [
+      { minX: 4820, maxX: 4930, y: 0, r: 19, speed: 92, phase: 0.5 }
     ],
     crates: [
       { x: 415,  yBottom: 0, w: 48, h: 48, minX: 290,  maxX: 705,  buoyant: true },
@@ -240,9 +267,9 @@ const CHAPTERS = [
     skyTone: [12, 52, 142, 190], moonSize: 36, worldW: 5820,
     spawn: { x: 88, y: 86 },
     stages: [
-      { startX: 0,    gateY: 86, cpIdx: 0, short: 'ABISMO',  name: 'PUENTES DEL ABISMO',  theme: 'forest',  skyTone: [12, 52, 142, 190], hint: 'Despierta el Destello de Sombra (⚡) y cruza los tablones.' },
+      { startX: 0,    gateY: 86, cpIdx: 0, short: 'ABISMO',  name: 'PUENTES DEL ABISMO',  theme: 'forest',  skyTone: [12, 52, 142, 190], hint: 'Despierta el Destello de Sombra (⚡) en el altar y cruza el abismo.' },
       { startX: 1920, gateY: 86, cpIdx: 1, short: 'NIEVE',   name: 'CUMBRE NEVADA',       theme: 'snow',    skyTone: [20, 72, 178, 228], hint: 'Rompe el muro agrietado con ⚡ SOMBRA antes de la fábrica.' },
-      { startX: 3880, gateY: 86, cpIdx: 3, short: 'HIERRO',  name: 'CORREDOR DE HIERRO',  theme: 'factory', skyTone: [11, 42, 118, 168], hint: 'Pisa la placa y corre sin dudar hacia el portón.' }
+      { startX: 3880, gateY: 86, cpIdx: 3, short: 'HIERRO',  name: 'CORREDOR DE HIERRO',  theme: 'factory', skyTone: [11, 42, 118, 168], hint: 'Cruza los chorros de brasas y corre sin dudar hacia el portón.' }
     ],
     checkpoints: [
       { x: 88,   y: 86 },
@@ -279,6 +306,15 @@ const CHAPTERS = [
     ],
     breakWalls: [
       { x: 3795, yBottom: 86, w: 22, h: 96, dashBreak: true }
+    ],
+    shadowVines: [
+      { x: 1350, y: 86, h: 84 }
+    ],
+    railSaws: [
+      { minX: 1645, maxX: 1735, y: 86, r: 19, speed: 94, phase: 0.3 }
+    ],
+    flameJets: [
+      { x: 4435, y: 86, dir: -1, len: 102, period: 3.4, phase: 0.5 }
     ],
     bridges: [
       { x: 382, yBottom: 68, w: 118, h: 18, delay: 0.84 }
@@ -386,6 +422,13 @@ const CHAPTERS = [
     ],
     cables: [
       { sealId: 0, points: [[845, 115], [845, 12]] }
+    ],
+    railSaws: [
+      { minX: 1495, maxX: 1595, y: 0, r: 19, speed: 96, phase: 0 }
+    ],
+    flameJets: [
+      { x: 1895, y: 0, dir: -1, len: 100, period: 3.3, phase: 0.2 },
+      { x: 3355, y: 0, dir: -1, len: 105, period: 3.3, phase: 1.0 }
     ],
     vents: [
       { x: 945, y: 0, w: 68, h: 185, period: 3.6, phase: 0, activeFrac: 0.72 }
@@ -516,6 +559,13 @@ const CHAPTERS = [
     cables: [
       { valveId: 0, points: [[2280, 14], [2535, 14], [2535, -14]] }
     ],
+    shadowVines: [
+      { x: 1835, y: 0, h: 86 },
+      { x: 4620, y: 0, h: 86 }
+    ],
+    railSaws: [
+      { minX: 3825, maxX: 3915, y: 0, r: 19, speed: 98, phase: 0.4 }
+    ],
     crates: [
       { x: 410,  yBottom: 0,  w: 48, h: 48, minX: 310,  maxX: 700,  buoyant: true },
       { x: 2410, yBottom: 84, w: 48, h: 48, minX: 2360, maxX: 2680, buoyant: true }
@@ -631,6 +681,13 @@ const CHAPTERS = [
     ],
     breakWalls: [
       { x: 5090, yBottom: 64, w: 22, h: 96, dashBreak: true }
+    ],
+    railSaws: [
+      { minX: 405, maxX: 495, y: 0, r: 19, speed: 100, phase: 0.2 },
+      { minX: 4345, maxX: 4430, y: 64, r: 19, speed: 104, phase: 0.7 }
+    ],
+    flameJets: [
+      { x: 2265, y: 64, dir: -1, len: 95, period: 3.2, phase: 0.4 }
     ],
     swingPlats: [
       { ax: 855,  ay: 230, len: 230, maxAng: 0.28, speed: 1.22, phase: 0,       w: 100, h: 16 },
@@ -766,6 +823,15 @@ const CHAPTERS = [
       { id: 0, x: 2442, yBottom: 148, w: 22, h: 112 },
       { id: 11, x: 3645, yBottom: 148, w: 22, h: 112, sealIds: [0, 1] }
     ],
+    shadowVines: [
+      { x: 280, y: 0, h: 86 }
+    ],
+    railSaws: [
+      { minX: 1415, maxX: 1510, y: 0, r: 19, speed: 102, phase: 0.1 }
+    ],
+    flameJets: [
+      { x: 3395, y: 148, dir: -1, len: 96, period: 3.2, phase: 0.6 }
+    ],
     swingPlats: [
       { ax: 4785, ay: 498, len: 230, maxAng: 0.21, speed: 1.22, phase: 0,       w: 98, h: 16 },
       { ax: 4955, ay: 498, len: 230, maxAng: 0.21, speed: 1.22, phase: Math.PI, w: 98, h: 16 }
@@ -877,6 +943,13 @@ const CHAPTERS = [
     ],
     vents: [
       { x: 3350, y: 0, w: 68, h: 180, always: true }
+    ],
+    shadowVines: [
+      { x: 465, y: 0, h: 86 },
+      { x: 3115, y: 0, h: 86 }
+    ],
+    railSaws: [
+      { minX: 5535, maxX: 5645, y: 0, r: 20, speed: 106, phase: 0.3 }
     ],
     swingPlats: [
       { ax: 4685, ay: 230, len: 230, maxAng: 0.21, speed: 1.25, phase: 0,       w: 98, h: 16 },
@@ -993,6 +1066,13 @@ const CHAPTERS = [
     ],
     cables: [
       { sealId: 0, points: [[2985, 118], [2985, 12]] }
+    ],
+    railSaws: [
+      { minX: 645, maxX: 730, y: 0, r: 20, speed: 108, phase: 0.0 },
+      { minX: 4385, maxX: 4475, y: 0, r: 20, speed: 108, phase: 0.6 }
+    ],
+    flameJets: [
+      { x: 3105, y: 0, dir: -1, len: 96, period: 3.1, phase: 0.4 }
     ],
     swingPlats: [
       { ax: 1045, ay: 230, len: 230, maxAng: 0.21, speed: 1.25, phase: 0,       w: 98, h: 16 },
@@ -1128,6 +1208,16 @@ const CHAPTERS = [
     ],
     breakWalls: [
       { x: 1815, yBottom: 76, w: 22, h: 96, dashBreak: true }
+    ],
+    shadowVines: [
+      { x: 1015, y: 76, h: 86 }
+    ],
+    railSaws: [
+      { minX: 1415, maxX: 1525, y: 76, r: 20, speed: 110, phase: 0.2 },
+      { minX: 2575, maxX: 2685, y: 76, r: 20, speed: 112, phase: 0.8 }
+    ],
+    flameJets: [
+      { x: 4365, y: 76, dir: -1, len: 98, period: 3.0, phase: 0.3 }
     ],
     crates: [
       { x: 515, yBottom: 0, w: 48, h: 48, minX: 485, maxX: 880, buoyant: true }
@@ -1283,6 +1373,14 @@ const CHAPTERS = [
     breakWalls: [
       { x: 4085, yBottom: 0, w: 22, h: 96, dashBreak: true }
     ],
+    railSaws: [
+      { minX: 790, maxX: 880, y: 0, r: 20, speed: 112, phase: 0.1 },
+      { minX: 5230, maxX: 5330, y: 0, r: 20, speed: 114, phase: 0.5 }
+    ],
+    flameJets: [
+      { x: 2425, y: 0, dir: -1, len: 92, period: 3.0, phase: 0.4 },
+      { x: 4545, y: 0, dir: -1, len: 96, period: 3.0, phase: 0.9 }
+    ],
     swingPlats: [
       { ax: 1185, ay: 230, len: 230, maxAng: 0.19, speed: 1.25, phase: 0,       w: 98, h: 16 },
       { ax: 1355, ay: 230, len: 230, maxAng: 0.19, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
@@ -1410,6 +1508,16 @@ const CHAPTERS = [
     bridges: [{ x: 805, yBottom: -18, w: 130, h: 18, delay: 0.84 }],
     levers: [{ x: 1465, yBottom: 0, bridge: { x: 1520, yBottom: -18, w: 230, h: 18 } }],
     hLifts: [{ minX: 2445, maxX: 2740, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.95 }],
+    shadowVines: [
+      { x: 445, y: 0, h: 86 }
+    ],
+    railSaws: [
+      { minX: 2170, maxX: 2260, y: 0, r: 20, speed: 116, phase: 0.0 },
+      { minX: 4270, maxX: 4355, y: 0, r: 20, speed: 118, phase: 0.6 }
+    ],
+    flameJets: [
+      { x: 3175, y: 0, dir: -1, len: 92, period: 2.9, phase: 0.3 }
+    ],
     swingPlats: [
       { ax: 3455, ay: 230, len: 230, maxAng: 0.19, speed: 1.25, phase: 0,       w: 98, h: 16 },
       { ax: 3625, ay: 230, len: 230, maxAng: 0.19, speed: 1.25, phase: Math.PI, w: 98, h: 16 }

@@ -82,7 +82,10 @@ CHAPTERS.forEach((ch, idx) => {
     (ch.crushers || []).length +
     (ch.saws || []).length +
     (ch.spiders || []).length +
-    (ch.boulders || []).length;
+    (ch.boulders || []).length +
+    (ch.railSaws || []).length +
+    (ch.flameJets || []).length +
+    (ch.shadowVines || []).length;
   diffReport.push({
     roman: ch.roman,
     diff: ch.diff,
@@ -235,6 +238,15 @@ CHAPTERS.forEach((ch, idx) => {
   });
   (ch.memories || []).forEach((mem, i) => {
     if (!hasPointSupport(ch.solids, mem.x, mem.y)) fail(`${tag} Memory${i}: not on solid`);
+  });
+  (ch.railSaws || []).forEach((rs, i) => {
+    if (!hasSupportAt(ch.solids, rs.minX, rs.maxX - rs.minX, rs.y)) fail(`${tag} RailSaw${i} (${rs.minX}..${rs.maxX},${rs.y}): not on solid`);
+  });
+  (ch.flameJets || []).forEach((fj, i) => {
+    if (!hasPointSupport(ch.solids, fj.x, fj.y)) fail(`${tag} FlameJet${i} (${fj.x},${fj.y}): not on solid`);
+  });
+  (ch.shadowVines || []).forEach((sv, i) => {
+    if (!hasPointSupport(ch.solids, sv.x, sv.y)) fail(`${tag} ShadowVine${i} (${sv.x},${sv.y}): not on solid`);
   });
   if (idx < CHAPTERS.length - 1) {
     if (!ch.exit) fail(`${tag}: missing exit lantern`);
@@ -577,21 +589,39 @@ function runEngineSimulation() {
     fail(`Hazard scaling failed: spiderTele Lv.I=${d1.spiderTelegraph} Lv.XII=${d12.spiderTelegraph} boulderXII=${bld12}`);
   }
 
-  // E. Verify v24 Mechanics: Altars, Chispa Companion + Multi-Seal Gate, Dash-Break Wall, Water Valve & Inverted Gravity Metal Crate!
-  // E1. Lv.II Chispa Awakening Altar + Remote Seal -> Eclipse Gate 10
+  // E. Verify v25 Strict Progression & Mechanics: Lv.I no Dash + Chispa freed in Lv.I + Shadow Vine stun + Lv.II no Dash + Lv.III Dash Altar!
+  // E1. Lv.I starts pure (NO Dash, NO Chispa), frees Chispa at x=295, stuns Shadow Vine at x=635, lights Seal 0 -> Gate 10!
   T.save.unlocks = { echo: false, dash: false };
-  T.loadChapter(1, 0, false); T.state.started = true;
-  if (T.hasEcho()) fail('Lv.II should lock Chispa until Altar is claimed');
-  T.cat.x = 205; T.cat.yBottom = 0; T.step(1 / 60);
-  if (!T.hasEcho() || !T.getCur().altars[0].claimed) fail('Lv.II Chispa Awakening Altar failed to unlock Echo');
-  T.cat.x = 2265; T.cat.yBottom = 0; T.cat.facing = 1;
+  T.loadChapter(0, 0, false); T.state.started = true;
+  if (T.hasEcho() || T.hasDash()) fail(`Lv.I must start with NO Chispa and NO Dash (echo=${T.hasEcho()}, dash=${T.hasDash()})`);
+  if (!elems['dash-pad'].classList.contains('locked') || !elems['echo-pad'].classList.contains('locked')) {
+    fail('Lv.I must hide both dash-pad and echo-pad before awakening');
+  }
+  T.cat.x = 285; T.cat.yBottom = 0; T.step(1 / 60);
+  if (!T.hasEcho() || !T.getCur().altars[0].claimed) fail('Lv.I Chispa Shrine failed to unlock Chispa');
+  if (T.hasDash() || !elems['dash-pad'].classList.contains('locked')) fail('Lv.I must STILL lock Shadow Dash after freeing Chispa');
+  if (elems['echo-pad'].classList.contains('locked')) fail('Lv.I echo-pad failed to unlock after freeing Chispa');
+  // Test Chispa stunning Shadow Vine at x=635!
+  T.cat.x = 560; T.cat.yBottom = 0; T.cat.facing = 1; T.chispa.cd = 0;
   T.triggerEcho();
   for (let f = 0; f < 45; f++) T.step(1 / 60);
+  if (!(T.getCur().shadowVines[0].stunTimer > 0)) fail('Lv.I Chispa failed to stun Shadow Vine');
+  // Test Chispa lighting Seal 0 & opening Gate 10 in Lv.I Stage 2!
+  T.cat.x = 2210; T.cat.yBottom = 112; T.cat.facing = 1; T.chispa.cd = 0;
+  T.triggerEcho();
+  for (let f = 0; f < 55; f++) T.step(1 / 60);
   if (!T.getCur().seals[0].lit || T.getCur().gates[0].openAmt < 0.5) {
-    fail(`Lv.II Chispa failed to light seal & open gate (lit=${T.getCur().seals[0].lit}, open=${T.getCur().gates[0].openAmt})`);
+    fail(`Lv.I Chispa failed to light seal & open gate (lit=${T.getCur().seals[0].lit}, open=${T.getCur().gates[0].openAmt})`);
   }
 
-  // E2. Lv.III Dash Awakening Altar + Dash-Breakable Cracked Wall
+  // E2. Lv.II has Chispa automatically and STILL NEVER has Shadow Dash (even if save.unlocks.dash is set)!
+  T.save.unlocks.dash = true;
+  T.loadChapter(1, 0, false); T.state.started = true;
+  if (!T.hasEcho()) fail('Lv.II should have Chispa unlocked');
+  if (T.hasDash() || !elems['dash-pad'].classList.contains('locked')) fail('Lv.II must NEVER unlock Shadow Dash');
+
+  // E3. Lv.III Dash Awakening Altar + Dash-Breakable Cracked Wall
+  T.save.unlocks.dash = false;
   T.loadChapter(2, 0, false); T.state.started = true;
   if (T.hasDash()) fail('Lv.III should lock Shadow Dash until Altar is claimed');
   T.cat.x = 180; T.cat.yBottom = 86; T.step(1 / 60);
@@ -601,7 +631,7 @@ function runEngineSimulation() {
   for (let f = 0; f < 10; f++) T.step(1 / 60);
   if (!T.getCur().breakWalls[0].broken) fail('Lv.III Dash-Breakable Cracked Wall did not shatter on Shadow Dash');
 
-  // E3. Lv.X Floodable Water Chamber Valve + 2-Seal Gate
+  // E4. Lv.X Floodable Water Chamber Valve
   T.loadChapter(9, 0, false); T.state.started = true;
   const baseWaterY = T.getCur().waters[0].surfaceY;
   T.cat.x = 560; T.cat.yBottom = 0;
@@ -611,9 +641,9 @@ function runEngineSimulation() {
     fail(`Lv.X Water Valve failed to flood chamber (turned=${T.getCur().valves[0].turned}, surfY=${T.getCur().waters[0].surfaceY})`);
   }
 
-  // E4. Lv.XI Inverted Gravity Metal Crate + Ceiling Latched Plate -> Gate 0
+  // E5. Lv.XI Inverted Gravity Metal Crate + Ceiling Latched Plate -> Gate 0
   T.loadChapter(10, 1, false); T.state.started = true;
-  T.cat.x = 2200; T.cat.yBottom = 4; T.step(1 / 60); // hit gravSwitch targetDir=-1 at x=2210
+  T.cat.x = 2200; T.cat.yBottom = 4; T.step(1 / 60);
   for (let f = 0; f < 55; f++) T.step(1 / 60);
   const gCrate = T.getCur().crates[0];
   const cPlate = T.getCur().plates[0];

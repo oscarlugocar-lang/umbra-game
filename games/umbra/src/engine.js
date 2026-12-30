@@ -63,8 +63,17 @@
     if (state.chTimer > 1 && state.chTimer <= parTime && !m.speed) { m.speed = true; earnedNew = true; }
     if (earnedNew) Audio.medal();
   }
-  function hasEcho() { return state.chIdx >= 2 || !!(save.unlocks && save.unlocks.echo); }
-  function hasDash() { return state.chIdx >= 3 || !!(save.unlocks && save.unlocks.dash); }
+  function hasEcho() { return state.chIdx >= 1 || !!(save.unlocks && save.unlocks.echo); }
+  function hasDash() { return state.chIdx >= 3 || (state.chIdx >= 2 && !!(save.unlocks && save.unlocks.dash)); }
+  function syncAbilityPads() {
+    const dp = document.getElementById('dash-pad');
+    const ep = document.getElementById('echo-pad');
+    if (dp) dp.classList.toggle('locked', !hasDash());
+    if (ep) {
+      ep.classList.toggle('locked', !hasEcho());
+      ep.classList.toggle('cd', chispa.cd > 0);
+    }
+  }
 
   // Progressive difficulty curve (D = 0.0 on Level I -> 1.0 on Level X Limbo-hard)
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -599,6 +608,7 @@
     },
     spring()  { this.tone('sine', 160, 540, 0.24, 0.09); },
     vent()    { this.tone('sine', 240, 420, 0.18, 0.035); },
+    rustle()  { this.tone('triangle', 165, 92, 0.14, 0.055); },
     lever()   { this.tone('triangle', 220, 440, 0.18, 0.085); setTimeout(() => this.tone('triangle', 330, 620, 0.22, 0.075), 95); },
     scrape()  { this.tone('triangle', 84 + Math.random()*16, 44, 0.06, 0.024); },
     click()   { this.tone('triangle', 340, 580, 0.14, 0.082); },
@@ -933,7 +943,10 @@
       spiders: (def.spiders || []).map(sp2 => ({ ...sp2, state: 'idle', timer: 0, tipY: sp2.baseY + 205, crackAlpha: 0, stunTimer: 0 })),
       searchlights: (def.searchlights || []).map(sl => ({ ...sl, curAng: 0, alert: 0 })),
       ropes: (def.ropes || []).map(rp => ({ ...rp, ang: (rp.phase || 0), angVel: 0 })),
-      electrics: (def.electrics || []).map(el => ({ ...el, on: false, warning: false, disabled: false, zapCd: 0 })),
+      electrics: (def.electrics || []).map(el => ({ ...el, on: false, warning: false, disabled: false, sealDisabled: false, zapCd: 0 })),
+      railSaws: (def.railSaws || []).map(rs => ({ ...rs, x: (rs.minX + rs.maxX) * 0.5, r: rs.r || 20, speed: (rs.speed || 105) * diff.sawSpeedMul, phase: rs.phase || 0, rot: 0 })),
+      flameJets: (def.flameJets || []).map(fj => ({ ...fj, period: (fj.period || 3.4) * diff.spikePeriodMul, on: false, warning: false, amt: 0, hissCd: 0 })),
+      shadowVines: (def.shadowVines || []).map(sv => ({ ...sv, state: 'idle', timer: 0, ext: 0, stunTimer: 0, h: sv.h || 84 })),
       coverCarts: (def.coverCarts || []).map(cc => ({ ...cc, x: cc.minX, dir: 1, dx: 0 })),
       risingWater: def.risingWater ? { ...def.risingWater, y: def.risingWater.startY, active: false, done: sp.x >= def.risingWater.safeX } : null,
       gravSwitches: (def.gravSwitches || []).map(gs => ({ ...gs, cd: 0, pulse: 0 })),
@@ -966,7 +979,7 @@
     cat.lookAng = 0; cat.earBack = 0; cat.reformTimer = state.started ? 0.28 : 0;
     cat.lightExposure = 0; cat.inLight = false; cat.tailAng = 0; cat.tailVel = 0;
     cat.onLift = null; cat.onHLift = null; cat.onSwing = null; cat.onRope = null; cat.ropeCd = 0; cat.grabbing = null; cat.nearCrate = null;
-    chispa.x = cat.x - 24; chispa.y = cat.yBottom + 44; chispa.vx = 0; chispa.vy = 0;
+    chispa.x = cat.x + 34; chispa.y = cat.yBottom + 54; chispa.vx = 0; chispa.vy = 0;
     chispa.mode = 'follow'; chispa.target = null; chispa.cd = 0; chispa.pulseT = 0; chispa.idleTime = 0; chispa.trail = [];
     if (checkpointIdx === 0 && announce) { state.chDeaths = 0; state.chTimer = 0; }
     state.dead = false; state.deathTimer = 0; state.deathSlow = 0; state.hitStop = 0; state.camPan = null;
@@ -984,6 +997,7 @@
     state.camY = Math.max(0, cat.yBottom - 45) * 0.65;
     state.camZoom = 1; state.targetZoom = 1;
     Audio.setTheme(state.activeTheme);
+    syncAbilityPads();
     updateHudCounters();
     buildChapterUI();
     if (announce && state.started) {
@@ -1162,6 +1176,13 @@
       if (d < bestD) { bestD = d; best = { kind: 'spider', ref: sp, x: sp.x, y: Math.min(sp.tipY, sp.baseY + 95) }; }
     });
     if (best) return best;
+    bestD = 250;
+    (cur.shadowVines || []).forEach(sv => {
+      if (sv.stunTimer > 0.2) return;
+      const d = Math.hypot(sv.x - cx, (sv.y + 32) - cy);
+      if (d < bestD) { bestD = d; best = { kind: 'vine', ref: sv, x: sv.x, y: sv.y + 34 }; }
+    });
+    if (best) return best;
     bestD = 230;
     (cur.wisps || []).forEach(w => {
       if (w.stunTimer > 0.2) return;
@@ -1173,8 +1194,8 @@
   function triggerEcho() {
     if (!state.started || state.dead || state.won || !hasEcho() || chispa.cd > 0) return;
     if (Math.hypot((cat.x + cat.w * 0.5) - chispa.x, (cat.yBottom + 44) - chispa.y) > 360) {
-      chispa.x = cat.x + cat.w * 0.5 - cat.facing * 24;
-      chispa.y = cat.yBottom + 44;
+      chispa.x = cat.x + cat.w * 0.5 + cat.facing * 28;
+      chispa.y = cat.yBottom + 54;
     }
     const tgt = findChispaTarget();
     chispa.cd = 1.45;
@@ -1183,10 +1204,10 @@
     if (tgt) {
       chispa.mode = 'dart';
       chispa.target = tgt;
-      spawnParticles(chispa.x, chispa.y, 10, 'rgba(255,244,195,0.92)', 115, 0.36);
+      spawnParticles(chispa.x, chispa.y, 12, 'rgba(255,244,195,0.95)', 125, 0.42);
     } else {
-      spawnShockwave(chispa.x, chispa.y, 82, 0.72);
-      spawnParticles(chispa.x, chispa.y, 14, 'rgba(255,245,198,0.88)', 120, 0.48);
+      spawnShockwave(chispa.x, chispa.y, 92, 0.78);
+      spawnParticles(chispa.x, chispa.y, 16, 'rgba(255,245,198,0.92)', 130, 0.52);
     }
   }
   if (echoPad) {
@@ -1258,6 +1279,7 @@
   document.getElementById('btn-restart').onclick = () => { Audio.init(); if (state.started && !state.won) loadChapter(state.chIdx, state.cpIdx, false); };
   document.getElementById('btn-start').onclick = () => {
     Audio.init(); state.started = true; save.startedBefore = true; persistSave();
+    syncAbilityPads();
     document.getElementById('start-overlay').classList.add('hidden');
     document.getElementById('controls').classList.remove('hidden');
     const st = cur.def.stages[state.stageIdx];
@@ -1269,11 +1291,11 @@
     );
   };
   document.getElementById('btn-new-game').onclick = () => {
-    state.deaths = 0; save.deaths = 0;
+    state.deaths = 0; save.deaths = 0; save.unlocks = {}; persistSave();
     startAtChapterCheckpoint(0, 0);
   };
   document.getElementById('btn-replay').onclick = () => {
-    state.deaths = 0; save.deaths = 0;
+    state.deaths = 0; save.deaths = 0; save.unlocks = {}; persistSave();
     startAtChapterCheckpoint(0, 0);
   };
   document.getElementById('btn-end-chapters').onclick = () => {
@@ -2314,12 +2336,13 @@
       if (Math.random() < 0.22) spawnParticles(bp.x + (Math.random() - 0.5) * s.r * 0.6, bp.y - s.r * 0.55, 1, state.activeTheme === 'factory' ? 'rgba(255,212,135,0.85)' : 'rgba(255,255,255,0.72)', 85, 0.28);
     }
 
-    // 15a. Electric Arcs / Broken Cables (Limbo-style cycling arcs — insulated by crates or crossed via jump/Shadow Dash!)
+    // 15a. Electric Arcs / Broken Cables (Limbo-style cycling arcs — insulated by crates or disabled by Chispa Seal!)
     if (cur.electrics && cur.electrics.length) {
       for (const el of cur.electrics) {
         const period = (el.period || 3.2) * (P.spikePeriodMul || 1);
         const cyc = ((state.time + (el.phase || 0)) % period) / period;
-        const insulated = cur.crates.some(c => boxOverlap(c, { x: el.x - 4, yBottom: el.y, w: el.w + 8, h: 26 }))
+        const insulated = el.sealDisabled
+          || cur.crates.some(c => boxOverlap(c, { x: el.x - 4, yBottom: el.y, w: el.w + 8, h: 26 }))
           || (el.cutByPlate !== undefined && cur.plates.some(p => p.id === el.cutByPlate && p.pressed));
         el.disabled = insulated;
         el.warning = !insulated && cyc >= 0.46 && cyc < 0.66;
@@ -2335,6 +2358,78 @@
           }
         } else if (el.warning && Math.random() < 0.16) {
           spawnParticles(el.x + Math.random() * el.w, el.y + 6, 1, 'rgba(195,245,255,0.75)', 60, 0.18);
+        }
+      }
+    }
+
+    // 15a2. v25 Signature Obstacles: Rail Buzzsaws, Pressurized Steam/Ember Jets & Living Shadow Vines!
+    if (cur.railSaws && cur.railSaws.length) {
+      for (const rs of cur.railSaws) {
+        const span = Math.max(10, rs.maxX - rs.minX);
+        const omega = (rs.speed || 105) / (span * 0.5);
+        const u = 0.5 + 0.5 * Math.sin(state.time * omega + (rs.phase || 0));
+        rs.x = rs.minX + u * span;
+        rs.rot = (rs.rot || 0) + dt * 11 * (Math.cos(state.time * omega + (rs.phase || 0)) >= 0 ? 1 : -1);
+        const syCenter = rs.y + rs.r * 0.38;
+        if (Math.random() < 0.32) spawnParticles(rs.x + (Math.random() - 0.5) * 8, rs.y + 3, 1, 'rgba(255,218,145,0.88)', 95, 0.24);
+        if (!dashInvuln && Math.hypot((cat.x + cat.w * 0.5) - rs.x, (cat.yBottom + cat.h * 0.5) - syCenter) < rs.r * 0.88) {
+          killCat(false); return;
+        }
+      }
+    }
+    if (cur.flameJets && cur.flameJets.length) {
+      for (const fj of cur.flameJets) {
+        const cyc = ((state.time + (fj.phase || 0)) % fj.period) / fj.period;
+        fj.warning = cyc >= 0.48 && cyc < 0.68;
+        fj.on = cyc >= 0.68;
+        fj.amt = fj.on ? Math.min(1, fj.amt + dt * 10) : Math.max(0, fj.amt - dt * 8);
+        if (fj.hissCd > 0) fj.hissCd -= dt;
+        const jDir = fj.dir || -1;
+        const jLen = (fj.len || 110) * fj.amt;
+        if (fj.warning && Math.random() < 0.25) {
+          spawnParticles(fj.x + jDir * 10, fj.y + 18, 1, 'rgba(235,240,250,0.68)', 70, 0.25);
+        }
+        if (fj.on) {
+          if (Math.random() < 0.48) spawnParticles(fj.x + jDir * (12 + Math.random() * jLen * 0.85), fj.y + 16 + (Math.random() - 0.5) * 10, 1, 'rgba(255,198,118,0.88)', 115, 0.24);
+          if (fj.hissCd <= 0 && Math.abs((cat.x + cat.w * 0.5) - fj.x) < 260) { fj.hissCd = 0.55; Audio.vent(); }
+          if (!dashInvuln && fj.amt > 0.5) {
+            const jx = jDir < 0 ? (fj.x - jLen) : fj.x;
+            if (boxOverlap(cat, { x: jx + 6, yBottom: fj.y + 6, w: Math.max(8, jLen - 12), h: 22 })) {
+              killCat(false); return;
+            }
+          }
+        }
+      }
+    }
+    if (cur.shadowVines && cur.shadowVines.length) {
+      for (const sv of cur.shadowVines) {
+        if (sv.stunTimer > 0) {
+          sv.stunTimer = Math.max(0, sv.stunTimer - dt);
+          sv.ext = Math.max(0, sv.ext - dt * 4.5);
+          sv.state = 'idle';
+          continue;
+        }
+        const dxV = Math.abs((cat.x + cat.w * 0.5) - sv.x);
+        const dyV = Math.abs(cat.yBottom - sv.y);
+        if (sv.state === 'idle') {
+          sv.ext = Math.max(0, sv.ext - dt * 3.5);
+          if (dxV < 92 && dyV < 90) { sv.state = 'telegraph'; sv.timer = Math.max(0.42, 0.62 - P.D * 0.16); Audio.rustle(); }
+        } else if (sv.state === 'telegraph') {
+          sv.timer -= dt;
+          sv.ext = 0.16 + Math.sin(state.time * 48) * 0.04;
+          if (Math.random() < 0.25) spawnParticles(sv.x + (Math.random() - 0.5) * 14, sv.y + 8, 1, 'rgba(215,205,245,0.68)', 55, 0.25);
+          if (sv.timer <= 0) { sv.state = 'whip'; sv.timer = 0.36; Audio.snap(); state.shake = Math.max(state.shake, 3); }
+        } else if (sv.state === 'whip') {
+          sv.timer -= dt;
+          sv.ext = Math.min(1, sv.ext + dt * 11);
+          if (!dashInvuln && sv.ext > 0.45 && boxOverlap(cat, { x: sv.x - 10, yBottom: sv.y, w: 20, h: sv.h * sv.ext })) {
+            killCat(false); return;
+          }
+          if (sv.timer <= 0) { sv.state = 'retract'; sv.timer = 0.85; }
+        } else if (sv.state === 'retract') {
+          sv.timer -= dt;
+          sv.ext = Math.max(0, sv.ext - dt * 3.2);
+          if (sv.timer <= 0) sv.state = 'idle';
         }
       }
     }
@@ -2477,6 +2572,7 @@
       spawnShockwave(sl.x, sl.y, 58, 0.85);
       spawnParticles(sl.x, sl.y, 16, 'rgba(255,246,198,0.92)', 130, 0.5);
       if (sl.electricId !== undefined && cur.electrics[sl.electricId]) {
+        cur.electrics[sl.electricId].sealDisabled = true;
         cur.electrics[sl.electricId].disabled = true;
         showWhisper('✦ Cable eléctrico desactivado');
       } else if (sl.gateId !== undefined) {
@@ -2526,20 +2622,16 @@
       if (Math.abs(tgtSurf - w.surfaceY) > 2 && Math.random() < 0.25) spawnRipple(w.x + 14 + Math.random() * (w.w - 28), w.surfaceY);
     });
 
-    // Companion Chispa AI (Follows Noctis, perches warmly when idle, darts to Seals/Valves/Spiders/Wisps!)
+    // Companion Chispa AI (Prominent golden spirit guiding Noctis forward, darting to Seals/Valves/Spiders/Vines/Wisps!)
     const echoUnlocked = hasEcho();
-    const dashUnlocked = hasDash();
-    if (dashPad) dashPad.classList.toggle('locked', !dashUnlocked);
-    if (echoPad) {
-      echoPad.classList.toggle('locked', !echoUnlocked);
-      echoPad.classList.toggle('cd', chispa.cd > 0);
-    }
+    syncAbilityPads();
     if (echoUnlocked) {
-      chispa.wingPh += dt * 15;
+      chispa.wingPh += dt * 16;
       if (chispa.cd > 0) chispa.cd = Math.max(0, chispa.cd - dt);
       if (chispa.pulseT > 0) chispa.pulseT = Math.max(0, chispa.pulseT - dt);
       const availTarget = findChispaTarget();
       chispa.hasTarget = !!availTarget;
+      chispa.hintTarget = availTarget;
       if (echoPad) echoPad.classList.toggle('pulse', chispa.hasTarget && chispa.cd <= 0);
 
       if (chispa.mode === 'dart' && chispa.target) {
@@ -2551,18 +2643,23 @@
           if (tgt.kind === 'seal') activateSeal(tgt.ref);
           else if (tgt.kind === 'valve') turnValve(tgt.ref);
           else if (tgt.kind === 'spider') {
-            tgt.ref.stunTimer = 2.4; Audio.chime();
-            spawnShockwave(tx, ty, 54, 0.85);
-            spawnParticles(tx, ty, 14, 'rgba(255,245,190,0.92)', 135, 0.42);
+            tgt.ref.stunTimer = 2.6; Audio.chime();
+            spawnShockwave(tx, ty, 58, 0.88);
+            spawnParticles(tx, ty, 16, 'rgba(255,245,190,0.95)', 140, 0.45);
             showWhisper('✦ Chispa cegó a la araña');
+          } else if (tgt.kind === 'vine') {
+            tgt.ref.stunTimer = 2.8; Audio.chime();
+            spawnShockwave(tx, ty, 54, 0.86);
+            spawnParticles(tx, ty, 16, 'rgba(255,244,185,0.95)', 135, 0.45);
+            showWhisper('✦ Chispa calmó la raíz sombría');
           } else if (tgt.kind === 'wisp') {
-            tgt.ref.stunTimer = 2.4; Audio.chime();
-            spawnShockwave(tx, ty, 46, 0.82);
-            spawnParticles(tx, ty, 12, 'rgba(255,245,190,0.92)', 110, 0.38);
+            tgt.ref.stunTimer = 2.6; Audio.chime();
+            spawnShockwave(tx, ty, 48, 0.85);
+            spawnParticles(tx, ty, 14, 'rgba(255,245,190,0.95)', 115, 0.40);
           }
           chispa.mode = 'follow'; chispa.target = null;
         } else {
-          const spd = 520;
+          const spd = 560;
           chispa.x += (dx / dist) * spd * dt;
           chispa.y += (dy / dist) * spd * dt;
         }
@@ -2571,14 +2668,18 @@
         else chispa.idleTime = 0;
         const perching = chispa.idleTime > 3.2;
         chispa.mode = perching ? 'perch' : 'follow';
-        const tx = perching ? (cat.x + cat.w * 0.5 + cat.facing * 8) : (cat.x + cat.w * 0.5 - cat.facing * 26);
-        const ty = perching ? (cat.yBottom + cat.h + 12) : (cat.yBottom + 44 + Math.sin(state.time * 3.1) * 6);
-        chispa.x += (tx - chispa.x) * Math.min(1, dt * 5.2);
-        chispa.y += (ty - chispa.y) * Math.min(1, dt * 5.2);
+        const tx = perching
+          ? (cat.x + cat.w * 0.5 + cat.facing * 14)
+          : (cat.x + cat.w * 0.5 + cat.facing * 34 + Math.sin(state.time * 2.1) * 7);
+        const ty = perching
+          ? (cat.yBottom + cat.h + 18 + Math.sin(state.time * 2.6) * 2.5)
+          : (cat.yBottom + 56 + Math.cos(state.time * 3.3) * 7);
+        chispa.x += (tx - chispa.x) * Math.min(1, dt * 5.6);
+        chispa.y += (ty - chispa.y) * Math.min(1, dt * 5.6);
       }
-      if (Math.random() < (chispa.mode === 'dart' ? 0.85 : 0.25)) {
-        if (chispa.trail.length > 14) chispa.trail.shift();
-        chispa.trail.push({ x: chispa.x, y: chispa.y, life: 0.36, maxLife: 0.36 });
+      if (Math.random() < (chispa.mode === 'dart' ? 0.92 : 0.42)) {
+        if (chispa.trail.length > 18) chispa.trail.shift();
+        chispa.trail.push({ x: chispa.x, y: chispa.y, life: 0.44, maxLife: 0.44 });
       }
       for (let i = chispa.trail.length - 1; i >= 0; i--) {
         chispa.trail[i].life -= dt;
@@ -3403,12 +3504,12 @@
     }
     // Companion Chispa warm golden light cutout (expands hugely during Reveal Pulse!)
     if (hasEcho()) {
-      const cRad = chispa.pulseT > 0 ? 195 : 112;
-      punch(wxToSx(chispa.x), wyToSy(chispa.y), cRad, 0.95);
+      const cRad = chispa.pulseT > 0 ? 225 : 148;
+      punch(wxToSx(chispa.x), wyToSy(chispa.y), cRad, 0.98);
     }
     // Ability Altars & Lunar Seals
-    (cur.altars || []).forEach(al => punch(wxToSx(al.x), wyToSy(al.y + 28), al.claimed ? 65 : 125, al.claimed ? 0.55 : 0.95));
-    (cur.seals || []).forEach(sl => punch(wxToSx(sl.x), wyToSy(sl.y), sl.lit ? 108 : 54, sl.lit ? 0.92 : 0.58));
+    (cur.altars || []).forEach(al => punch(wxToSx(al.x), wyToSy(al.y + 38), al.claimed ? 65 : 165, al.claimed ? 0.55 : 0.98));
+    (cur.seals || []).forEach(sl => punch(wxToSx(sl.x), wyToSy(sl.y), sl.lit ? 115 : 64, sl.lit ? 0.95 : 0.68));
     // Checkpoints
     cur.checkpoints.forEach(cp => {
       punch(wxToSx(cp.x), wyToSy(cp.y + 42), cp.lit ? 132 : 60, cp.lit ? 0.96 : 0.52);
@@ -3423,10 +3524,17 @@
     if (cur.def.exit) punch(wxToSx(cur.def.exit.x), wyToSy(cur.def.exit.y + 44), 148, 0.98);
     if (cur.albaSighting && !cur.albaSighting.fled) punch(wxToSx(cur.albaSighting.x), wyToSy(cur.albaSighting.y + 18), 110, 0.9);
     if (cur.cage) punch(wxToSx(cur.cage.albaX), wyToSy(cur.cage.albaY + 22), 155, 0.98);
-    // Electric Arcs (bright cyan-white cutout when active!)
+    // Electric Arcs, Flame Jets & Rail Saws
     cur.electrics.forEach(el => {
       if (!el.disabled && (el.on || el.warning)) punch(wxToSx(el.x + el.w * 0.5), wyToSy(el.y + 12), el.on ? 118 : 66, el.on ? 0.98 : 0.55);
     });
+    (cur.flameJets || []).forEach(fj => {
+      if (fj.on || fj.warning) {
+        const jDir = fj.dir || -1;
+        punch(wxToSx(fj.x + jDir * (fj.on ? (fj.len || 110) * 0.45 : 14)), wyToSy(fj.y + 18), fj.on ? 128 : 62, fj.on ? 0.94 : 0.55);
+      }
+    });
+    (cur.railSaws || []).forEach(rs => punch(wxToSx(rs.x), wyToSy(rs.y + 12), 54, 0.52));
     // Lunar Gravity Switches
     cur.gravSwitches.forEach(gs => punch(wxToSx(gs.x), wyToSy(gs.y + 20), 76, 0.85));
     // Sweeping Searchlight Cones punch real shafts through darkness!
@@ -4226,16 +4334,21 @@
       ctx.beginPath(); ctx.moveTo(sx - 9, sy); ctx.lineTo(sx - 5, sy + 15); ctx.lineTo(sx, sy + 30); ctx.lineTo(sx + 4, sy + 14); ctx.lineTo(sx + 9, sy); ctx.stroke();
     });
 
-    // Drifting Ghost Wisps (ethereal swirling flame spirit with drifting ribbon tail!)
+    // Drifting Ghost Wisps (ethereal swirling flame spirit with drifting ribbon tail + golden stun ring!)
     cur.wisps.forEach(w => {
       const sx = wxToSx(w.wx), sy = wyToSy(w.wy);
       if (sx < -55 || sx > VW + 55) return;
       const r = w.r || 13;
-      const wTint = th === 'factory' ? 'amber' : (th === 'cave' ? 'cyan' : 'ice');
-      stampGlow(sx, sy, r * 2.8, 0.78, wTint, true);
+      const stunned = w.stunTimer > 0;
+      const wTint = stunned ? 'gold' : (th === 'factory' ? 'amber' : (th === 'cave' ? 'cyan' : 'ice'));
+      stampGlow(sx, sy, r * 2.8, stunned ? 0.92 : 0.78, wTint, true);
+      if (stunned) {
+        ctx.strokeStyle = 'rgba(255,244,185,0.88)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(sx, sy, r + 4 + Math.sin(state.time * 12) * 1.5, 0, Math.PI * 2); ctx.stroke();
+      }
       // Swirling tail flame
-      const wag = Math.sin(state.time * 8 + w.x) * 6;
-      ctx.fillStyle = 'rgba(235,246,255,0.42)';
+      const wag = Math.sin(state.time * (stunned ? 2 : 8) + w.x) * 6;
+      ctx.fillStyle = stunned ? 'rgba(255,242,190,0.52)' : 'rgba(235,246,255,0.42)';
       ctx.beginPath();
       ctx.moveTo(sx - r * 0.65, sy);
       ctx.quadraticCurveTo(sx + wag * 0.5, sy - r * 1.4, sx + wag, sy - r * 2.1);
@@ -4709,26 +4822,153 @@
       });
     }
 
-    // Ability Awakening Altars (Carved Lunar Monoliths for Chispa & Shadow Dash!)
+    // Ability Awakening Altars (Unmissable Suspended Golden Crystal Shrine for Chispa + Obsidian Shadow Monolith for ⚡!)
     if (cur.altars && cur.altars.length) {
       cur.altars.forEach(al => {
         const sx = wxToSx(al.x), sy = wyToSy(al.y);
-        if (sx < -60 || sx > VW + 60) return;
+        if (sx < -90 || sx > VW + 90) return;
         const isEcho = al.type === 'echo';
         const tint = isEcho ? 'gold' : 'cyan';
-        stampGlow(sx, sy - 30, al.claimed ? 42 : 76, al.claimed ? 0.3 : 0.72, tint, true);
-        // Stone obelisk
+        stampGlow(sx, sy - 42, al.claimed ? 44 : 112, al.claimed ? 0.28 : 0.88, tint, true);
+        // Carved stone pedestal & arched rune frame
         ctx.fillStyle = '#090b10';
         ctx.beginPath();
-        ctx.moveTo(sx - 16, sy); ctx.lineTo(sx - 12, sy - 42); ctx.lineTo(sx, sy - 54);
-        ctx.lineTo(sx + 12, sy - 42); ctx.lineTo(sx + 16, sy); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = isEcho ? 'rgba(255,236,165,0.58)' : 'rgba(170,235,255,0.58)';
-        ctx.lineWidth = 1.4; ctx.stroke();
-        // Floating sigil above obelisk
+        ctx.moveTo(sx - 20, sy); ctx.lineTo(sx - 15, sy - 48); ctx.lineTo(sx, sy - 64);
+        ctx.lineTo(sx + 15, sy - 48); ctx.lineTo(sx + 20, sy); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = isEcho ? 'rgba(255,236,165,0.72)' : 'rgba(170,235,255,0.72)';
+        ctx.lineWidth = 1.6; ctx.stroke();
         if (!al.claimed) {
-          const fy = sy - 64 + Math.sin(state.time * 3.2) * 4;
-          ctx.fillStyle = isEcho ? '#fff4c2' : '#d6f5ff';
-          ctx.beginPath(); ctx.arc(sx, fy, 6, 0, Math.PI * 2); ctx.fill();
+          const pulseR = 16 + ((state.time * 26) % 28);
+          const pulseA = Math.max(0, 1 - (pulseR - 16) / 28) * 0.65;
+          ctx.strokeStyle = isEcho ? `rgba(255,240,175,${pulseA})` : `rgba(170,235,255,${pulseA})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(sx, sy - 58, pulseR, 0, Math.PI * 2); ctx.stroke();
+          if (isEcho) {
+            // Chispa visibly trapped & fluttering inside a luminous golden crystal cage calling Noctis!
+            const fy = sy - 58 + Math.sin(state.time * 4.5) * 4;
+            const fw = Math.sin(state.time * 18) * 6;
+            ctx.strokeStyle = 'rgba(255,242,185,0.85)'; ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(sx, fy - 14); ctx.lineTo(sx + 11, fy); ctx.lineTo(sx, fy + 14); ctx.lineTo(sx - 11, fy); ctx.closePath();
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,244,185,0.92)';
+            ctx.beginPath();
+            ctx.ellipse(sx - 6.5, fy - fw * 0.28, 7.5, 3.6, -0.4 + fw * 0.06, 0, Math.PI * 2);
+            ctx.ellipse(sx + 6.5, fy - fw * 0.28, 7.5, 3.6, 0.4 - fw * 0.06, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx, fy, 4.4, 0, Math.PI * 2); ctx.fill();
+          } else {
+            // Swirling cyan-white lightning rune above Shadow Dash monolith!
+            const fy = sy - 64 + Math.sin(state.time * 3.6) * 4;
+            ctx.fillStyle = '#dff7ff';
+            ctx.beginPath();
+            ctx.moveTo(sx + 2, fy - 11); ctx.lineTo(sx - 6, fy + 1); ctx.lineTo(sx, fy + 1);
+            ctx.lineTo(sx - 2, fy + 11); ctx.lineTo(sx + 6, fy - 1); ctx.lineTo(sx, fy - 1);
+            ctx.closePath(); ctx.fill();
+          }
+        }
+      });
+    }
+
+    // v25 Signature Obstacles: Rail Buzzsaws, Pressurized Flame/Steam Jets & Living Shadow Vines!
+    if (cur.railSaws && cur.railSaws.length) {
+      cur.railSaws.forEach(rs => {
+        const x1 = wxToSx(rs.minX), x2 = wxToSx(rs.maxX), sy = wyToSy(rs.y);
+        if (x2 < -60 || x1 > VW + 60) return;
+        // Embedded riveted steel track with bumper stops
+        ctx.fillStyle = '#07090d'; ctx.fillRect(x1 - 8, sy - 4, (x2 - x1) + 16, 7);
+        ctx.fillStyle = 'rgba(215,228,245,0.42)'; ctx.fillRect(x1 - 6, sy - 3, (x2 - x1) + 12, 1.8);
+        ctx.fillStyle = '#0e1118';
+        ctx.fillRect(x1 - 10, sy - 10, 6, 11); ctx.fillRect(x2 + 4, sy - 10, 6, 11);
+        // Spinning saw blade riding the steel slot
+        const bx = wxToSx(rs.x), by = wyToSy(rs.y + rs.r * 0.38);
+        stampGlow(bx, sy - 2, 26, 0.38, 'amber', true);
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(rs.rot || state.time * 10);
+        ctx.fillStyle = '#090b10'; ctx.strokeStyle = 'rgba(240,246,255,0.82)'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        const nt = 12;
+        for (let k = 0; k < nt; k++) {
+          const a0 = (k * Math.PI * 2) / nt;
+          const aT = a0 + 0.16, aD = a0 + (Math.PI * 2) / nt * 0.58;
+          if (k === 0) ctx.moveTo(Math.cos(a0) * rs.r * 0.72, Math.sin(a0) * rs.r * 0.72);
+          else ctx.lineTo(Math.cos(a0) * rs.r * 0.72, Math.sin(a0) * rs.r * 0.72);
+          ctx.lineTo(Math.cos(aT) * rs.r, Math.sin(aT) * rs.r);
+          ctx.lineTo(Math.cos(aD) * rs.r * 0.72, Math.sin(aD) * rs.r * 0.72);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,214,132,0.85)'; ctx.beginPath(); ctx.arc(0, 0, 4.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        // Protective lower rail collar clipping bottom edge cleanly
+        ctx.fillStyle = '#07090d'; ctx.fillRect(bx - rs.r * 0.85, sy - 3, rs.r * 1.7, 5);
+      });
+    }
+    if (cur.flameJets && cur.flameJets.length) {
+      cur.flameJets.forEach(fj => {
+        const sx = wxToSx(fj.x), sy = wyToSy(fj.y), jDir = fj.dir || -1;
+        if (sx < -160 || sx > VW + 160) return;
+        // Heavy riveted cast-iron nozzle pedestal
+        ctx.fillStyle = '#080a0e'; ctx.fillRect(sx - 9, sy - 28, 18, 28);
+        ctx.strokeStyle = fj.on ? 'rgba(255,195,112,0.88)' : (fj.warning ? 'rgba(255,225,165,0.65)' : 'rgba(195,210,230,0.34)');
+        ctx.lineWidth = 1.4; ctx.strokeRect(sx - 9, sy - 28, 18, 28);
+        ctx.fillStyle = '#050608'; ctx.fillRect(sx + (jDir > 0 ? 6 : -14), sy - 23, 8, 12);
+        if (fj.warning) {
+          stampGlow(sx + jDir * 12, sy - 17, 26, 0.52, 'amber', true);
+        }
+        if (fj.amt > 0.05) {
+          const jLen = (fj.len || 110) * fj.amt;
+          const xStart = sx + jDir * 10, xEnd = sx + jDir * jLen, yMid = sy - 17;
+          const flk = Math.sin(state.time * 42 + fj.x) * 3.2;
+          stampGlow(sx + jDir * (jLen * 0.45), yMid, 52, 0.65 * fj.amt, 'amber', true);
+          // Outer glowing scalding ember cone
+          ctx.fillStyle = `rgba(255,168,78,${0.55 * fj.amt})`;
+          ctx.beginPath();
+          ctx.moveTo(xStart, yMid - 4);
+          ctx.quadraticCurveTo(xStart + jDir * jLen * 0.55, yMid - 14 + flk, xEnd, yMid + flk * 0.4);
+          ctx.quadraticCurveTo(xStart + jDir * jLen * 0.55, yMid + 14 - flk, xStart, yMid + 4);
+          ctx.closePath(); ctx.fill();
+          // Bright white-gold pressurized core jet
+          ctx.fillStyle = `rgba(255,244,215,${0.86 * fj.amt})`;
+          ctx.beginPath();
+          ctx.moveTo(xStart, yMid - 2.2);
+          ctx.quadraticCurveTo(xStart + jDir * jLen * 0.5, yMid - 6 - flk * 0.5, xStart + jDir * jLen * 0.85, yMid);
+          ctx.quadraticCurveTo(xStart + jDir * jLen * 0.5, yMid + 6 + flk * 0.5, xStart, yMid + 2.2);
+          ctx.closePath(); ctx.fill();
+        }
+      });
+    }
+    if (cur.shadowVines && cur.shadowVines.length) {
+      cur.shadowVines.forEach(sv => {
+        const sx = wxToSx(sv.x), sy = wyToSy(sv.y);
+        if (sx < -60 || sx > VW + 60) return;
+        const stunned = sv.stunTimer > 0;
+        // Dark thorny root mound embedded in floor
+        ctx.fillStyle = '#060508';
+        ctx.beginPath(); ctx.ellipse(sx, sy, 18, 7, 0, Math.PI, Math.PI * 2); ctx.fill();
+        if (stunned) {
+          stampGlow(sx, sy - 10, 32, 0.55, 'gold', true);
+          ctx.strokeStyle = 'rgba(255,242,180,0.8)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(sx, sy - 10, 9 + Math.sin(state.time * 8) * 1.5, 0, Math.PI * 2); ctx.stroke();
+        }
+        const vineH = Math.max(12, sv.h * sv.ext);
+        const sway = Math.sin(state.time * (sv.state === 'telegraph' ? 42 : 7) + sv.x) * (sv.state === 'telegraph' ? 5 : 8 * sv.ext);
+        ctx.strokeStyle = stunned ? 'rgba(210,195,145,0.55)' : '#050408';
+        ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(sx + sway, sy - vineH * 0.5, sx - sway * 0.5, sy - vineH);
+        ctx.stroke();
+        ctx.strokeStyle = stunned ? 'rgba(255,245,195,0.65)' : (sv.state === 'telegraph' ? 'rgba(245,215,255,0.88)' : 'rgba(185,170,220,0.45)');
+        ctx.lineWidth = 1.4; ctx.stroke();
+        // Thorny barbs + glowing pale bud tip
+        if (sv.ext > 0.12 && !stunned) {
+          for (let b = 0.25; b <= 0.85; b += 0.22) {
+            const by = sy - vineH * b, bx = sx + sway * (1 - b) * 0.6;
+            const side = (Math.round(b * 10) % 2 === 0) ? 1 : -1;
+            ctx.fillStyle = '#060409';
+            ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + side * 9, by - 4); ctx.lineTo(bx, by - 6); ctx.closePath(); ctx.fill();
+          }
+          ctx.fillStyle = sv.state === 'telegraph' ? '#ffffff' : 'rgba(225,205,255,0.85)';
+          ctx.beginPath(); ctx.arc(sx - sway * 0.5, sy - vineH, 3.2, 0, Math.PI * 2); ctx.fill();
         }
       });
     }
@@ -4777,9 +5017,8 @@
         ctx.fillStyle = '#14171e'; ctx.fillRect(sx, sy, bw.w, bw.h);
         ctx.strokeStyle = 'rgba(225,235,250,0.34)'; ctx.lineWidth = 1.2;
         ctx.strokeRect(sx, sy, bw.w, bw.h);
-        // Glowing jagged fault cracks signaling it can be shattered!
-        ctx.strokeStyle = bw.dashBreak ? 'rgba(165,232,255,0.68)' : 'rgba(255,220,160,0.62)';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = bw.dashBreak ? 'rgba(165,232,255,0.78)' : 'rgba(255,220,160,0.68)';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(sx + bw.w * 0.25, sy + 6);
         ctx.lineTo(sx + bw.w * 0.65, sy + bw.h * 0.34);
@@ -4827,24 +5066,58 @@
     // Shadow Cat Noctis!
     if (!state.dead) drawShadowCat(false, 0);
 
-    // Companion Chispa (Luminous Light-Moth Echo of Alba!)
+    // Companion Chispa (Iconic 4-Winged Golden Spirit Echo of Alba + Target Tether!)
     if (hasEcho() && !state.dead) {
       const chx = wxToSx(chispa.x), chy = wyToSy(chispa.y);
-      // Golden stardust trail
+      // Pulsing golden targeting arc & reticle when a Seal, Valve, Spider, Vine or Wisp is in range!
+      if (chispa.hintTarget && chispa.cd <= 0 && chispa.mode !== 'dart') {
+        const tx = wxToSx(chispa.hintTarget.x), ty = wyToSy(chispa.hintTarget.y);
+        if (tx > -40 && tx < VW + 40) {
+          const pulseA = 0.34 + Math.sin(state.time * 6) * 0.16;
+          ctx.save();
+          ctx.setLineDash([4, 6]);
+          ctx.strokeStyle = `rgba(255,240,175,${pulseA})`; ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(chx, chy);
+          ctx.quadraticCurveTo((chx + tx) * 0.5, Math.min(chy, ty) - 24, tx, ty);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.strokeStyle = `rgba(255,244,185,${pulseA + 0.28})`; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(tx, ty, 13 + Math.sin(state.time * 7) * 2.2, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      // Rich golden comet stardust trail
       for (let i = 0; i < chispa.trail.length; i++) {
         const tr = chispa.trail[i], f = tr.life / tr.maxLife;
-        ctx.fillStyle = `rgba(255,244,195,${f * 0.62})`;
-        ctx.beginPath(); ctx.arc(wxToSx(tr.x), wyToSy(tr.y), 2.5 * f, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = `rgba(255,238,168,${f * 0.78})`;
+        ctx.beginPath(); ctx.arc(wxToSx(tr.x), wyToSy(tr.y), 3.6 * f, 0, Math.PI * 2); ctx.fill();
       }
-      stampGlow(chx, chy, chispa.pulseT > 0 ? 58 : 34, chispa.pulseT > 0 ? 0.85 : 0.62, 'gold', true);
-      const wing = Math.sin(chispa.wingPh) * 5.2;
-      ctx.fillStyle = 'rgba(255,248,215,0.85)';
+      stampGlow(chx, chy, chispa.pulseT > 0 ? 78 : 54, chispa.pulseT > 0 ? 0.94 : 0.78, 'gold', true);
+      const wing = Math.sin(chispa.wingPh) * 6.5;
+      // Lower butterfly wing pair (warm gold)
+      ctx.fillStyle = 'rgba(255,220,132,0.82)';
       ctx.beginPath();
-      ctx.ellipse(chx - 4.5, chy - wing * 0.35, 5.2, 2.6, -0.45 + wing * 0.08, 0, Math.PI * 2);
-      ctx.ellipse(chx + 4.5, chy - wing * 0.35, 5.2, 2.6, 0.45 - wing * 0.08, 0, Math.PI * 2);
+      ctx.ellipse(chx - 5.2, chy + 3.2 - wing * 0.2, 5.8, 3.0, 0.35 + wing * 0.05, 0, Math.PI * 2);
+      ctx.ellipse(chx + 5.2, chy + 3.2 - wing * 0.2, 5.8, 3.0, -0.35 - wing * 0.05, 0, Math.PI * 2);
       ctx.fill();
+      // Upper luminous wing pair (pale gold-white)
+      ctx.fillStyle = 'rgba(255,248,210,0.95)';
+      ctx.beginPath();
+      ctx.ellipse(chx - 7.4, chy - 2.2 - wing * 0.35, 8.6, 4.2, -0.45 + wing * 0.08, 0, Math.PI * 2);
+      ctx.ellipse(chx + 7.4, chy - 2.2 - wing * 0.35, 8.6, 4.2, 0.45 - wing * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      // Delicate glowing antennae
+      ctx.strokeStyle = 'rgba(255,246,205,0.82)'; ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(chx - 1.5, chy - 4); ctx.quadraticCurveTo(chx - 4, chy - 11, chx - 6, chy - 12);
+      ctx.moveTo(chx + 1.5, chy - 4); ctx.quadraticCurveTo(chx + 4, chy - 11, chx + 6, chy - 12);
+      ctx.stroke();
+      // Warm gold body + pure white star core
+      ctx.fillStyle = '#ffe9a3';
+      ctx.beginPath(); ctx.arc(chx, chy, 5.4, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(chx, chy, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(chx, chy, 2.8, 0, Math.PI * 2); ctx.fill();
     }
 
     // Rising Dark Water Set-Piece (Ominous ink tide with ghostly silver crest!)
