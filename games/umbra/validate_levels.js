@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * UMBRA v10 Automated Level Geometry, Progressive Difficulty, 30-Stage & 40-Checkpoint Validator
+ * UMBRA v24 Automated Level Geometry, Progressive Difficulty, 36-Stage & 48-Checkpoint Validator
  */
 const fs = require('fs');
 const path = require('path');
@@ -43,8 +43,8 @@ const sandbox = {};
 vm.runInNewContext(chaptersSrc + '\nthis.CHAPTERS = CHAPTERS;', sandbox);
 const CHAPTERS = sandbox.CHAPTERS;
 
-if (!Array.isArray(CHAPTERS) || CHAPTERS.length !== 10) {
-  fail(`Expected 10 chapters, got ${CHAPTERS && CHAPTERS.length}`);
+if (!Array.isArray(CHAPTERS) || CHAPTERS.length !== 12) {
+  fail(`Expected 12 chapters, got ${CHAPTERS && CHAPTERS.length}`);
 }
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -236,7 +236,7 @@ CHAPTERS.forEach((ch, idx) => {
   (ch.memories || []).forEach((mem, i) => {
     if (!hasPointSupport(ch.solids, mem.x, mem.y)) fail(`${tag} Memory${i}: not on solid`);
   });
-  if (idx < 9) {
+  if (idx < CHAPTERS.length - 1) {
     if (!ch.exit) fail(`${tag}: missing exit lantern`);
     else if (!hasPointSupport(ch.solids, ch.exit.x, ch.exit.y)) fail(`${tag} Exit: not on solid`);
   } else {
@@ -428,15 +428,15 @@ for (let i = 1; i < diffReport.length; i++) {
   }
 }
 
-console.log(`UMBRA v12 Validation Summary:`);
+console.log(`UMBRA v24 Validation Summary:`);
 console.log(`  Levels: ${CHAPTERS.length} | Stages: ${totalStages} | Checkpoints: ${totalCps} | Shards: ${totalShards}`);
-console.log(`  Total World Length: ${totalWorldW.toLocaleString()}px (~${(totalWorldW / 200).toFixed(0)}s pure sprint, ~25–45 min real gameplay)`);
+console.log(`  Total World Length: ${totalWorldW.toLocaleString()}px (~${(totalWorldW / 200).toFixed(0)}s pure sprint, ~45 min real gameplay)`);
 console.log(`  Progressive Difficulty Curve (100% Passable):`);
 diffReport.forEach(r => {
   console.log(`    Lv.${r.roman.padEnd(4)} | diff=${r.diff.toFixed(2)} ${r.stars} | hazards=${String(r.hazards).padStart(2)} | threatIndex=${r.threatScore}`);
 });
 
-// 4. Headless Engine Runtime Simulation (all 40 checkpoints + all 8 visual biomes + 5 new mechanics!)
+// 4. Headless Engine Runtime Simulation (all 48 checkpoints + all 8 visual biomes + all v24 mechanics!)
 function runEngineSimulation() {
   const store = {};
   const makeClassList = () => {
@@ -477,7 +477,7 @@ function runEngineSimulation() {
     'btn-replay', 'btn-end-chapters', 'stage-strip', 'chapter-menu',
     'start-chapters', 'chapter-cue', 'cue-num', 'cue-name', 'cue-story',
     'whisper-box', 'start-overlay', 'ending-card', 'ep-stats', 'controls',
-    'move-pad', 'jump-pad', 'grab-pad', 'vis-left', 'vis-right',
+    'move-pad', 'jump-pad', 'grab-pad', 'echo-pad', 'dash-pad', 'vis-left', 'vis-right',
     'st-seg-0', 'st-seg-1', 'st-seg-2', 'st-lbl-0', 'st-lbl-1', 'st-lbl-2',
     'st-fill-0', 'st-fill-1', 'st-fill-2'
   ];
@@ -504,15 +504,15 @@ function runEngineSimulation() {
 
   const hookedEngine = engineSrc.replace(
     /requestAnimationFrame\(loop\);\s*\}\)\(\);/,
-    'window.__TEST__ = { state, save, cat, getCur: () => cur, loadChapter, step, draw, killCat, triggerDash, openDiary, awardChapterMedals }; })();'
+    'window.__TEST__ = { state, save, cat, chispa, getCur: () => cur, loadChapter, step, draw, killCat, triggerDash, triggerEcho, hasEcho, hasDash, openDiary, awardChapterMedals }; })();'
   );
   vm.runInNewContext(chaptersSrc + '\n' + hookedEngine, ctxEnv);
   const T = ctxEnv.window.__TEST__;
   if (!T) { fail('Runtime test hook failed'); return; }
 
-  // A. Load, step & render EVERY ONE of the 40 checkpoints across all 10 levels & 8 biomes!
+  // A. Load, step & render EVERY ONE of the 48 checkpoints across all 12 levels & 8 biomes!
   let testedCps = 0;
-  for (let chIdx = 0; chIdx < 10; chIdx++) {
+  for (let chIdx = 0; chIdx < 12; chIdx++) {
     const cps = CHAPTERS[chIdx].checkpoints;
     for (let cpIdx = 0; cpIdx < cps.length; cpIdx++) {
       T.loadChapter(chIdx, cpIdx, false);
@@ -527,16 +527,13 @@ function runEngineSimulation() {
   elems['btn-start'].onclick();
   T.loadChapter(0, 0, false);
   if (T.state.activeTheme !== 'forest' || T.state.stageIdx !== 0) fail('Lv.I Stage 1 expected forest');
-  // Enter Stage 2 Crystal Cave
   T.cat.x = 1930; T.cat.yBottom = 112; T.step(1 / 60); T.draw();
   if (T.state.activeTheme !== 'cave' || T.state.stageIdx !== 1 || T.state.cpIdx !== 1) {
     fail(`Lv.I Stage 2 Cave transition failed (theme=${T.state.activeTheme}, st=${T.state.stageIdx}, cp=${T.state.cpIdx})`);
   }
-  // Test Steam Updraft Vent lifts cat cleanly upward!
   T.cat.x = 2385; T.cat.yBottom = 120; T.cat.vy = 0;
   for (let f = 0; f < 15; f++) T.step(1 / 60);
   if (T.cat.yBottom <= 140) fail(`Lv.I Steam Vent did not lift cat (yBottom=${T.cat.yBottom})`);
-  // Enter Stage 3 Rain & pull Drawbridge Lever!
   T.cat.x = 3810; T.cat.yBottom = 112; T.cat.vy = 0; T.step(1 / 60); T.draw();
   if (T.state.activeTheme !== 'rain' || T.state.stageIdx !== 2) fail('Lv.I Stage 3 Rain transition failed');
   T.cat.x = 4090; T.cat.yBottom = 112;
@@ -545,7 +542,7 @@ function runEngineSimulation() {
     fail('Lv.I Drawbridge Lever failed to pull and lower bridge');
   }
 
-  // C. Verify Continue CTA, Checkpoint Respawn & Level III Snow / Level X Sanctuary!
+  // C. Verify Continue CTA, Checkpoint Respawn & Level III Snow!
   if (!elems['btn-start'].textContent.includes('Continuar · Capítulo I')) {
     fail(`Continue CTA mismatch: got "${elems['btn-start'].textContent}"`);
   }
@@ -560,57 +557,92 @@ function runEngineSimulation() {
     fail(`Lv.III Stage 2 Snow failed (theme=${T.state.activeTheme}, hud=${elems['hud-chapter'].textContent})`);
   }
 
-  // D. Verify Progressive Difficulty Scaling at runtime (Lv.I easy -> Lv.V mid -> Lv.X Limbo-hard)!
+  // D. Verify Progressive Difficulty Scaling at runtime (Lv.I easy -> Lv.V mid -> Lv.XII Limbo-hard)!
   T.loadChapter(0, 0, false);
   const d1 = T.getCur().diff;
   const br1 = T.getCur().bridges[0].delay;
   T.loadChapter(4, 0, false);
   const d5 = T.getCur().diff;
-  T.loadChapter(9, 0, false);
-  const d10 = T.getCur().diff;
-  const br10 = T.getCur().bridges[0].delay;
-  const bld10 = T.getCur().boulders[0].speed;
-  if (!(d1.D === 0 && d5.D > d1.D && d10.D === 1)) {
-    fail(`Runtime diff scalar invalid: Lv.I=${d1.D}, Lv.V=${d5.D}, Lv.X=${d10.D}`);
+  T.loadChapter(11, 0, false);
+  const d12 = T.getCur().diff;
+  const br12 = T.getCur().bridges[0].delay;
+  const bld12 = T.getCur().boulders[0].speed;
+  if (!(d1.D === 0 && d5.D > d1.D && d12.D === 1)) {
+    fail(`Runtime diff scalar invalid: Lv.I=${d1.D}, Lv.V=${d5.D}, Lv.XII=${d12.D}`);
   }
-  if (!(br1 > 0.78 && br10 < 0.50 && br10 >= 0.40)) {
-    fail(`Bridge delay scaling failed: Lv.I=${br1.toFixed(2)}s, Lv.X=${br10.toFixed(2)}s`);
+  if (!(br1 > 0.78 && br12 < 0.50 && br12 >= 0.40)) {
+    fail(`Bridge delay scaling failed: Lv.I=${br1.toFixed(2)}s, Lv.XII=${br12.toFixed(2)}s`);
   }
-  if (!(d1.spiderTelegraph >= 0.64 && d10.spiderTelegraph <= 0.42 && bld10 > 245)) {
-    fail(`Hazard scaling failed: spiderTele Lv.I=${d1.spiderTelegraph} Lv.X=${d10.spiderTelegraph} boulderX=${bld10}`);
+  if (!(d1.spiderTelegraph >= 0.64 && d12.spiderTelegraph <= 0.42 && bld12 > 245)) {
+    fail(`Hazard scaling failed: spiderTele Lv.I=${d1.spiderTelegraph} Lv.XII=${d12.spiderTelegraph} boulderXII=${bld12}`);
   }
 
-  // E. Verify Pack A/B/C Mechanics: Shadow Dash, Cover Cart, Electric Arc, Rising Water, Lunar Gravity Flip, Medals & Diary!
-  T.loadChapter(3, 0, false); // Lv.IV
-  T.state.started = true;
-  const startXDash = T.cat.x;
+  // E. Verify v24 Mechanics: Altars, Chispa Companion + Multi-Seal Gate, Dash-Break Wall, Water Valve & Inverted Gravity Metal Crate!
+  // E1. Lv.II Chispa Awakening Altar + Remote Seal -> Eclipse Gate 10
+  T.save.unlocks = { echo: false, dash: false };
+  T.loadChapter(1, 0, false); T.state.started = true;
+  if (T.hasEcho()) fail('Lv.II should lock Chispa until Altar is claimed');
+  T.cat.x = 205; T.cat.yBottom = 0; T.step(1 / 60);
+  if (!T.hasEcho() || !T.getCur().altars[0].claimed) fail('Lv.II Chispa Awakening Altar failed to unlock Echo');
+  T.cat.x = 2265; T.cat.yBottom = 0; T.cat.facing = 1;
+  T.triggerEcho();
+  for (let f = 0; f < 45; f++) T.step(1 / 60);
+  if (!T.getCur().seals[0].lit || T.getCur().gates[0].openAmt < 0.5) {
+    fail(`Lv.II Chispa failed to light seal & open gate (lit=${T.getCur().seals[0].lit}, open=${T.getCur().gates[0].openAmt})`);
+  }
+
+  // E2. Lv.III Dash Awakening Altar + Dash-Breakable Cracked Wall
+  T.loadChapter(2, 0, false); T.state.started = true;
+  if (T.hasDash()) fail('Lv.III should lock Shadow Dash until Altar is claimed');
+  T.cat.x = 180; T.cat.yBottom = 86; T.step(1 / 60);
+  if (!T.hasDash() || !T.getCur().altars[0].claimed) fail('Lv.III Dash Awakening Altar failed to unlock Shadow Dash');
+  T.cat.x = 3760; T.cat.yBottom = 86; T.cat.facing = 1; T.cat.dashCd = 0;
   T.triggerDash();
   for (let f = 0; f < 10; f++) T.step(1 / 60);
-  if (T.cat.x <= startXDash + 35) fail(`Shadow Dash did not propel Noctis (dx=${T.cat.x - startXDash})`);
-  // Test Cover Cart stealth shield in Lv.IV Stage 3
+  if (!T.getCur().breakWalls[0].broken) fail('Lv.III Dash-Breakable Cracked Wall did not shatter on Shadow Dash');
+
+  // E3. Lv.X Floodable Water Chamber Valve + 2-Seal Gate
+  T.loadChapter(9, 0, false); T.state.started = true;
+  const baseWaterY = T.getCur().waters[0].surfaceY;
+  T.cat.x = 560; T.cat.yBottom = 0;
+  T.triggerEcho();
+  for (let f = 0; f < 90; f++) T.step(1 / 60);
+  if (!T.getCur().valves[0].turned || T.getCur().waters[0].surfaceY <= baseWaterY + 35) {
+    fail(`Lv.X Water Valve failed to flood chamber (turned=${T.getCur().valves[0].turned}, surfY=${T.getCur().waters[0].surfaceY})`);
+  }
+
+  // E4. Lv.XI Inverted Gravity Metal Crate + Ceiling Latched Plate -> Gate 0
+  T.loadChapter(10, 1, false); T.state.started = true;
+  T.cat.x = 2200; T.cat.yBottom = 4; T.step(1 / 60); // hit gravSwitch targetDir=-1 at x=2210
+  for (let f = 0; f < 55; f++) T.step(1 / 60);
+  const gCrate = T.getCur().crates[0];
+  const cPlate = T.getCur().plates[0];
+  const cGate = T.getCur().gates[0];
+  if (!(T.cat.gravDir === -1 && gCrate.yBottom > 100 && cPlate.latched && cGate.openAmt > 0.5)) {
+    fail(`Lv.XI Inverted Gravity Metal Crate puzzle failed (grav=${T.cat.gravDir}, crateY=${gCrate.yBottom.toFixed(1)}, latched=${cPlate.latched}, gate=${cGate.openAmt.toFixed(2)})`);
+  }
+
+  // F. Verify Pack A/B/C Mechanics: Cover Cart, Rising Water, Lv.XII Sanctuary Gravity Flip, Medals & Diary!
   T.loadChapter(3, 3, false);
   const cart = T.getCur().coverCarts[0];
   T.cat.x = cart.x + 15; T.cat.yBottom = cart.y; T.step(1 / 60);
   if (!T.cat.inCover) fail('Lv.IV Cover Cart failed to grant stealth cover');
-  // Test Rising Dark Water activation in Lv.VII
   T.loadChapter(6, 0, false);
   T.cat.x = 1140; T.cat.yBottom = 20; T.step(1 / 60); T.draw();
   if (!T.getCur().risingWater || !T.getCur().risingWater.active) fail('Lv.VII Rising Dark Water did not activate');
-  // Test Lunar Gravity Flip & Restore in Lv.X Stage 3
-  T.loadChapter(9, 3, false); T.step(1 / 60); T.draw();
-  if (T.state.activeTheme !== 'sanctuary' || elems['hud-chapter'].textContent !== 'X · STAGE 3/3') {
-    fail(`Lv.X Stage 3 Sanctuary failed (theme=${T.state.activeTheme}, hud=${elems['hud-chapter'].textContent})`);
+  T.loadChapter(11, 3, false); T.step(1 / 60); T.draw();
+  if (T.state.activeTheme !== 'sanctuary' || elems['hud-chapter'].textContent !== 'XII · STAGE 3/3') {
+    fail(`Lv.XII Stage 3 Sanctuary failed (theme=${T.state.activeTheme}, hud=${elems['hud-chapter'].textContent})`);
   }
   T.cat.x = 4035; T.cat.yBottom = 4; T.step(1 / 60);
-  if (T.cat.gravDir !== -1) fail(`Lv.X Lunar Gravity Switch failed to invert gravity (gravDir=${T.cat.gravDir})`);
-  // Test Medals & Shadow Diary
+  if (T.cat.gravDir !== -1) fail(`Lv.XII Lunar Gravity Switch failed to invert gravity (gravDir=${T.cat.gravDir})`);
   T.state.chDeaths = 0; T.state.chTimer = 42;
   T.awardChapterMedals(0);
   if (!T.save.medals[0] || !T.save.medals[0].noDeath || !T.save.medals[0].speed) fail('Chapter medals failed to award');
   T.openDiary();
   if (!elems['diary-modal'].classList.contains('open')) fail('Shadow Diary modal failed to open');
 
-  console.log(`  Runtime Simulation: ${testedCps}/40 checkpoints + 8 biomes + Lightmap/Dash/Cover/Electric/RisingWater/GravityFlip/Medals/Diary PASSED!`);
+  console.log(`  Runtime Simulation: ${testedCps}/48 checkpoints + 8 biomes + Chispa/Altars/Valves/GravityCrate/BreakWalls/Dash/Cover/RisingWater/Medals/Diary PASSED!`);
 }
 runEngineSimulation();
 
