@@ -1,16 +1,11 @@
-# BIBLE.md — UMBRA v4 (El Gato de Sombras · 5 Chapters + Graphics Upgrade)
+# BIBLE.md — UMBRA v5 (60fps Engine + Authentic Limbo Difficulty)
 
-## Active Scope (v4)
-Calm, pure *Limbo*-style vertical mobile puzzle-platformer starring the **Shadow Cat**, upgraded across 5 handcrafted chapters and a full atmospheric graphics pass:
-
-### Graphics & Atmosphere Pass (`game-glossary` + `aura-check`)
-- **5-layer depth parallax**: Moon disc with drifting mist clouds, distant ruined jagged hills, far pines, gnarled mid trees with hanging vines & startled flying crows, ink-black foreground with organic terrain ridge, dangling roots, contact shadows, and blurred sweeping foreground silhouettes.
-- **Per-chapter atmosphere**: Silver mist & fireflies (I), drifting ash & ruins (II), atmospheric monochrome rain with water puddles & live mirrored cat reflections (III), industrial chains, glowing sparks & counterweight lift (IV), rising spores, giant moon & mirror pool finale (V).
-- **Upgraded Shadow Cat**: Flowing tail, twitching ears, subtle whiskers, soft fur outline, crouch/jump squash-and-stretch, glowing eyes that reflect in water puddles.
-
-### 5 Handcrafted Chapters (All Zero-Softlock Verified)
-1. **I · El Bosque Silencioso** — Firefly guide, chasm jump, crate-climb puzzle, startled crows.
-2. **II · La Compuerta de Piedra** — Bear trap, wired pressure plate + latched crate slot, stone gate.
-3. **III · El Puente de Lluvia** — Monochrome rain, reflective puddles, crumbling bridges, ruin climb.
-4. **IV · El Molino de Hierro** — Slow swinging pendulum saws, moving counterweight lift, latching switch.
-5. **V · El Santuario Lunar** — Crumbling gap, lift + drop-crate-onto-plate finale, mirror pool & Pale Archway.
+## Upgrade Goals (User Feedback)
+1. **Zero Lag (Locked 60fps on Mobile):**
+   - Eliminated `ctx.shadowBlur` completely (replaced with pre-rendered offscreen `glowSprite` via `drawImage`).
+   - Pre-rendered offscreen sky, vignette, cloud, and film-grain textures (zero per-frame gradient/pattern allocations).
+   - Batched grass blades and rain streaks into single `stroke()` draw calls.
+   - Capped `dpr <= 1.5` and added fixed-timestep (`1/60s`) physics accumulator for 60Hz/90Hz/120Hz consistency.
+2. **Authentic Limbo Difficulty (5 Challenging Chapters + Mid-Chapter Checkpoints):**
+   - New mechanics: **Grab/Pull crates (`AGARRAR`)**, **Lethal Deep Water + Floating Buoyant Crates**, **Rolling Boulder Ambushes**, **Iron Ceiling Crushers**, **Timed Countdown Gates**, **Crate-disarms-Bear-Trap**, and **Crate-on-Moving-Lift** puzzles.
+   - Every chapter now includes a mid-chapter checkpoint lantern for instant 0.55s Limbo-style trial-and-error respawn.

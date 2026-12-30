@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#050505" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Cpath d='M16 28 L20 14 L28 24 L36 24 L44 14 L48 28 Q48 46 32 46 Q16 46 16 28Z' fill='%23181818'/%3E%3Ccircle cx='25' cy='32' r='3.5' fill='%23fff'/%3E%3Ccircle cx='39' cy='32' r='3.5' fill='%23fff'/%3E%3C/svg%3E" />
-<title>UMBRA — El Gato de Sombras (5 Capítulos)</title>
+<title>UMBRA — El Gato de Sombras (Edición Limbo 60fps)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   html, body {
@@ -21,7 +21,7 @@
   }
   canvas { display: block; width: 100%; height: 100%; background: #050505; }
 
-  /* Minimal atmospheric HUD */
+  /* Minimal HUD */
   .hud-top {
     position: fixed; top: max(12px, env(safe-area-inset-top, 12px));
     left: 14px; right: 14px; max-width: 500px; margin: 0 auto;
@@ -30,31 +30,34 @@
   }
   .hud-title-btn {
     pointer-events: auto;
-    background: rgba(10,10,10,0.56); border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(10,10,10,0.62); border: 1px solid rgba(255,255,255,0.16);
     border-radius: 999px; padding: 6px 12px;
-    font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
-    color: rgba(242,242,242,0.82); cursor: pointer;
-    backdrop-filter: blur(5px);
+    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: rgba(242,242,242,0.86); cursor: pointer;
     display: flex; align-items: center; gap: 6px;
   }
   .hud-title-btn:active { background: rgba(255,255,255,0.18); }
-  .hud-btns { display: flex; gap: 7px; pointer-events: auto; }
+  .hud-btns { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+  .hud-death {
+    font-size: 10px; letter-spacing: 0.1em; color: rgba(240,240,240,0.58);
+    background: rgba(10,10,10,0.56); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 999px; padding: 5px 9px; font-variant-numeric: tabular-nums;
+  }
   .hud-btn {
     width: 34px; height: 34px; border-radius: 10px;
-    background: rgba(10,10,10,0.58); border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(10,10,10,0.62); border: 1px solid rgba(255,255,255,0.16);
     color: rgba(245,245,245,0.88); font-size: 14px;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; backdrop-filter: blur(5px);
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
   }
   .hud-btn:active { background: rgba(255,255,255,0.22); }
 
   /* Chapter selector drawer */
   .chapter-menu {
     position: fixed; top: max(54px, calc(env(safe-area-inset-top, 12px) + 42px));
-    left: 14px; right: 14px; max-width: 310px; margin: 0 auto 0 14px;
-    background: rgba(9,9,9,0.92); border: 1px solid rgba(255,255,255,0.18);
+    left: 14px; right: 14px; max-width: 320px; margin: 0 auto 0 14px;
+    background: rgba(9,9,9,0.95); border: 1px solid rgba(255,255,255,0.18);
     border-radius: 14px; padding: 10px; z-index: 45;
-    backdrop-filter: blur(12px); box-shadow: 0 16px 40px rgba(0,0,0,0.85);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.88);
     display: none; flex-direction: column; gap: 5px;
   }
   @media (min-width: 540px) { .chapter-menu { margin: 0 auto; } }
@@ -62,20 +65,20 @@
   .ch-item {
     display: flex; align-items: center; justify-content: space-between;
     padding: 9px 11px; border-radius: 9px; border: 1px solid transparent;
-    background: rgba(255,255,255,0.04); color: rgba(240,240,240,0.84);
-    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    background: rgba(255,255,255,0.04); color: rgba(240,240,240,0.85);
+    font-size: 10.5px; letter-spacing: 0.11em; text-transform: uppercase;
     cursor: pointer; text-align: left;
   }
   .ch-item.active {
-    background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.38); color: #fff;
+    background: rgba(255,255,255,0.15); border-color: rgba(255,255,255,0.38); color: #fff;
   }
-  .ch-item small { font-size: 9px; color: rgba(220,220,220,0.48); letter-spacing: 0.08em; }
+  .ch-item small { font-size: 9px; color: rgba(220,220,220,0.5); }
 
   /* Chapter title banner */
   .chapter-cue {
-    position: fixed; top: 19%; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 18%; left: 50%; transform: translateX(-50%);
     text-align: center; pointer-events: none; z-index: 16;
-    opacity: 0; transition: opacity 0.85s ease; white-space: nowrap;
+    opacity: 0; transition: opacity 0.75s ease; white-space: nowrap;
   }
   .chapter-cue.show { opacity: 1; }
   .chapter-cue .num {
@@ -83,90 +86,98 @@
     margin-bottom: 5px; text-transform: uppercase;
   }
   .chapter-cue .name {
-    font-size: 14px; letter-spacing: 0.32em; color: rgba(250,250,250,0.92);
-    text-shadow: 0 2px 22px rgba(0,0,0,0.98); text-transform: uppercase;
+    font-size: 14px; letter-spacing: 0.3em; color: rgba(250,250,250,0.94);
+    text-shadow: 0 2px 20px rgba(0,0,0,0.98); text-transform: uppercase;
   }
 
   /* Underground Mobile Controls */
   .controls {
     position: fixed; bottom: max(18px, env(safe-area-inset-bottom, 18px));
     left: 16px; right: 16px; max-width: 496px; margin: 0 auto;
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
     z-index: 25; pointer-events: none;
   }
   .controls.hidden { opacity: 0; pointer-events: none; }
   .move-pad {
     pointer-events: auto;
     width: 178px; height: 76px; border-radius: 18px;
-    background: rgba(255,255,255,0.045);
-    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.16);
     display: grid; grid-template-columns: 1fr 1fr;
-    overflow: hidden; touch-action: none; backdrop-filter: blur(5px);
+    overflow: hidden; touch-action: none;
   }
   .move-half {
     display: flex; align-items: center; justify-content: center;
-    font-size: 20px; color: rgba(240,240,240,0.74);
-    transition: background 0.08s, color 0.08s; pointer-events: none;
+    font-size: 20px; color: rgba(240,240,240,0.75);
+    pointer-events: none;
   }
   .move-half:first-child { border-right: 1px solid rgba(255,255,255,0.09); }
-  .move-half.active { background: rgba(255,255,255,0.22); color: #ffffff; }
+  .move-half.active { background: rgba(255,255,255,0.22); color: #fff; }
+
+  .right-pads {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    pointer-events: none;
+  }
+  .grab-pad {
+    pointer-events: auto;
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.34);
+    color: rgba(250,250,250,0.92); font-size: 10px; font-weight: 700;
+    letter-spacing: 0.16em; text-transform: uppercase;
+    touch-action: none; opacity: 0; transform: translateY(6px);
+    transition: opacity 0.15s, transform 0.15s, background 0.08s;
+  }
+  .grab-pad.near { opacity: 1; transform: translateY(0); }
+  .grab-pad.active { background: rgba(255,255,255,0.34); border-color: #fff; color: #fff; }
 
   .jump-pad {
     pointer-events: auto;
     width: 122px; height: 76px; border-radius: 18px;
-    background: rgba(255,255,255,0.055);
-    border: 1px solid rgba(255,255,255,0.2);
-    color: rgba(245,245,245,0.86);
-    font-size: 12px; font-weight: 600; letter-spacing: 0.18em;
-    display: flex; align-items: center; justify-content: center;
-    touch-action: none; backdrop-filter: blur(5px);
-    transition: background 0.08s, border-color 0.08s, transform 0.08s;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(245,245,245,0.88); font-size: 12px; font-weight: 600;
+    letter-spacing: 0.18em; display: flex; align-items: center; justify-content: center;
+    touch-action: none;
   }
   .jump-pad.active {
-    background: rgba(255,255,255,0.24); border-color: rgba(255,255,255,0.68);
-    color: #fff; transform: scale(0.97);
+    background: rgba(255,255,255,0.24); border-color: rgba(255,255,255,0.7); color: #fff;
   }
 
   /* Start / Victory Overlays */
   .overlay {
     position: fixed; inset: 0; z-index: 40;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 38%, rgba(28,28,28,0.42) 0%, rgba(4,4,4,0.92) 74%);
-    transition: opacity 0.6s ease;
-    padding: 28px; text-align: center;
+    background: radial-gradient(circle at 50% 38%, rgba(24,24,24,0.42) 0%, rgba(4,4,4,0.94) 74%);
+    transition: opacity 0.55s ease; padding: 28px; text-align: center;
   }
   .overlay.hidden { opacity: 0; pointer-events: none; }
   .title {
     font-size: clamp(46px, 14vw, 76px);
     font-weight: 300; letter-spacing: 0.42em; padding-left: 0.42em;
     color: #f6f6f6;
-    text-shadow: 0 0 40px rgba(255,255,255,0.34), 0 4px 22px rgba(0,0,0,0.96);
+    text-shadow: 0 0 36px rgba(255,255,255,0.32), 0 4px 20px rgba(0,0,0,0.95);
     margin-bottom: 10px;
   }
   .subtitle {
-    font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;
-    color: rgba(228,228,228,0.66); margin-bottom: 28px; max-width: 300px; line-height: 1.75;
+    font-size: 12px; letter-spacing: 0.17em; text-transform: uppercase;
+    color: rgba(228,228,228,0.68); margin-bottom: 26px; max-width: 310px; line-height: 1.75;
   }
   .cta {
     background: #f4f4f4; color: #050505; border: none;
     padding: 15px 42px; border-radius: 999px; font-size: 12px; font-weight: 700;
     letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer;
-    box-shadow: 0 0 38px rgba(255,255,255,0.24);
+    box-shadow: 0 0 36px rgba(255,255,255,0.22);
   }
   .cta:active { transform: scale(0.97); }
-  .start-chapters {
-    display: flex; gap: 7px; margin-top: 22px;
-  }
+  .start-chapters { display: flex; gap: 7px; margin-top: 22px; }
   .sc-pill {
     width: 34px; height: 34px; border-radius: 50%;
-    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2);
-    color: rgba(240,240,240,0.78); font-size: 11px; letter-spacing: 0.04em;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.22);
+    color: rgba(240,240,240,0.82); font-size: 11px;
     cursor: pointer; display: flex; align-items: center; justify-content: center;
   }
-  .sc-pill:active, .sc-pill:hover { background: rgba(255,255,255,0.2); color: #fff; }
+  .sc-pill:active, .sc-pill:hover { background: rgba(255,255,255,0.22); color: #fff; }
   .hint-small {
-    margin-top: 18px; font-size: 10px; letter-spacing: 0.12em;
-    color: rgba(215,215,215,0.44); line-height: 1.7; text-transform: uppercase;
+    margin-top: 18px; font-size: 10px; letter-spacing: 0.11em;
+    color: rgba(215,215,215,0.46); line-height: 1.7; text-transform: uppercase;
   }
 </style>
 </head>
@@ -176,61 +187,128 @@
 
   <div class="hud-top">
     <button class="hud-title-btn" id="btn-chapters" aria-label="Elegir capítulo">
-      <span id="hud-chapter">I · EL BOSQUE</span>
+      <span id="hud-chapter">I · TRAMPAS</span>
       <span style="opacity:0.55;font-size:9px;">▾</span>
     </button>
     <div class="hud-btns">
+      <span class="hud-death" id="hud-deaths">☠ 0</span>
       <button class="hud-btn" id="btn-mute" aria-label="Audio">🔊</button>
       <button class="hud-btn" id="btn-restart" aria-label="Reiniciar">↻</button>
     </div>
   </div>
 
-  <!-- Chapter Selector Drawer -->
   <div class="chapter-menu" id="chapter-menu"></div>
 
-  <!-- Atmospheric Chapter Title -->
   <div class="chapter-cue" id="chapter-cue">
     <div class="num" id="cue-num">CAPÍTULO I</div>
-    <div class="name" id="cue-name">EL BOSQUE SILENCIOSO</div>
+    <div class="name" id="cue-name">EL BOSQUE DE TRAMPAS</div>
   </div>
 
-  <!-- Start Screen -->
   <div class="overlay" id="start-overlay">
     <div class="title">UMBRA</div>
-    <div class="subtitle">Cinco capítulos en el bosque de niebla. Guía al gato sombra hasta el santuario lunar.</div>
+    <div class="subtitle">Cinco capítulos con dificultad estilo Limbo: rocas, prensas, agua letal, cajas flotantes y compuertas con tiempo.</div>
     <button class="cta" id="btn-start">Despertar</button>
     <div class="start-chapters" id="start-chapters"></div>
-    <div class="hint-small">5 Capítulos · Móvil: ◀ ▶ + SALTAR · PC: A/D + Espacio</div>
+    <div class="hint-small">Móvil: ◀ ▶ · SALTAR · JALAR (cerca de cajas) · PC: A/D · Espacio · E</div>
   </div>
 
-  <!-- Finale Screen -->
   <div class="overlay hidden" id="win-overlay">
     <div class="title" style="font-size: clamp(30px, 10vw, 52px);">SANTUARIO</div>
-    <div class="subtitle" id="win-stats">El gato sombra alcanzó la luz de la luna.</div>
+    <div class="subtitle" id="win-stats">El gato sombra sobrevivió al bosque.</div>
     <button class="cta" id="btn-replay">Jugar de nuevo</button>
   </div>
 
-  <!-- Underground Controls -->
   <div class="controls hidden" id="controls">
     <div class="move-pad" id="move-pad">
       <div class="move-half" id="vis-left">◀</div>
       <div class="move-half" id="vis-right">▶</div>
     </div>
-    <div class="jump-pad" id="jump-pad">SALTAR</div>
+    <div class="right-pads">
+      <div class="grab-pad" id="grab-pad">✋ JALAR</div>
+      <div class="jump-pad" id="jump-pad">SALTAR</div>
+    </div>
   </div>
 </div>
 
 <script>
 (() => {
   const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false });
 
-  // Native Portrait Stage (VW=460 always fills 100% phone width cleanly)
+  // Native Portrait Virtual Space (VW=460 always fills mobile width; DPR capped at 1.5 for locked 60fps!)
   const VW = 460;
   let VH = 820;
   let GROUND_Y = 535;
   let dpr = 1, scale = 1, frameOffX = 0, frameW = 460, frameH = 820;
   let lastW = 0, lastH = 0;
+
+  // =========================================================================
+  // PRE-RENDERED SPRITE & TEXTURE CACHES (ZERO shadowBlur, ZERO per-frame gradients!)
+  // =========================================================================
+  function makeRadialSprite(size, stops) {
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const x = c.getContext('2d');
+    const half = size * 0.5;
+    const g = x.createRadialGradient(half, half, 0, half, half, half);
+    stops.forEach(([o, col]) => g.addColorStop(o, col));
+    x.fillStyle = g; x.fillRect(0, 0, size, size);
+    return c;
+  }
+  const glowSprite = makeRadialSprite(128, [
+    [0, 'rgba(255,255,255,0.95)'],
+    [0.22, 'rgba(245,245,245,0.52)'],
+    [0.58, 'rgba(220,220,220,0.14)'],
+    [1, 'rgba(220,220,220,0)']
+  ]);
+  const cloudSprite = makeRadialSprite(128, [
+    [0, 'rgba(210,210,210,0.16)'],
+    [0.55, 'rgba(195,195,195,0.06)'],
+    [1, 'rgba(195,195,195,0)']
+  ]);
+
+  // Cached per-chapter sky + vignette offscreen canvases (rebuilt ONLY on resize or chapter change)
+  const skyCache = document.createElement('canvas');
+  const vigCache = document.createElement('canvas');
+  let cachedSkyKey = '';
+
+  function rebuildStaticCaches(skyTone) {
+    const key = `${Math.round(VH)}_${skyTone.join('_')}`;
+    if (key === cachedSkyKey) return;
+    cachedSkyKey = key;
+
+    // Sky + Horizon Backlight Mist baked once
+    skyCache.width = VW;
+    skyCache.height = Math.ceil(VH);
+    const sc = skyCache.getContext('2d');
+    const [s0, s1, s2, s3] = skyTone;
+    const sg = sc.createLinearGradient(0, 0, 0, GROUND_Y + 60);
+    sg.addColorStop(0, `rgb(${s0},${s0},${s0})`);
+    sg.addColorStop(0.36, `rgb(${s1},${s1},${s1})`);
+    sg.addColorStop(0.76, `rgb(${s2},${s2},${s2})`);
+    sg.addColorStop(1, `rgb(${s3},${s3},${s3})`);
+    sc.fillStyle = sg;
+    sc.fillRect(0, 0, VW, skyCache.height);
+
+    // Horizon mist band fades cleanly to 0 below GROUND_Y (zero seam across chasms!)
+    const mg = sc.createLinearGradient(0, GROUND_Y - 190, 0, GROUND_Y + 80);
+    mg.addColorStop(0, 'rgba(225,225,225,0)');
+    mg.addColorStop(0.62, 'rgba(235,235,235,0.34)');
+    mg.addColorStop(0.75, 'rgba(246,246,246,0.44)');
+    mg.addColorStop(1, 'rgba(225,225,225,0)');
+    sc.fillStyle = mg;
+    sc.fillRect(0, GROUND_Y - 190, VW, 270);
+
+    // Vignette baked once
+    vigCache.width = VW;
+    vigCache.height = Math.ceil(VH);
+    const vc = vigCache.getContext('2d');
+    const vg = vc.createRadialGradient(VW * 0.5, GROUND_Y * 0.62, VW * 0.28, VW * 0.5, VH * 0.48, VH * 0.68);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.82)');
+    vc.fillStyle = vg;
+    vc.fillRect(0, 0, VW, vigCache.height);
+  }
 
   function resize() {
     const wrap = document.getElementById('wrap');
@@ -239,7 +317,8 @@
     const h = Math.max(1, Math.round((rect && rect.height) || window.innerHeight || 820));
     if (w === lastW && h === lastH) return;
     lastW = w; lastH = h;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Cap DPR at 1.5 for rock-solid 60fps on Android mobile GPUs
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
     canvas.style.width = w + 'px';
@@ -255,25 +334,13 @@
       scale = frameW / VW; VH = h / scale;
     }
     GROUND_Y = Math.round(VH * 0.65);
+    cachedSkyKey = '';
   }
   window.addEventListener('resize', resize);
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(document.getElementById('wrap'));
   resize();
 
-  // Offscreen 35mm Film Grain Tile
-  const grainCanvas = document.createElement('canvas');
-  grainCanvas.width = 128; grainCanvas.height = 128;
-  const gctx = grainCanvas.getContext('2d');
-  (() => {
-    const img = gctx.createImageData(128, 128);
-    for (let i = 0; i < img.data.length; i += 4) {
-      const v = Math.random() * 255;
-      img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 255;
-    }
-    gctx.putImageData(img, 0, 0);
-  })();
-
-  // Procedural Web Audio (Limbo wind/rain bed + tactile foley)
+  // Procedural Web Audio (wind/rain bed + tactile foley)
   const Audio = {
     ctx: null, muted: false, started: false,
     init() {
@@ -281,9 +348,7 @@
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
-        this.ctx = new AC();
-        this.started = true;
-        this.startAmbience();
+        this.ctx = new AC(); this.started = true; this.startAmbience();
       } catch {}
     },
     startAmbience() {
@@ -295,21 +360,20 @@
       this.bedFilter = c.createBiquadFilter();
       this.bedFilter.type = 'lowpass'; this.bedFilter.frequency.value = 165;
       this.bedGain = c.createGain();
-      this.bedGain.gain.value = this.muted ? 0 : 0.065;
+      this.bedGain.gain.value = this.muted ? 0 : 0.06;
       src.connect(this.bedFilter); this.bedFilter.connect(this.bedGain); this.bedGain.connect(c.destination);
       src.start();
-      const osc = c.createOscillator(); osc.type = 'sine'; osc.frequency.value = 54;
-      const dg = c.createGain(); dg.gain.value = 0.048;
+      const osc = c.createOscillator(); osc.type = 'sine'; osc.frequency.value = 52;
+      const dg = c.createGain(); dg.gain.value = 0.045;
       osc.connect(dg); dg.connect(this.bedGain); osc.start();
     },
-    setWeather(weather) {
+    setWeather(w) {
       if (!this.bedFilter || !this.ctx) return;
-      const freq = weather === 'rain' ? 780 : (weather === 'industrial' ? 230 : 165);
-      this.bedFilter.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.4);
+      this.bedFilter.frequency.setTargetAtTime(w === 'rain' ? 760 : (w === 'industrial' ? 235 : 165), this.ctx.currentTime, 0.35);
     },
     setMuted(m) {
       this.muted = m;
-      if (this.bedGain && this.ctx) this.bedGain.gain.setTargetAtTime(m ? 0 : 0.065, this.ctx.currentTime, 0.06);
+      if (this.bedGain && this.ctx) this.bedGain.gain.setTargetAtTime(m ? 0 : 0.06, this.ctx.currentTime, 0.06);
     },
     tone(type, f1, f2, dur, vol) {
       if (this.muted || !this.ctx) return;
@@ -319,266 +383,308 @@
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
     },
-    step()   { this.tone('triangle', 112 + Math.random()*24, 46, 0.042, 0.032); },
-    splash() { this.tone('sine', 420 + Math.random()*140, 180, 0.06, 0.028); },
-    jump()   { this.tone('sine', 180, 345, 0.12, 0.065); },
+    step()   { this.tone('triangle', 110 + Math.random()*22, 46, 0.04, 0.032); },
+    splash() { this.tone('sine', 420 + Math.random()*130, 175, 0.075, 0.04); },
+    jump()   { this.tone('sine', 180, 350, 0.12, 0.065); },
     scrape() { this.tone('triangle', 84 + Math.random()*16, 44, 0.06, 0.024); },
-    click()  { this.tone('triangle', 340, 560, 0.15, 0.085); },
-    rumble() { this.tone('sawtooth', 54, 32, 0.42, 0.12); },
-    crow()   { this.tone('sawtooth', 520, 340, 0.14, 0.035); },
-    snap()   { this.tone('sawtooth', 540, 46, 0.2, 0.18); },
+    click()  { this.tone('triangle', 340, 580, 0.14, 0.085); },
+    tick()   { this.tone('square', 680, 420, 0.035, 0.04); },
+    slam()   { this.tone('sawtooth', 62, 26, 0.28, 0.15); },
+    rumble() { this.tone('sawtooth', 54, 30, 0.4, 0.13); },
+    crow()   { this.tone('sawtooth', 510, 330, 0.13, 0.032); },
+    snap()   { this.tone('sawtooth', 580, 44, 0.21, 0.19); },
     chime()  {
       if (this.muted || !this.ctx) return;
-      [261.6, 329.6, 392, 523.25].forEach((f, i) => setTimeout(() => this.tone('sine', f, f * 1.005, 1.15, 0.06), i * 105));
+      [261.6, 329.6, 392, 523.25].forEach((f, i) => setTimeout(() => this.tone('sine', f, f * 1.005, 1.05, 0.06), i * 100));
     }
   };
 
   // =========================================================================
-  // 5 HANDCRAFTED CHAPTERS (all jumps <= 86px high / <= 84px wide; zero softlocks)
+  // 5 AUTHENTIC LIMBO-DIFFICULTY CHAPTERS (Mid-Chapter Checkpoints + Zero Softlocks!)
+  // Cat max jump = 106px high, 148px wide. Every trap/puzzle is tight, fair, & clever!
   // =========================================================================
   const CHAPTERS = [
     {
       roman: 'I',
-      shortTitle: 'I · EL BOSQUE',
+      shortTitle: 'I · TRAMPAS',
       num: 'CAPÍTULO I',
-      name: 'EL BOSQUE SILENCIOSO',
+      name: 'EL BOSQUE DE TRAMPAS',
       weather: 'mist',
-      skyTone: [15, 62, 160, 206],
+      skyTone: [14, 58, 156, 202],
       moonSize: 34,
-      worldW: 1520,
-      spawn: { x: 105, y: 2 },
-      firefly: { x: 245, y: 58 },
+      worldW: 1920,
+      spawn: { x: 92, y: 2 },
+      midCheckpoint: { x: 835, y: 56 },
       solids: [
         { x: -80,  yBottom: -300, w: 80,  h: 900 },
-        { x: 0,    yBottom: -300, w: 410, h: 300 },
-        { x: 486,  yBottom: -300, w: 224, h: 300 },
-        { x: 710,  yBottom: -300, w: 370, h: 342 }, // top = 42
-        { x: 1080, yBottom: -300, w: 440, h: 474 }, // top = 174 (delta 132 -> crate 48 -> 84 jump!)
-        { x: 1520, yBottom: -300, w: 80,  h: 900 }
+        { x: 0,    yBottom: -300, w: 340, h: 300 }, // top = 0
+        // Gap 1: 340..438 (98px!)
+        { x: 438,  yBottom: -300, w: 352, h: 300 }, // Twin bear-trap gauntlet (top = 0)
+        { x: 790,  yBottom: -300, w: 120, h: 356 }, // Mid-checkpoint & boulder refuge step (top = 56)
+        { x: 910,  yBottom: -300, w: 580, h: 300 }, // Boulder ambush + Crate-disarms-Trap valley (top = 0)
+        { x: 1490, yBottom: -300, w: 430, h: 434 }, // Tall cliff top = 134 (crate 48 -> 86 jump!)
+        { x: 1920, yBottom: -300, w: 80,  h: 900 }
       ],
       crates: [
-        { x: 840, yBottom: 42, w: 48, h: 48, minX: 726, maxX: 1032 }
+        // Push crate over bear trap at x=1380 (disarms it!) and against cliff at x=1490!
+        { x: 1285, yBottom: 0, w: 48, h: 48, minX: 930, maxX: 1442, buoyant: false }
       ],
-      traps: [],
+      traps: [
+        { x: 526,  yBottom: 0,   w: 34, h: 12 },
+        { x: 634,  yBottom: 0,   w: 34, h: 12 }, // 74px tight safe spot between jaws!
+        { x: 1380, yBottom: 0,   w: 34, h: 12 }, // Disarm with Crate 1!
+        { x: 1655, yBottom: 134, w: 34, h: 12 }
+      ],
+      boulders: [
+        // Triggers when cat enters valley (x > 1020): drops at 1225 and rolls LEFT to x=934!
+        { x: 1225, y: 265, r: 24, triggerX: 1020, dir: -1, speed: 225, stopX: 934 }
+      ],
+      crushers: [],
+      waters: [],
       bridges: [],
       lifts: [],
       saws: [],
       plates: [],
       gates: [],
-      puddles: [
-        { x: 175, y: 0, w: 120 },
-        { x: 540, y: 0, w: 105 }
-      ],
-      crows: [
-        { x: 615, y: 0 },
-        { x: 1175, y: 174 }
-      ],
+      puddles: [{ x: 155, y: 0, w: 120 }, { x: 1530, y: 134, w: 95 }],
+      crows: [{ x: 480, y: 0 }, { x: 1210, y: 0 }, { x: 1730, y: 134 }],
       props: [
-        { type: 'ruin', x: 300, y: 0, h: 78 },
-        { type: 'fence', x: 760, y: 42, w: 72 },
-        { type: 'arch', x: 1240, y: 174, h: 96 }
+        { type: 'ruin', x: 255, y: 0, h: 82 },
+        { type: 'arch', x: 1020, y: 0, h: 104 },
+        { type: 'fence', x: 1560, y: 134, w: 72 }
       ],
-      exit: { x: 1385, y: 174, finale: false }
+      exit: { x: 1815, y: 134, finale: false }
     },
     {
       roman: 'II',
-      shortTitle: 'II · LA COMPUERTA',
+      shortTitle: 'II · AGUAS NEGRAS',
       num: 'CAPÍTULO II',
-      name: 'LA COMPUERTA DE PIEDRA',
-      weather: 'ash',
-      skyTone: [12, 54, 146, 194],
-      moonSize: 38,
-      worldW: 1640,
-      spawn: { x: 95, y: 2 },
+      name: 'AGUAS NEGRAS',
+      weather: 'rain',
+      skyTone: [10, 48, 134, 184],
+      moonSize: 30,
+      worldW: 2020,
+      spawn: { x: 92, y: 2 },
+      midCheckpoint: { x: 845, y: 0 },
       solids: [
-        { x: -80,  yBottom: -300, w: 80,   h: 900 },
-        { x: 0,    yBottom: -300, w: 1180, h: 300 }, // top = 0
-        { x: 1262, yBottom: -300, w: 378,  h: 326 }, // top = 26 (gap 82px)
-        { x: 1640, yBottom: -300, w: 80,   h: 900 }
+        { x: -80,  yBottom: -300, w: 80,  h: 900 },
+        { x: 0,    yBottom: -300, w: 460, h: 300 }, // Crusher 1 zone (top = 0)
+        // Gap: 460..556 (96px!)
+        { x: 556,  yBottom: -300, w: 624, h: 300 }, // Crusher 2 + Checkpoint + Buoyant Crate (top = 0)
+        // Deep lethal water basin: x = 1180..1375 (195px — MUST float crate into water!)
+        { x: 1180, yBottom: -300, w: 195, h: 195 }, // Underwater floor at y = -105
+        { x: 1375, yBottom: -300, w: 645, h: 300 }, // Far bank + fast saw + trap (top = 0)
+        { x: 2020, yBottom: -300, w: 80,  h: 900 }
       ],
       crates: [
-        { x: 635, yBottom: 0, w: 46, h: 46, minX: 432, maxX: 814 }
+        // Buoyant wooden crate! Push right off x=1180 into deep black water to make a floating bridge!
+        { x: 1035, yBottom: 0, w: 48, h: 48, minX: 870, maxX: 1326, buoyant: true }
       ],
       traps: [
-        { x: 375, yBottom: 0, w: 34, h: 12 }
+        { x: 952,  yBottom: 0, w: 34, h: 12 },
+        { x: 1758, yBottom: 0, w: 34, h: 12 }
+      ],
+      boulders: [],
+      crushers: [
+        { x: 280, w: 54, baseY: 0, liftH: 106, period: 2.3, phase: 0 },
+        { x: 685, w: 54, baseY: 0, liftH: 106, period: 1.95, phase: 1.1 }
+      ],
+      waters: [
+        { x: 1180, w: 195, surfaceY: -14, lethalY: -28 }
       ],
       bridges: [],
       lifts: [],
-      saws: [],
-      plates: [
-        { id: 0, x: 810, yBottom: 0, w: 54, h: 8, latch: false }
+      saws: [
+        { ax: 1615, ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0.2, r: 25 }
       ],
-      gates: [
-        { id: 0, x: 962, yBottom: 0, w: 22, h: 112 }
-      ],
-      puddles: [
-        { x: 165, y: 0, w: 135 },
-        { x: 1030, y: 0, w: 110 }
-      ],
-      crows: [
-        { x: 525, y: 0 },
-        { x: 1345, y: 26 }
-      ],
+      plates: [],
+      gates: [],
+      puddles: [{ x: 130, y: 0, w: 125 }, { x: 1415, y: 0, w: 110 }],
+      crows: [{ x: 615, y: 0 }, { x: 1455, y: 0 }],
       props: [
-        { type: 'ruin', x: 240, y: 0, h: 92 },
-        { type: 'arch', x: 700, y: 0, h: 110 },
-        { type: 'fence', x: 1380, y: 26, w: 84 }
+        { type: 'fence', x: 140, y: 0, w: 88 },
+        { type: 'ruin',  x: 1115, y: 0, h: 88 },
+        { type: 'arch',  x: 1835, y: 0, h: 106 }
       ],
-      exit: { x: 1510, y: 26, finale: false }
+      exit: { x: 1915, y: 0, finale: false }
     },
     {
       roman: 'III',
-      shortTitle: 'III · LLUVIA',
+      shortTitle: 'III · DESFILADERO',
       num: 'CAPÍTULO III',
-      name: 'EL PUENTE DE LLUVIA',
-      weather: 'rain',
-      skyTone: [10, 48, 134, 186],
-      moonSize: 30,
-      worldW: 1780,
-      spawn: { x: 95, y: 2 },
+      name: 'EL DESFILADERO ROTO',
+      weather: 'ash',
+      skyTone: [12, 52, 142, 190],
+      moonSize: 36,
+      worldW: 2100,
+      spawn: { x: 88, y: 88 },
+      midCheckpoint: { x: 1110, y: 86 },
       solids: [
-        { x: -80,  yBottom: -300, w: 80,  h: 900 },
-        { x: 0,    yBottom: -300, w: 560, h: 300 }, // top = 0
-        { x: 560,  yBottom: -300, w: 210, h: 428 }, // top = 128 (crate 48 -> 80 jump!)
-        { x: 1020, yBottom: -300, w: 72,  h: 428 }, // mid ravine pillar top = 128
-        { x: 1315, yBottom: -300, w: 465, h: 428 }, // far cliff top = 128
-        { x: 1780, yBottom: -300, w: 80,  h: 900 }
+        { x: -80,  yBottom: -300, w: 80,   h: 900 },
+        { x: 0,    yBottom: -300, w: 250,  h: 386 }, // Start cliff top = 86
+        // Abyssal bridge gauntlet x = 250..1055!
+        { x: 498,  yBottom: -300, w: 58,   h: 386 }, // Narrow stone pillar 1 (top = 86)
+        { x: 802,  yBottom: -300, w: 60,   h: 386 }, // Narrow stone pillar 2 under saw (top = 86)
+        { x: 1055, yBottom: -300, w: 1045, h: 386 }, // Timed Gate Sprint corridor (top = 86)
+        { x: 2100, yBottom: -300, w: 80,   h: 900 }
       ],
-      crates: [
-        { x: 315, yBottom: 0, w: 48, h: 48, minX: 155, maxX: 512 }
-      ],
+      crates: [],
       traps: [
-        { x: 1470, yBottom: 128, w: 34, h: 12 }
+        { x: 1410, yBottom: 86, w: 34, h: 12 },
+        { x: 1565, yBottom: 86, w: 34, h: 12 }
       ],
+      boulders: [],
+      crushers: [
+        { x: 1838, w: 52, baseY: 86, liftH: 104, period: 1.85, phase: 0.4 }
+      ],
+      waters: [],
       bridges: [
-        { x: 832,  yBottom: 110, w: 126, h: 18 }, // top = 128, gaps 62 & 62
-        { x: 1142, yBottom: 110, w: 118, h: 18 }  // top = 128, gaps 50 & 55
+        { x: 320, yBottom: 68, w: 110, h: 18, delay: 0.42 },
+        { x: 626, yBottom: 68, w: 108, h: 18, delay: 0.42 },
+        { x: 916, yBottom: 68, w: 88,  h: 18, delay: 0.40 }
       ],
       lifts: [],
-      saws: [],
-      plates: [],
-      gates: [],
-      puddles: [
-        { x: 130, y: 0,   w: 155 },
-        { x: 390, y: 0,   w: 125 },
-        { x: 605, y: 128, w: 130 },
-        { x: 1535, y: 128, w: 115 }
+      saws: [
+        { ax: 832, ay: 364, len: 238, maxAng: 0.72, speed: 1.9, phase: 0, r: 24 }
       ],
-      crows: [
-        { x: 645, y: 128 },
-        { x: 1365, y: 128 }
+      plates: [
+        // Timed switch! 3.8 seconds to sprint 480px over 2 bear traps and clear Gate before it slams shut!
+        { id: 0, x: 1230, yBottom: 86, w: 54, h: 8, latch: false, timed: 3.8 }
       ],
+      gates: [
+        { id: 0, x: 1712, yBottom: 86, w: 22, h: 112 }
+      ],
+      puddles: [{ x: 115, y: 86, w: 95 }, { x: 1135, y: 86, w: 80 }],
+      crows: [{ x: 210, y: 86 }, { x: 1325, y: 86 }],
       props: [
-        { type: 'fence', x: 195, y: 0, w: 92 },
-        { type: 'ruin',  x: 690, y: 128, h: 86 },
-        { type: 'arch',  x: 1570, y: 128, h: 102 }
+        { type: 'ruin', x: 130, y: 86, h: 85 },
+        { type: 'arch', x: 1930, y: 86, h: 102 }
       ],
-      exit: { x: 1670, y: 128, finale: false }
+      exit: { x: 1990, y: 86, finale: false }
     },
     {
       roman: 'IV',
-      shortTitle: 'IV · EL MOLINO',
+      shortTitle: 'IV · LA FÁBRICA',
       num: 'CAPÍTULO IV',
-      name: 'EL MOLINO DE HIERRO',
+      name: 'LA FÁBRICA DE HIERRO',
       weather: 'industrial',
-      skyTone: [12, 46, 128, 178],
+      skyTone: [11, 44, 124, 174],
       moonSize: 32,
-      worldW: 1850,
-      spawn: { x: 90, y: 2 },
+      worldW: 2140,
+      spawn: { x: 88, y: 2 },
+      midCheckpoint: { x: 995, y: 0 },
       solids: [
         { x: -80,  yBottom: -300, w: 80,   h: 900 },
-        { x: 0,    yBottom: -300, w: 1850, h: 300 }, // top = 0
-        { x: 730,  yBottom: 152,  w: 410,  h: 22 },  // upper balcony top = 174
-        { x: 1850, yBottom: -300, w: 80,   h: 900 }
+        { x: 0,    yBottom: -300, w: 2140, h: 300 }, // Main factory floor top = 0
+        { x: 1295, yBottom: 126,  w: 320,  h: 22 },  // Upper balcony top = 148 (bring crate UP on lift!)
+        { x: 2140, yBottom: -300, w: 80,   h: 900 }
       ],
-      crates: [],
+      crates: [
+        // Push crate ONTO the lift (x=1185), ride UP together to y=148, push right onto upper plate (x=1505)!
+        { x: 1065, yBottom: 0, w: 46, h: 46, minX: 1005, maxX: 1512, buoyant: false }
+      ],
       traps: [],
+      boulders: [],
+      crushers: [
+        // Triple wave crushers!
+        { x: 265, w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 0.0 },
+        { x: 372, w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 0.7 },
+        { x: 479, w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 1.4 }
+      ],
+      waters: [],
       bridges: [],
       lifts: [
-        { x: 612, w: 94, h: 16, minY: 4, maxY: 174, speed: 64 }
+        { x: 1195, w: 98, h: 16, minY: 0, maxY: 148, speed: 62, pauseDur: 1.5 }
       ],
       saws: [
-        { ax: 395, ay: 280, len: 238, maxAng: 0.72, speed: 1.45, phase: 0,   r: 25 },
-        { ax: 1465, ay: 280, len: 238, maxAng: 0.74, speed: 1.55, phase: 1.3, r: 25 }
+        // Counter-swinging twin saws + final fast saw!
+        { ax: 710,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0,       r: 25 },
+        { ax: 848,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: Math.PI, r: 25 },
+        { ax: 1845, ay: 278, len: 238, maxAng: 0.74, speed: 2.15, phase: 0.5,     r: 25 }
       ],
       plates: [
-        { id: 0, x: 1028, yBottom: 174, w: 56, h: 8, latch: true }
+        { id: 0, x: 1505, yBottom: 148, w: 58, h: 8, latch: false, timed: 0 }
       ],
       gates: [
-        { id: 0, x: 1225, yBottom: 0, w: 22, h: 112 }
+        { id: 0, x: 1665, yBottom: 0, w: 22, h: 112 }
       ],
-      puddles: [
-        { x: 175, y: 0, w: 120 },
-        { x: 1565, y: 0, w: 125 }
-      ],
-      crows: [
-        { x: 840, y: 174 },
-        { x: 1320, y: 0 }
-      ],
+      puddles: [{ x: 135, y: 0, w: 95 }, { x: 1715, y: 0, w: 90 }],
+      crows: [{ x: 585, y: 0 }, { x: 1410, y: 148 }],
       props: [
-        { type: 'gear', x: 395, y: 245, r: 44 },
-        { type: 'gear', x: 1465, y: 245, r: 48 },
-        { type: 'ruin', x: 920, y: 174, h: 72 }
+        { type: 'gear', x: 372,  y: 235, r: 46 },
+        { type: 'gear', x: 778,  y: 235, r: 52 },
+        { type: 'gear', x: 1845, y: 235, r: 46 }
       ],
-      exit: { x: 1730, y: 0, finale: false }
+      exit: { x: 2015, y: 0, finale: false }
     },
     {
       roman: 'V',
       shortTitle: 'V · SANTUARIO',
       num: 'CAPÍTULO V',
-      name: 'EL SANTUARIO LUNAR',
+      name: 'EL SANTUARIO DE SOMBRAS',
       weather: 'lunar',
-      skyTone: [18, 72, 178, 226],
-      moonSize: 58,
-      worldW: 2020,
-      spawn: { x: 90, y: 2 },
+      skyTone: [16, 68, 174, 224],
+      moonSize: 56,
+      worldW: 2420,
+      spawn: { x: 88, y: 2 },
+      midCheckpoint: { x: 1135, y: 0 },
       solids: [
         { x: -80,  yBottom: -300, w: 80,   h: 900 },
-        { x: 0,    yBottom: -300, w: 340,  h: 300 }, // top = 0
-        // Chasm 340..585 bridged by crumbling bridge at 402..522
-        { x: 585,  yBottom: -300, w: 1435, h: 300 }, // top = 0
-        // Upper balcony ends cleanly at x=1046 -> pushing crate past edge drops it STRAIGHT onto plate (1046..1116)!
-        { x: 816,  yBottom: 142,  w: 230,  h: 22 },  // top = 164
-        { x: 2020, yBottom: -300, w: 80,   h: 900 }
+        { x: 0,    yBottom: -300, w: 280,  h: 300 }, // Start terrace top = 0
+        // Chasm 280..525 bridged by fast crumbling bridge 345..455
+        { x: 525,  yBottom: -300, w: 1320, h: 300 }, // Main hall top = 0 (ends at Deep Lunar Water x=1845)
+        { x: 1325, yBottom: 126,  w: 210,  h: 22 },  // Drop-crate balcony top = 148 (ends right above plate x=1536!)
+        // Lunar Deep Water Basin x = 1845..2040 (195px!)
+        { x: 1845, yBottom: -300, w: 195,  h: 195 }, // Underwater floor y = -105
+        { x: 2040, yBottom: -300, w: 380,  h: 300 }, // Final mirror clearing top = 0
+        { x: 2420, yBottom: -300, w: 80,   h: 900 }
       ],
       crates: [
-        { x: 885, yBottom: 164, w: 46, h: 46, minX: 830, maxX: 1064 }
+        // Crate 1: push off balcony edge (1535) -> drops straight onto plate (1536..1604)!
+        { x: 1390, yBottom: 148, w: 46, h: 46, minX: 1335, maxX: 1554, buoyant: false },
+        // Crate 2: push right into Lunar Deep Water (1845..2040) to float across!
+        { x: 1745, yBottom: 0,   w: 48, h: 48, minX: 1715, maxX: 1990, buoyant: true }
       ],
-      traps: [],
+      traps: [
+        { x: 1055, yBottom: 0, w: 34, h: 12 }
+      ],
+      boulders: [
+        // Drops ahead after crossing bridge and rolls LEFT into the chasm!
+        { x: 875, y: 265, r: 24, triggerX: 625, dir: -1, speed: 240, stopX: 500 }
+      ],
+      crushers: [
+        { x: 965, w: 50, baseY: 0, liftH: 104, period: 1.9, phase: 0.3 }
+      ],
+      waters: [
+        { x: 1845, w: 195, surfaceY: -14, lethalY: -28 }
+      ],
       bridges: [
-        { x: 402, yBottom: -18, w: 120, h: 18 } // top = 0, gaps 62 & 63
+        { x: 345, yBottom: -18, w: 112, h: 18, delay: 0.40 }
       ],
       lifts: [
-        { x: 696, w: 94, h: 16, minY: 4, maxY: 164, speed: 64 }
+        { x: 1210, w: 94, h: 16, minY: 4, maxY: 148, speed: 64, pauseDur: 1.0 }
       ],
       saws: [
-        { ax: 1410, ay: 280, len: 238, maxAng: 0.72, speed: 1.5, phase: 0.6, r: 25 }
+        { ax: 2150, ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0.4, r: 25 }
       ],
       plates: [
-        { id: 0, x: 1046, yBottom: 0, w: 70, h: 8, latch: false }
+        { id: 0, x: 1536, yBottom: 0, w: 68, h: 8, latch: false, timed: 0 }
       ],
       gates: [
-        { id: 0, x: 1220, yBottom: 0, w: 22, h: 112 }
+        { id: 0, x: 1680, yBottom: 0, w: 22, h: 112 }
       ],
-      puddles: [
-        { x: 145,  y: 0, w: 120 },
-        { x: 1545, y: 0, w: 270 } // Grand lunar mirror pool!
-      ],
-      crows: [
-        { x: 245, y: 0 },
-        { x: 965, y: 164 },
-        { x: 1640, y: 0 }
-      ],
+      puddles: [{ x: 120, y: 0, w: 115 }, { x: 2065, y: 0, w: 185 }],
+      crows: [{ x: 225, y: 0 }, { x: 1460, y: 148 }, { x: 2085, y: 0 }],
       props: [
-        { type: 'arch', x: 180, y: 0, h: 105 },
-        { type: 'ruin', x: 1310, y: 0, h: 95 },
-        { type: 'arch', x: 1660, y: 0, h: 124 }
+        { type: 'arch', x: 165, y: 0, h: 100 },
+        { type: 'ruin', x: 750, y: 0, h: 92 },
+        { type: 'arch', x: 2100, y: 0, h: 120 }
       ],
-      exit: { x: 1870, y: 0, finale: true }
+      exit: { x: 2305, y: 0, finale: true }
     }
   ];
 
-  // Seeded RNG for deterministic organic silhouettes & parallax layers
+  // Deterministic parallax props
   function mulberry32(a) {
     return () => {
       let t = a += 0x6D2B79F5;
@@ -587,54 +693,40 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   }
-  const rng = mulberry32(884210);
-  const bgClouds = Array.from({ length: 7 }, (_, i) => ({ x: i * 165, y: 65 + rng() * 145, rx: 95 + rng() * 85, ry: 22 + rng() * 18, spd: 4 + rng() * 7 }));
-  const farHills = Array.from({ length: 18 }, (_, i) => ({ x: i * 145 - 60, w: 200 + rng() * 110, h: 75 + rng() * 95 }));
-  const farTrees = Array.from({ length: 24 }, (_, i) => ({ x: i * 105 + rng() * 45, w: 18 + rng() * 30, lean: (rng() - 0.5) * 28 }));
-  const midTrees = Array.from({ length: 18 }, (_, i) => ({
-    x: i * 145 + rng() * 55, w: 28 + rng() * 48, lean: (rng() - 0.5) * 44,
-    br: 2 + Math.floor(rng() * 3), vine: rng() < 0.6
-  }));
-  const fgTrees  = Array.from({ length: 8 }, (_, i) => ({ x: i * 360 + rng() * 140, w: 62 + rng() * 58 }));
-  const motes    = Array.from({ length: 48 }, () => ({ x: rng() * VW, y: rng() * 640, r: 0.9 + rng() * 2.1, vx: -9 - rng() * 12, vy: -5 + rng() * 10, a: 0.16 + rng() * 0.42 }));
-  const raindrops = Array.from({ length: 75 }, () => ({ x: rng() * VW, y: rng() * 680, len: 10 + rng() * 14, spd: 420 + rng() * 180 }));
+  const rng = mulberry32(551092);
+  const bgClouds  = Array.from({ length: 5 }, (_, i) => ({ x: i * 195, y: 72 + rng() * 130, w: 220 + rng() * 110, h: 52 + rng() * 34, spd: 5 + rng() * 6 }));
+  const farHills  = Array.from({ length: 18 }, (_, i) => ({ x: i * 155 - 60, h: 72 + rng() * 90 }));
+  const farTrees  = Array.from({ length: 22 }, (_, i) => ({ x: i * 115 + rng() * 45, w: 18 + rng() * 30, lean: (rng() - 0.5) * 28 }));
+  const midTrees  = Array.from({ length: 16 }, (_, i) => ({ x: i * 165 + rng() * 55, w: 28 + rng() * 46, lean: (rng() - 0.5) * 42, br: 2 + Math.floor(rng() * 2) }));
+  const fgTrees   = Array.from({ length: 7 },  (_, i) => ({ x: i * 390 + rng() * 140, w: 58 + rng() * 54 }));
+  const motes     = Array.from({ length: 34 }, () => ({ x: rng() * VW, y: rng() * 620, r: 1.0 + rng() * 1.8, vx: -9 - rng() * 10, vy: -4 + rng() * 8, a: 0.18 + rng() * 0.38 }));
+  const raindrops = Array.from({ length: 58 }, () => ({ x: rng() * VW, y: rng() * 680, len: 11 + rng() * 12, spd: 440 + rng() * 160 }));
 
-  // Live Runtime State
+  // Runtime state
   const state = {
-    started: false,
-    won: false,
-    dead: false,
-    deathTimer: 0,
-    transitioning: false,
-    transTimer: 0,
-    deaths: 0,
-    chIdx: 0,
-    time: 0,
-    camX: 0,
-    camY: 0,
-    shake: 0,
-    fade: 0,
-    cueTimer: 0,
-    particles: [],
-    ripples: []
+    started: false, won: false, dead: false, deathTimer: 0,
+    transitioning: false, transTimer: 0,
+    deaths: 0, chIdx: 0, reachedMid: false,
+    time: 0, camX: 0, camY: 0, shake: 0, fade: 0, cueTimer: 0,
+    particles: [], ripples: [], fps: 60
   };
 
-  let cur = null; // Cloned runtime chapter entities
+  let cur = null;
 
   const cat = {
-    x: 100, yBottom: 2, w: 30, h: 24,
+    x: 92, yBottom: 2, w: 30, h: 24,
     vx: 0, vy: 0, facing: 1,
     grounded: false, coyote: 0, jumpBuffer: 0,
-    pushing: false, runPhase: 0, stepTimer: 0,
-    blinkTimer: 2.5, blink: false, earTwitch: 0,
-    squashX: 1, squashY: 1, onLift: null
+    pushing: false, grabbing: null, nearCrate: null,
+    runPhase: 0, stepTimer: 0, blinkTimer: 2.5, blink: false,
+    earTwitch: 0, squashX: 1, squashY: 1, onLift: null
   };
 
   function showCue(num, name) {
     document.getElementById('cue-num').textContent = num;
     document.getElementById('cue-name').textContent = name;
     document.getElementById('chapter-cue').classList.add('show');
-    state.cueTimer = 2.8;
+    state.cueTimer = 2.6;
   }
 
   function buildChapterUI() {
@@ -646,74 +738,80 @@
       btn.className = 'ch-item' + (idx === state.chIdx ? ' active' : '');
       btn.innerHTML = `<span>${ch.roman} · ${ch.name}</span><small>${idx === state.chIdx ? 'ACTUAL' : 'IR'}</small>`;
       btn.onclick = () => {
-        Audio.init();
-        menu.classList.remove('open');
-        state.started = true; state.won = false;
+        Audio.init(); menu.classList.remove('open');
+        state.started = true; state.won = false; state.reachedMid = false;
         document.getElementById('start-overlay').classList.add('hidden');
         document.getElementById('win-overlay').classList.add('hidden');
         document.getElementById('controls').classList.remove('hidden');
-        loadChapter(idx, true);
+        loadChapter(idx, false, true);
       };
       menu.appendChild(btn);
 
       const p = document.createElement('button');
-      p.className = 'sc-pill';
-      p.textContent = ch.roman;
-      p.title = ch.name;
+      p.className = 'sc-pill'; p.textContent = ch.roman; p.title = ch.name;
       p.onclick = () => {
-        Audio.init();
-        state.started = true; state.won = false;
+        Audio.init(); state.started = true; state.won = false; state.reachedMid = false;
         document.getElementById('start-overlay').classList.add('hidden');
         document.getElementById('controls').classList.remove('hidden');
-        loadChapter(idx, true);
+        loadChapter(idx, false, true);
       };
       pills.appendChild(p);
     });
   }
 
-  function loadChapter(idx, announce = true) {
+  function loadChapter(idx, keepMid = false, announce = true) {
     state.chIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
+    if (!keepMid) state.reachedMid = false;
     const def = CHAPTERS[state.chIdx];
+    rebuildStaticCaches(def.skyTone);
+
     cur = {
       def,
       solids: def.solids.map(s => ({ ...s })),
-      crates: def.crates.map(c => ({ ...c, vx: 0, vy: 0, landed: true })),
-      traps: def.traps.map(t => ({ ...t, snapped: false })),
+      crates: def.crates.map(c => ({ ...c, vx: 0, vy: 0, floating: false, onLift: null })),
+      traps: def.traps.map(t => ({ ...t, snapped: false, disarmed: false })),
+      boulders: def.boulders.map(b => ({ ...b, state: 'hanging', vx: 0, vy: 0, rot: 0 })),
+      crushers: def.crushers.map(cr => ({ ...cr, yBottom: cr.baseY + cr.liftH, prevY: cr.baseY + cr.liftH, slammed: false })),
+      waters: def.waters.map(w => ({ ...w })),
       bridges: def.bridges.map(b => ({ ...b, state: 'idle', timer: 0, vy: 0, shake: 0 })),
-      lifts: def.lifts.map(l => ({ ...l, yTop: l.minY, dir: 1, pause: 0.5, dy: 0 })),
+      lifts: def.lifts.map(l => ({ ...l, yTop: l.minY, dir: 1, pause: 0.4, dy: 0 })),
       saws: def.saws.map(s => ({ ...s })),
-      plates: def.plates.map(p => ({ ...p, pressed: false, wasPressed: false, latched: false })),
+      plates: def.plates.map(p => ({ ...p, pressed: false, wasPressed: false, latched: false, timer: 0, tickAcc: 0 })),
       gates: def.gates.map(g => ({ ...g, openAmt: 0 })),
       puddles: def.puddles.map(p => ({ ...p })),
       crows: def.crows.map(c => ({ ...c, flying: false, vx: 0, vy: 0, wing: Math.random() * 6 })),
       props: def.props.map(p => ({ ...p }))
     };
-    cat.x = def.spawn.x; cat.yBottom = def.spawn.y;
+
+    const sp = (state.reachedMid && def.midCheckpoint) ? def.midCheckpoint : def.spawn;
+    cat.x = sp.x; cat.yBottom = sp.y + 2;
     cat.vx = 0; cat.vy = 0; cat.facing = 1;
-    cat.grounded = false; cat.coyote = 0; cat.jumpBuffer = 0; cat.onLift = null;
+    cat.grounded = false; cat.coyote = 0; cat.jumpBuffer = 0;
+    cat.onLift = null; cat.grabbing = null; cat.nearCrate = null;
     state.dead = false; state.deathTimer = 0;
     state.transitioning = false; state.transTimer = 0;
-    state.fade = 0.92;
+    state.fade = 0.85;
     state.particles = []; state.ripples = [];
     state.camX = Math.max(0, Math.min(def.worldW - VW, cat.x - VW * 0.44));
-    state.camY = Math.max(0, cat.yBottom - 60) * 0.6;
+    state.camY = Math.max(0, cat.yBottom - 45) * 0.65;
     document.getElementById('hud-chapter').textContent = def.shortTitle;
     Audio.setWeather(def.weather);
     buildChapterUI();
     if (announce && state.started) showCue(def.num, def.name);
   }
-  loadChapter(0, false);
+  loadChapter(0, false, false);
 
   // =========================================================================
-  // MULTI-TOUCH POINTER CONTROLS + KEYBOARD (ZERO STUCK KEYS!)
+  // MULTI-TOUCH POINTER CONTROLS + KEYBOARD (INCLUDES GRAB/PULL!)
   // =========================================================================
-  const input = { keyLeft: false, keyRight: false, touchDir: 0 };
+  const input = { keyLeft: false, keyRight: false, keyGrab: false, touchDir: 0, touchGrab: false };
   const movePad = document.getElementById('move-pad');
   const jumpPad = document.getElementById('jump-pad');
+  const grabPad = document.getElementById('grab-pad');
   const visLeft = document.getElementById('vis-left');
   const visRight = document.getElementById('vis-right');
 
-  let activeMovePointer = null;
+  let activeMovePtr = null;
   function updateMoveTouch(clientX) {
     const r = movePad.getBoundingClientRect();
     input.touchDir = clientX < (r.left + r.width * 0.5) ? -1 : 1;
@@ -723,17 +821,17 @@
   movePad.addEventListener('pointerdown', e => {
     e.preventDefault(); Audio.init();
     document.getElementById('chapter-menu').classList.remove('open');
-    activeMovePointer = e.pointerId;
+    activeMovePtr = e.pointerId;
     try { movePad.setPointerCapture(e.pointerId); } catch {}
     updateMoveTouch(e.clientX);
   });
   movePad.addEventListener('pointermove', e => {
-    if (e.pointerId !== activeMovePointer) return;
+    if (e.pointerId !== activeMovePtr) return;
     e.preventDefault(); updateMoveTouch(e.clientX);
   });
   const clearMove = e => {
-    if (e.pointerId !== activeMovePointer) return;
-    activeMovePointer = null; input.touchDir = 0;
+    if (e.pointerId !== activeMovePtr) return;
+    activeMovePtr = null; input.touchDir = 0;
     visLeft.classList.remove('active'); visRight.classList.remove('active');
   };
   movePad.addEventListener('pointerup', clearMove);
@@ -755,30 +853,39 @@
   jumpPad.addEventListener('pointercancel', clearJump);
   jumpPad.addEventListener('pointerleave', clearJump);
 
+  const grabPtrs = new Set();
+  grabPad.addEventListener('pointerdown', e => {
+    e.preventDefault(); Audio.init();
+    grabPtrs.add(e.pointerId);
+    input.touchGrab = true;
+    grabPad.classList.add('active');
+  });
+  const clearGrab = e => {
+    grabPtrs.delete(e.pointerId);
+    if (grabPtrs.size === 0) { input.touchGrab = false; grabPad.classList.remove('active'); }
+  };
+  grabPad.addEventListener('pointerup', clearGrab);
+  grabPad.addEventListener('pointercancel', clearGrab);
+  grabPad.addEventListener('pointerleave', clearGrab);
+
   window.addEventListener('keydown', e => {
     if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(e.code)) e.preventDefault();
     Audio.init();
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.keyLeft = true;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') input.keyRight = true;
+    if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.keyGrab = true;
     if (!e.repeat && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) cat.jumpBuffer = 0.14;
-    if (!e.repeat && e.code === 'KeyR' && state.started && !state.won) loadChapter(state.chIdx, false);
+    if (!e.repeat && e.code === 'KeyR' && state.started && !state.won) loadChapter(state.chIdx, true, false);
   });
   window.addEventListener('keyup', e => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.keyLeft = false;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') input.keyRight = false;
+    if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.keyGrab = false;
   });
 
-  document.getElementById('btn-chapters').onclick = () => {
-    document.getElementById('chapter-menu').classList.toggle('open');
-  };
-  document.getElementById('btn-mute').onclick = e => {
-    Audio.init(); Audio.setMuted(!Audio.muted);
-    e.target.textContent = Audio.muted ? '🔇' : '🔊';
-  };
-  document.getElementById('btn-restart').onclick = () => {
-    Audio.init();
-    if (state.started && !state.won) loadChapter(state.chIdx, false);
-  };
+  document.getElementById('btn-chapters').onclick = () => document.getElementById('chapter-menu').classList.toggle('open');
+  document.getElementById('btn-mute').onclick = e => { Audio.init(); Audio.setMuted(!Audio.muted); e.target.textContent = Audio.muted ? '🔇' : '🔊'; };
+  document.getElementById('btn-restart').onclick = () => { Audio.init(); if (state.started && !state.won) loadChapter(state.chIdx, true, false); };
   document.getElementById('btn-start').onclick = () => {
     Audio.init(); state.started = true;
     document.getElementById('start-overlay').classList.add('hidden');
@@ -786,28 +893,38 @@
     showCue(cur.def.num, cur.def.name);
   };
   document.getElementById('btn-replay').onclick = () => {
-    Audio.init(); state.won = false; state.deaths = 0;
+    Audio.init(); state.won = false; state.deaths = 0; state.reachedMid = false;
+    document.getElementById('hud-deaths').textContent = '☠ 0';
     document.getElementById('win-overlay').classList.add('hidden');
     document.getElementById('controls').classList.remove('hidden');
-    loadChapter(0, true);
+    loadChapter(0, false, true);
   };
 
-  function spawnParticles(wx, y, count, color, speed = 135, life = 0.55) {
+  function spawnParticles(wx, y, count, color, speed = 135, life = 0.5) {
     for (let i = 0; i < count; i++) {
+      if (state.particles.length > 90) state.particles.shift();
       const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.8) * speed;
-      state.particles.push({ wx, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s + 70, r: 1.3 + Math.random()*2.5, life, maxLife: life, color });
+      state.particles.push({ wx, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s + 70, r: 1.3 + Math.random()*2.3, life, maxLife: life, color });
     }
   }
   function spawnRipple(wx, y) {
-    state.ripples.push({ wx, y, r: 2, maxR: 22 + Math.random() * 14, a: 0.72 });
+    if (state.ripples.length > 14) state.ripples.shift();
+    state.ripples.push({ wx, y, r: 2, maxR: 22 + Math.random() * 12, a: 0.7 });
   }
-  function killCat() {
+  function killCat(drown = false) {
     if (state.dead || state.won || state.transitioning) return;
-    state.dead = true; state.deathTimer = 0.78;
-    state.deaths++; state.shake = 13;
-    Audio.snap();
-    spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 22, '#050505', 195, 0.7);
-    spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 10, '#ffffff', 165, 0.4);
+    state.dead = true; state.deathTimer = 0.62;
+    state.deaths++; state.shake = drown ? 6 : 14;
+    document.getElementById('hud-deaths').textContent = `☠ ${state.deaths}`;
+    if (drown) {
+      Audio.splash();
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + 12, 16, 'rgba(235,235,235,0.75)', 135, 0.55);
+      spawnRipple(cat.x + cat.w/2, cat.yBottom + 8);
+    } else {
+      Audio.snap();
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 20, '#050505', 195, 0.65);
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 9, '#ffffff', 160, 0.38);
+    }
   }
 
   function boxOverlap(a, b) {
@@ -832,20 +949,19 @@
   }
 
   // =========================================================================
-  // UPDATE LOOP
+  // FIXED-TIMESTEP PHYSICS STEP (1/60s = rock-solid identical speed on 60/90/120Hz!)
   // =========================================================================
-  let lastT = performance.now();
-  function update(rawDt) {
-    const dt = Math.min(rawDt, 0.04);
+  const FIXED_DT = 1 / 60;
+  function step(dt) {
     state.time += dt;
-    if (state.shake > 0) state.shake = Math.max(0, state.shake - rawDt * 38);
-    if (state.fade > 0 && !state.transitioning) state.fade = Math.max(0, state.fade - rawDt * 1.65);
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 40);
+    if (state.fade > 0 && !state.transitioning) state.fade = Math.max(0, state.fade - dt * 1.9);
     if (state.cueTimer > 0) {
-      state.cueTimer -= rawDt;
+      state.cueTimer -= dt;
       if (state.cueTimer <= 0) document.getElementById('chapter-cue').classList.remove('show');
     }
 
-    // Drifting clouds & spores
+    // Clouds & spores
     bgClouds.forEach(c => { c.x += c.spd * dt; if (c.x > VW + 180) c.x = -180; });
     motes.forEach(m => {
       const up = cur.def.weather === 'lunar' ? -24 : m.vy;
@@ -855,24 +971,20 @@
       if (m.y > GROUND_Y + 30) m.y = -10;
     });
 
-    // Monochrome rain + puddle ripples in Chapter III
     if (cur.def.weather === 'rain') {
       raindrops.forEach(r => {
         r.x -= r.spd * 0.22 * dt; r.y += r.spd * dt;
-        if (r.y > GROUND_Y + 40) {
-          r.y = -20; r.x = Math.random() * (VW + 120);
-        }
+        if (r.y > GROUND_Y - 4) { r.y = -20; r.x = Math.random() * (VW + 120); }
       });
-      if (Math.random() < 0.25 && cur.puddles.length) {
+      if (Math.random() < 0.22 && cur.puddles.length) {
         const pd = cur.puddles[Math.floor(Math.random() * cur.puddles.length)];
         spawnRipple(pd.x + Math.random() * pd.w, pd.y);
       }
     }
 
-    // Ripples & particles
     for (let i = state.ripples.length - 1; i >= 0; i--) {
       const rp = state.ripples[i];
-      rp.r += 28 * dt; rp.a -= 1.3 * dt;
+      rp.r += 28 * dt; rp.a -= 1.35 * dt;
       if (rp.a <= 0 || rp.r > rp.maxR) state.ripples.splice(i, 1);
     }
     for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -881,20 +993,16 @@
       p.vy -= 520 * dt; p.wx += p.vx * dt; p.y += p.vy * dt;
     }
 
-    // Startled silhouette crows!
     cur.crows.forEach(cr => {
       if (!cr.flying && state.started && Math.hypot(cat.x - cr.x, cat.yBottom - cr.y) < 130) {
         cr.flying = true;
-        cr.vx = (cr.x >= cat.x ? 1 : -1) * (95 + Math.random() * 45);
-        cr.vy = 110 + Math.random() * 45;
+        cr.vx = (cr.x >= cat.x ? 1 : -1) * (98 + Math.random() * 45);
+        cr.vy = 115 + Math.random() * 45;
         Audio.crow();
       }
-      if (cr.flying) {
-        cr.x += cr.vx * dt; cr.y += cr.vy * dt; cr.wing += dt * 16;
-      }
+      if (cr.flying) { cr.x += cr.vx * dt; cr.y += cr.vy * dt; cr.wing += dt * 16; }
     });
 
-    // Cat blink & ear twitch
     cat.blinkTimer -= dt;
     if (cat.blinkTimer <= 0) {
       cat.blink = true;
@@ -905,55 +1013,96 @@
 
     if (!state.started) return;
 
-    // Chapter transition fade-out -> load next chapter
     if (state.transitioning) {
-      state.fade = Math.min(1, state.fade + rawDt * 2.2);
-      state.transTimer -= rawDt;
-      if (state.transTimer <= 0) {
-        loadChapter(state.chIdx + 1, true);
-      }
+      state.fade = Math.min(1, state.fade + dt * 2.3);
+      state.transTimer -= dt;
+      if (state.transTimer <= 0) loadChapter(state.chIdx + 1, false, true);
       return;
     }
     if (state.dead) {
-      state.deathTimer -= rawDt;
-      if (state.deathTimer <= 0) loadChapter(state.chIdx, false);
+      state.deathTimer -= dt;
+      if (state.deathTimer <= 0) loadChapter(state.chIdx, true, false);
       return;
     }
     if (state.won) return;
 
-    // Moving counterweight lifts
+    // 1. Moving Counterweight Lifts (carry BOTH the cat AND crates!)
     cur.lifts.forEach(l => {
       l.dy = 0;
       if (l.pause > 0) { l.pause -= dt; return; }
       const prev = l.yTop;
       l.yTop += l.dir * l.speed * dt;
-      if (l.yTop >= l.maxY) { l.yTop = l.maxY; l.dir = -1; l.pause = 0.9; }
-      else if (l.yTop <= l.minY) { l.yTop = l.minY; l.dir = 1; l.pause = 0.9; }
+      if (l.yTop >= l.maxY) { l.yTop = l.maxY; l.dir = -1; l.pause = l.pauseDur || 1.0; }
+      else if (l.yTop <= l.minY) { l.yTop = l.minY; l.dir = 1; l.pause = l.pauseDur || 1.0; }
       l.dy = l.yTop - prev;
     });
-    if (cat.onLift) {
-      cat.yBottom += cat.onLift.dy;
-    }
+    if (cat.onLift) cat.yBottom += cat.onLift.dy;
+    cur.crates.forEach(c => { if (c.onLift) c.yBottom += c.onLift.dy; });
 
-    // Horizontal movement
+    // 2. Iron Ceiling Crushers (sharp slam down, slow hydraulic lift!)
+    cur.crushers.forEach(cr => {
+      cr.prevY = cr.yBottom;
+      const cyc = ((state.time + cr.phase) % cr.period) / cr.period;
+      // 0..0.42: raised safe window | 0.42..0.52: telegraph tremor | 0.52..0.60: FAST SLAM! | 0.60..0.76: held down | 0.76..1.0: slow lift
+      if (cyc < 0.42) {
+        cr.yBottom = cr.baseY + cr.liftH; cr.slammed = false;
+      } else if (cyc < 0.52) {
+        cr.yBottom = cr.baseY + cr.liftH - Math.sin(state.time * 70) * 2.5;
+      } else if (cyc < 0.60) {
+        const t = (cyc - 0.52) / 0.08;
+        cr.yBottom = cr.baseY + cr.liftH * (1 - t * t);
+      } else if (cyc < 0.76) {
+        cr.yBottom = cr.baseY;
+        if (!cr.slammed) {
+          cr.slammed = true;
+          if (Math.abs(cat.x - cr.x) < 280) { state.shake = 7; Audio.slam(); }
+          spawnParticles(cr.x + cr.w * 0.5, cr.baseY + 3, 8, 'rgba(225,225,225,0.6)', 115, 0.35);
+        }
+      } else {
+        const t = (cyc - 0.76) / 0.24;
+        cr.yBottom = cr.baseY + cr.liftH * t;
+      }
+      // Lethal check if cat is inside crusher slab!
+      const crBox = { x: cr.x + 3, yBottom: cr.yBottom, w: cr.w - 6, h: 95 };
+      if (boxOverlap(cat, crBox)) { killCat(false); return; }
+    });
+    if (state.dead) return;
+
+    // 3. Detect nearby crate for Grab/Pull pill
+    cat.nearCrate = null;
+    if (cat.grounded) {
+      for (const c of cur.crates) {
+        const vAligned = Math.abs(cat.yBottom - c.yBottom) < 22;
+        const leftGap = Math.abs((cat.x + cat.w) - c.x);
+        const rightGap = Math.abs(cat.x - (c.x + c.w));
+        if (vAligned && (leftGap < 14 || rightGap < 14)) {
+          cat.nearCrate = { crate: c, side: leftGap < rightGap ? 'left' : 'right' };
+          break;
+        }
+      }
+    }
+    grabPad.classList.toggle('near', !!cat.nearCrate);
+    const wantGrab = (input.touchGrab || input.keyGrab) && !!cat.nearCrate;
+    cat.grabbing = wantGrab ? cat.nearCrate : null;
+
+    // 4. Cat Movement & Jump
     const dir = input.touchDir !== 0
       ? input.touchDir
       : ((input.keyRight ? 1 : 0) - (input.keyLeft ? 1 : 0));
-    if (dir !== 0) cat.facing = dir;
+    if (dir !== 0 && !cat.grabbing) cat.facing = dir;
 
-    const maxSpeed = 190;
-    const accel = cat.grounded ? 1950 : 1280;
+    const maxSpeed = cat.grabbing ? 114 : 195;
+    const accel = cat.grounded ? 2050 : 1320;
     const targetVx = dir * maxSpeed;
     if (cat.vx < targetVx) cat.vx = Math.min(targetVx, cat.vx + accel * dt);
     else if (cat.vx > targetVx) cat.vx = Math.max(targetVx, cat.vx - accel * dt);
 
-    // Coyote time & jump buffer
-    if (cat.jumpBuffer > 0) cat.jumpBuffer -= rawDt;
+    if (cat.jumpBuffer > 0) cat.jumpBuffer -= dt;
     if (cat.grounded) cat.coyote = 0.12;
     else if (cat.coyote > 0) cat.coyote -= dt;
 
     if (cat.jumpBuffer > 0 && cat.coyote > 0) {
-      cat.vy = 545; cat.grounded = false; cat.onLift = null;
+      cat.vy = 560; cat.grounded = false; cat.onLift = null; cat.grabbing = null;
       cat.coyote = 0; cat.jumpBuffer = 0;
       cat.squashX = 0.82; cat.squashY = 1.22;
       Audio.jump();
@@ -961,34 +1110,53 @@
       if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) spawnRipple(cat.x + cat.w/2, cat.yBottom);
     }
 
-    cat.vy = Math.max(cat.vy - 1400 * dt, -820);
+    cat.vy = Math.max(cat.vy - 1480 * dt, -840);
 
-    // Horizontal move + Crate pushing
+    // 5. Horizontal move + Grab/Pull & Push Crate
     cat.pushing = false;
-    cat.x += cat.vx * dt;
-
-    cur.crates.forEach(c => {
-      if (boxOverlap(cat, c)) {
-        const hitLeft  = cat.vx > 0 && (cat.x + cat.w - c.x) < 22 && cat.yBottom < c.yBottom + c.h - 6;
-        const hitRight = cat.vx < 0 && (c.x + c.w - cat.x) < 22 && cat.yBottom < c.yBottom + c.h - 6;
-        if (hitLeft || hitRight) {
-          c.vx = hitLeft ? 114 : -114;
-          c.x += c.vx * dt;
-          if (c.minX !== undefined) c.x = Math.max(c.minX, c.x);
-          if (c.maxX !== undefined) c.x = Math.min(c.maxX, c.x);
-          cat.pushing = true;
-          if (Math.random() < 0.18) Audio.scrape();
-          const walls = cur.solids.slice();
-          cur.gates.forEach(g => { if (g.openAmt < 0.78) walls.push(g); });
-          walls.forEach(s => {
-            if (boxOverlap(c, s)) {
-              if (c.vx > 0) c.x = s.x - c.w; else c.x = s.x + s.w;
-            }
-          });
-          if (hitLeft) cat.x = c.x - cat.w; else cat.x = c.x + c.w;
+    if (cat.grabbing && dir !== 0) {
+      const c = cat.grabbing.crate;
+      const dx = dir * 114 * dt;
+      c.x += dx;
+      if (c.minX !== undefined) c.x = Math.max(c.minX, c.x);
+      if (c.maxX !== undefined) c.x = Math.min(c.maxX, c.x);
+      const walls = cur.solids.slice();
+      cur.gates.forEach(g => { if (g.openAmt < 0.78) walls.push(g); });
+      walls.forEach(s => {
+        if (boxOverlap(c, s)) {
+          if (dx > 0) c.x = s.x - c.w; else c.x = s.x + s.w;
         }
-      }
-    });
+      });
+      cat.x = (cat.grabbing.side === 'left') ? (c.x - cat.w - 1) : (c.x + c.w + 1);
+      cat.facing = (cat.grabbing.side === 'left') ? 1 : -1;
+      cat.pushing = true;
+      if (Math.random() < 0.2) Audio.scrape();
+    } else {
+      cat.x += cat.vx * dt;
+      // Normal push against crate side
+      cur.crates.forEach(c => {
+        if (boxOverlap(cat, c)) {
+          const hitLeft  = cat.vx > 0 && (cat.x + cat.w - c.x) < 22 && cat.yBottom < c.yBottom + c.h - 6;
+          const hitRight = cat.vx < 0 && (c.x + c.w - cat.x) < 22 && cat.yBottom < c.yBottom + c.h - 6;
+          if (hitLeft || hitRight) {
+            c.vx = hitLeft ? 116 : -116;
+            c.x += c.vx * dt;
+            if (c.minX !== undefined) c.x = Math.max(c.minX, c.x);
+            if (c.maxX !== undefined) c.x = Math.min(c.maxX, c.x);
+            cat.pushing = true;
+            if (Math.random() < 0.18) Audio.scrape();
+            const walls = cur.solids.slice();
+            cur.gates.forEach(g => { if (g.openAmt < 0.78) walls.push(g); });
+            walls.forEach(s => {
+              if (boxOverlap(c, s)) {
+                if (c.vx > 0) c.x = s.x - c.w; else c.x = s.x + s.w;
+              }
+            });
+            if (hitLeft) cat.x = c.x - cat.w; else cat.x = c.x + c.w;
+          }
+        }
+      });
+    }
 
     const solidsNow = getAllSolids();
     solidsNow.forEach(s => {
@@ -998,10 +1166,9 @@
       }
     });
 
-    // Vertical move
+    // 6. Vertical movement
     const wasGrounded = cat.grounded;
-    cat.grounded = false;
-    cat.onLift = null;
+    cat.grounded = false; cat.onLift = null;
     cat.yBottom += cat.vy * dt;
     solidsNow.forEach(s => {
       if (boxOverlap(cat, s)) {
@@ -1011,7 +1178,7 @@
             cat.squashX = 1.24; cat.squashY = 0.78;
             if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) {
               Audio.splash(); spawnRipple(cat.x + cat.w/2, cat.yBottom);
-              spawnParticles(cat.x + cat.w/2, cat.yBottom + 2, 7, 'rgba(240,240,240,0.65)', 85, 0.32);
+              spawnParticles(cat.x + cat.w/2, cat.yBottom + 2, 6, 'rgba(240,240,240,0.65)', 85, 0.3);
             } else {
               Audio.step();
               spawnParticles(cat.x + cat.w/2, cat.yBottom + 1, 5, 'rgba(215,215,215,0.48)', 60, 0.25);
@@ -1019,78 +1186,188 @@
           }
           cat.vy = 0; cat.grounded = true;
           if (s.isLift) cat.onLift = s.ref;
-          if (s.state === 'idle') { s.state = 'shaking'; s.timer = 0.65; Audio.rumble(); }
+          if (s.state === 'idle') { s.state = 'shaking'; s.timer = s.delay || 0.42; Audio.rumble(); }
+          // Dip floating buoyant crate slightly when cat lands on it!
+          if (s.buoyant && s.floating) {
+            s.vy = Math.min(s.vy, -75);
+            spawnRipple(s.x + s.w/2, -14);
+          }
         } else {
           cat.yBottom = s.yBottom - cat.h; cat.vy = 0;
         }
       }
     });
 
-    // Crate gravity (supports Chapter V vertical drop-crate onto pressure plate!)
+    // 7. Crate Physics (Gravity + Riding Lifts + Buoyancy in Deep Water + Disarming Bear Traps!)
     cur.crates.forEach(c => {
       const prevVy = c.vy;
-      c.vy = Math.max(c.vy - 1400 * dt, -760);
-      c.yBottom += c.vy * dt;
-      let hitFloor = false;
-      cur.solids.forEach(s => {
-        if (boxOverlap(c, s) && c.vy <= 0) {
-          c.yBottom = s.yBottom + s.h;
-          if (prevVy < -260) {
-            state.shake = 10; Audio.rumble();
-            spawnParticles(c.x + c.w/2, c.yBottom + 2, 14, 'rgba(225,225,225,0.65)', 135, 0.48);
+      c.onLift = null;
+
+      // Check deep water buoyancy!
+      const wPool = cur.waters.find(w => (c.x + c.w * 0.5) > w.x + 6 && (c.x + c.w * 0.5) < w.x + w.w - 6);
+      if (c.buoyant && wPool && c.yBottom <= wPool.surfaceY - 4) {
+        if (!c.floating) {
+          c.floating = true;
+          Audio.splash();
+          spawnParticles(c.x + c.w/2, wPool.surfaceY + 4, 14, 'rgba(235,235,235,0.75)', 140, 0.5);
+          spawnRipple(c.x + c.w/2, wPool.surfaceY);
+        }
+        // Spring buoyancy: floats stably with top at y=+16 above water!
+        const targetY = wPool.surfaceY - 18 + Math.sin(state.time * 2.6 + c.x * 0.04) * 2.2;
+        c.vy += (targetY - c.yBottom) * 32 * dt;
+        c.vy *= 0.88;
+        c.yBottom += c.vy * dt;
+        // Gently drift toward center of water pool so crossing is always fair!
+        const centerTarget = wPool.x + wPool.w * 0.5 - c.w * 0.5;
+        if (Math.abs(c.x - centerTarget) > 4 && !cat.pushing) {
+          c.x += Math.sign(centerTarget - c.x) * 42 * dt;
+        }
+      } else {
+        c.floating = false;
+        c.vy = Math.max(c.vy - 1420 * dt, -780);
+        c.yBottom += c.vy * dt;
+        const crateFloors = cur.solids.slice();
+        cur.lifts.forEach(l => crateFloors.push({ x: l.x, yBottom: l.yTop - l.h, w: l.w, h: l.h, isLift: true, ref: l }));
+        crateFloors.forEach(s => {
+          if (boxOverlap(c, s) && c.vy <= 0) {
+            c.yBottom = s.yBottom + s.h;
+            if (prevVy < -260) {
+              state.shake = 10; Audio.slam();
+              spawnParticles(c.x + c.w/2, c.yBottom + 2, 12, 'rgba(225,225,225,0.65)', 130, 0.45);
+            }
+            c.vy = 0;
+            if (s.isLift) c.onLift = s.ref;
           }
-          c.vy = 0; hitFloor = true;
+        });
+      }
+      c.vx = 0;
+
+      // Crate disarms Bear Traps! (Classic Limbo mechanic!)
+      cur.traps.forEach(tr => {
+        if (!tr.snapped && !tr.disarmed && boxOverlap(c, tr)) {
+          tr.snapped = true; tr.disarmed = true;
+          Audio.snap(); state.shake = 6;
+          spawnParticles(tr.x + tr.w/2, tr.yBottom + 8, 10, '#ffffff', 130, 0.35);
         }
       });
-      if (!hitFloor) c.landed = false;
-      c.vx = 0;
     });
 
-    // Crumbling bridges
+    // 8. Rolling Boulders (Classic Limbo Ambush!)
+    cur.boulders.forEach(b => {
+      if (b.state === 'hanging') {
+        if (cat.x > b.triggerX) {
+          b.state = 'falling'; b.vy = -120; Audio.rumble();
+        }
+      } else if (b.state === 'falling') {
+        b.vy -= 1480 * dt; b.y += b.vy * dt;
+        if (b.y <= b.r) {
+          b.y = b.r; b.vy = 0; b.state = 'rolling'; b.vx = b.dir * b.speed;
+          state.shake = 10; Audio.slam();
+          spawnParticles(b.x, 4, 14, 'rgba(225,225,225,0.65)', 140, 0.45);
+        }
+      } else if (b.state === 'rolling') {
+        b.x += b.vx * dt;
+        b.rot += (b.vx / b.r) * dt;
+        if (Math.random() < 0.3) spawnParticles(b.x, 2, 1, 'rgba(210,210,210,0.45)', 55, 0.28);
+        if ((b.dir < 0 && b.x <= b.stopX) || (b.dir > 0 && b.x >= b.stopX)) {
+          b.state = 'broken';
+          state.shake = 8; Audio.slam();
+          spawnParticles(b.x, b.y, 18, '#0c0c0c', 180, 0.55);
+        }
+      }
+      if (b.state === 'falling' || b.state === 'rolling') {
+        const cx = cat.x + cat.w * 0.5, cy = cat.yBottom + cat.h * 0.5;
+        if (Math.hypot(cx - b.x, cy - b.y) < b.r + 7) { killCat(false); return; }
+      }
+    });
+    if (state.dead) return;
+
+    // 9. Crumbling Bridges
     cur.bridges.forEach(b => {
       if (b.state === 'shaking') {
-        b.timer -= dt; b.shake = Math.sin(state.time * 58) * 2.8;
-        if (Math.random() < 0.35) spawnParticles(b.x + Math.random()*b.w, b.yBottom, 1, 'rgba(195,195,195,0.55)', 35, 0.45);
-        if (b.timer <= 0) { b.state = 'falling'; b.vy = -50; }
+        b.timer -= dt; b.shake = Math.sin(state.time * 62) * 2.8;
+        if (Math.random() < 0.32) spawnParticles(b.x + Math.random()*b.w, b.yBottom, 1, 'rgba(195,195,195,0.55)', 35, 0.42);
+        if (b.timer <= 0) { b.state = 'falling'; b.vy = -55; }
       } else if (b.state === 'falling') {
-        b.vy -= 1200 * dt; b.yBottom += b.vy * dt;
+        b.vy -= 1250 * dt; b.yBottom += b.vy * dt;
         if (b.yBottom < -260) b.state = 'gone';
       }
     });
 
-    // Pressure Plates & Gates
+    // 10. Pressure Plates (Normal, Latched, or Timed Countdown!) & Gates
     cur.plates.forEach(pl => {
       const zone = { x: pl.x, yBottom: pl.yBottom, w: pl.w, h: pl.h + 7 };
-      const activeNow = boxOverlap(cat, zone) || cur.crates.some(c => boxOverlap(c, zone));
-      if (pl.latch && activeNow) pl.latched = true;
-      pl.pressed = pl.latched || activeNow;
-      if (pl.pressed && !pl.wasPressed) {
-        Audio.click();
-        spawnParticles(pl.x + pl.w/2, pl.yBottom + 6, 8, '#ffffff', 95, 0.38);
+      const stepped = boxOverlap(cat, zone) || cur.crates.some(c => boxOverlap(c, zone));
+      if (pl.timed > 0) {
+        if (stepped) {
+          if (pl.timer <= 0.1) {
+            Audio.click();
+            spawnParticles(pl.x + pl.w/2, pl.yBottom + 6, 8, '#ffffff', 95, 0.38);
+          }
+          pl.timer = pl.timed;
+        } else if (pl.timer > 0) {
+          pl.timer = Math.max(0, pl.timer - dt);
+          pl.tickAcc += dt;
+          if (pl.tickAcc >= 0.48) { pl.tickAcc = 0; Audio.tick(); }
+        }
+        pl.pressed = pl.timer > 0;
+      } else {
+        if (pl.latch && stepped) pl.latched = true;
+        pl.pressed = pl.latched || stepped;
+        if (pl.pressed && !pl.wasPressed) {
+          Audio.click();
+          spawnParticles(pl.x + pl.w/2, pl.yBottom + 6, 8, '#ffffff', 95, 0.38);
+        }
       }
       pl.wasPressed = pl.pressed;
+
       const gt = cur.gates.find(g => g.id === pl.id);
       if (gt) {
-        if (pl.pressed) gt.openAmt = Math.min(1, gt.openAmt + dt * 2.5);
-        else gt.openAmt = Math.max(0, gt.openAmt - dt * 1.6);
+        if (pl.timed > 0) {
+          // Opens fast when triggered, then creeps smoothly downward over the final 1.4s!
+          if (pl.timer > 1.35) gt.openAmt = Math.min(1, gt.openAmt + dt * 5.0);
+          else if (pl.timer > 0) gt.openAmt = Math.min(gt.openAmt, pl.timer / 1.35);
+          else gt.openAmt = Math.max(0, gt.openAmt - dt * 3.5);
+        } else {
+          if (pl.pressed) gt.openAmt = Math.min(1, gt.openAmt + dt * 2.6);
+          else gt.openAmt = Math.max(0, gt.openAmt - dt * 1.6);
+        }
+        // Crushed if gate slams on top of the cat!
+        if (gt.openAmt < 0.28 && Math.abs((cat.x + cat.w/2) - (gt.x + gt.w/2)) < 14 && cat.yBottom < gt.yBottom + 40 && cat.yBottom >= gt.yBottom - 10) {
+          killCat(false); return;
+        }
       }
     });
+    if (state.dead) return;
 
-    // Hazards: Bear traps & Swinging Saws
+    // 11. Bear Traps, Swinging Saws, Deep Lethal Water, Abyss
     for (const tr of cur.traps) {
-      if (!tr.snapped && boxOverlap(cat, tr)) { tr.snapped = true; killCat(); return; }
+      if (!tr.snapped && !tr.disarmed && boxOverlap(cat, tr)) { tr.snapped = true; killCat(false); return; }
     }
     for (const s of cur.saws) {
       const bp = getSawPos(s);
       const cx = cat.x + cat.w * 0.5, cy = cat.yBottom + cat.h * 0.5;
-      if (Math.hypot(cx - bp.x, cy - bp.y) < s.r + 7) { killCat(); return; }
-      if (Math.random() < 0.14) spawnParticles(bp.x, bp.y - s.r * 0.6, 1, 'rgba(255,255,255,0.65)', 55, 0.25);
+      if (Math.hypot(cx - bp.x, cy - bp.y) < s.r + 7) { killCat(false); return; }
+      if (Math.random() < 0.12) spawnParticles(bp.x, bp.y - s.r * 0.6, 1, 'rgba(255,255,255,0.65)', 55, 0.24);
+    }
+    for (const w of cur.waters) {
+      if ((cat.x + cat.w * 0.5) > w.x + 4 && (cat.x + cat.w * 0.5) < w.x + w.w - 4 && cat.yBottom < w.lethalY) {
+        killCat(true); return;
+      }
+    }
+    if (cat.yBottom < -150) { killCat(false); return; }
+
+    // 12. Mid-Chapter Checkpoint Lantern activation!
+    if (!state.reachedMid && cur.def.midCheckpoint) {
+      const mc = cur.def.midCheckpoint;
+      if (cat.x >= mc.x - 16 && Math.abs(cat.yBottom - mc.y) < 42) {
+        state.reachedMid = true;
+        Audio.chime();
+        spawnParticles(mc.x, mc.y + 42, 12, '#ffffff', 90, 0.45);
+      }
     }
 
-    // Abyss check
-    if (cat.yBottom < -150) { killCat(); return; }
-
-    // Exit Lantern / Lunar Archway check!
+    // 13. Exit Lantern / Lunar Archway!
     const ex = cur.def.exit;
     if (Math.abs((cat.x + cat.w/2) - ex.x) < 32 && Math.abs(cat.yBottom - ex.y) < 48) {
       Audio.chime();
@@ -1098,17 +1375,16 @@
         state.won = true;
         document.getElementById('controls').classList.add('hidden');
         document.getElementById('win-stats').textContent = state.deaths === 0
-          ? 'Completaste los 5 capítulos sin caer una sola vez.'
-          : `Completaste los 5 capítulos del bosque · Caídas: ${state.deaths}`;
+          ? 'Sobreviviste a los 5 capítulos sin morir una sola vez. Leyenda.'
+          : `Sobreviviste a los 5 capítulos estilo Limbo · Muertes: ${state.deaths}`;
         document.getElementById('win-overlay').classList.remove('hidden');
       } else {
-        state.transitioning = true;
-        state.transTimer = 0.58;
+        state.transitioning = true; state.transTimer = 0.55;
       }
       return;
     }
 
-    // Squash recovery & footsteps / puddle splashes
+    // 14. Squash & footsteps
     cat.squashX += (1 - cat.squashX) * Math.min(1, dt * 14);
     cat.squashY += (1 - cat.squashY) * Math.min(1, dt * 14);
     if (cat.grounded && Math.abs(cat.vx) > 20) {
@@ -1117,95 +1393,86 @@
       if (cat.stepTimer <= 0) {
         if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) {
           Audio.splash(); spawnRipple(cat.x + cat.w/2, cat.yBottom);
-        } else {
-          Audio.step();
-        }
-        cat.stepTimer = cat.pushing ? 0.36 : 0.24;
+        } else Audio.step();
+        cat.stepTimer = cat.pushing ? 0.34 : 0.23;
       }
     }
 
-    // Smooth camera strictly centered on the cat (with gentle lookahead)
+    // 15. Smooth camera centered cleanly on the cat
     const look = cat.facing * 26;
     const targetCamX = Math.max(0, Math.min(cur.def.worldW - VW, cat.x + cat.w * 0.5 + look - VW * 0.48));
     const targetCamY = Math.max(0, cat.yBottom - 45) * 0.68;
-    state.camX += (targetCamX - state.camX) * Math.min(1, rawDt * 6.0);
-    state.camY += (targetCamY - state.camY) * Math.min(1, rawDt * 5.0);
+    state.camX += (targetCamX - state.camX) * Math.min(1, dt * 6.5);
+    state.camY += (targetCamY - state.camY) * Math.min(1, dt * 5.2);
   }
 
   // =========================================================================
-  // UPGRADED LIMBO GRAPHICS RENDERER
+  // ULTRA-FAST 60FPS LIMBO RENDERER (ZERO shadowBlur, ZERO per-frame gradients!)
   // =========================================================================
   function wxToSx(wx) { return wx - state.camX; }
   function wyToSy(wy) { return GROUND_Y - (wy - state.camY); }
 
+  function stampGlow(cx, cy, radius, alpha = 1) {
+    if (cx + radius < 0 || cx - radius > VW || cy + radius < 0 || cy - radius > VH) return;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(glowSprite, cx - radius, cy - radius, radius * 2, radius * 2);
+    ctx.globalAlpha = 1;
+  }
+
   function drawDistantHills() {
-    ctx.fillStyle = 'rgba(28,28,28,0.52)';
+    ctx.fillStyle = 'rgba(26,26,26,0.52)';
     ctx.beginPath();
     ctx.moveTo(-20, VH);
-    farHills.forEach((h, i) => {
+    for (let i = 0; i < farHills.length; i++) {
+      const h = farHills[i];
       const sx = h.x - state.camX * 0.1;
-      const peakY = GROUND_Y - h.h;
-      if (i === 0) ctx.lineTo(sx, peakY);
-      else ctx.quadraticCurveTo(sx - h.w * 0.3, peakY - 12, sx, peakY + (i % 2 === 0 ? 18 : -8));
-    });
+      const py = GROUND_Y - h.h;
+      if (i === 0) ctx.lineTo(sx, py);
+      else ctx.quadraticCurveTo(sx - 65, py - 10, sx, py + (i % 2 === 0 ? 16 : -6));
+    }
     ctx.lineTo(VW + 40, VH);
     ctx.closePath(); ctx.fill();
   }
 
   function drawTrees(trees, parallax, color, detailed) {
     ctx.fillStyle = color;
-    trees.forEach(t => {
+    for (let i = 0; i < trees.length; i++) {
+      const t = trees[i];
       const sx = t.x - state.camX * parallax;
-      if (sx < -150 || sx > VW + 150) return;
+      if (sx < -140 || sx > VW + 140) continue;
       ctx.beginPath();
-      ctx.moveTo(sx - t.w * 0.56, VH + 50);
+      ctx.moveTo(sx - t.w * 0.56, VH + 40);
       ctx.lineTo(sx - t.w * 0.24 + t.lean * 0.45, GROUND_Y * 0.48);
-      ctx.lineTo(sx - t.w * 0.13 + t.lean, -45);
-      ctx.lineTo(sx + t.w * 0.13 + t.lean, -45);
+      ctx.lineTo(sx - t.w * 0.13 + t.lean, -40);
+      ctx.lineTo(sx + t.w * 0.13 + t.lean, -40);
       ctx.lineTo(sx + t.w * 0.24 + t.lean * 0.45, GROUND_Y * 0.48);
-      ctx.lineTo(sx + t.w * 0.56, VH + 50);
+      ctx.lineTo(sx + t.w * 0.56, VH + 40);
       ctx.closePath(); ctx.fill();
 
       if (detailed) {
         ctx.strokeStyle = color; ctx.lineCap = 'round';
         for (let b = 0; b < t.br; b++) {
-          const by = 80 + b * 104 + (t.w % 24);
+          const by = 85 + b * 112 + (t.w % 24);
           const dir = ((Math.floor(t.x) + b) % 2 === 0) ? 1 : -1;
           const reach = 64 + b * 18;
-          ctx.lineWidth = Math.max(2.2, 5.8 - b * 1.2);
+          ctx.lineWidth = 5.4 - b * 1.4;
           ctx.beginPath();
           ctx.moveTo(sx + t.lean * 0.5, by);
           ctx.quadraticCurveTo(sx + dir * reach * 0.48, by - 2, sx + dir * reach, by - 28);
           ctx.stroke();
-          // Forked twig
-          ctx.lineWidth = Math.max(1.2, 2.5 - b * 0.4);
-          ctx.beginPath();
-          ctx.moveTo(sx + t.lean * 0.5 + dir * reach * 0.58, by - 11);
-          ctx.lineTo(sx + t.lean * 0.5 + dir * reach * 0.85, by - 40);
-          ctx.stroke();
-        }
-        // Swaying hanging vine
-        if (t.vine) {
-          const sway = Math.sin(state.time * 1.5 + t.x * 0.03) * 7;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.moveTo(sx + 18, 95);
-          ctx.quadraticCurveTo(sx + 18 + sway, 175, sx + 14 + sway * 1.4, 240);
-          ctx.stroke();
         }
       }
-    });
+    }
   }
 
   function drawProps() {
-    cur.props.forEach(pr => {
+    for (let i = 0; i < cur.props.length; i++) {
+      const pr = cur.props[i];
       const sx = wxToSx(pr.x), sy = wyToSy(pr.y);
-      if (sx < -140 || sx > VW + 140) return;
-      ctx.save();
+      if (sx < -130 || sx > VW + 130) continue;
       if (pr.type === 'ruin') {
         ctx.fillStyle = 'rgba(12,12,12,0.85)';
         ctx.fillRect(sx - 14, sy - pr.h, 28, pr.h);
-        // Broken jagged top
         ctx.beginPath();
         ctx.moveTo(sx - 14, sy - pr.h); ctx.lineTo(sx - 4, sy - pr.h - 14);
         ctx.lineTo(sx + 6, sy - pr.h - 4); ctx.lineTo(sx + 14, sy - pr.h - 10);
@@ -1218,24 +1485,26 @@
         ctx.lineTo(sx + 34, sy); ctx.stroke();
       } else if (pr.type === 'fence') {
         ctx.strokeStyle = 'rgba(10,10,10,0.88)'; ctx.lineWidth = 3;
-        for (let i = 0; i < 4; i++) {
-          const px = sx + i * (pr.w / 3), lean = ((i * 7) % 5) - 2;
-          ctx.beginPath(); ctx.moveTo(px, sy); ctx.lineTo(px + lean, sy - 24); ctx.stroke();
+        ctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          const px = sx + k * (pr.w / 3);
+          ctx.moveTo(px, sy); ctx.lineTo(px + ((k * 7) % 5) - 2, sy - 24);
         }
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(sx - 4, sy - 16); ctx.lineTo(sx + pr.w + 4, sy - 14); ctx.stroke();
+        ctx.moveTo(sx - 4, sy - 16); ctx.lineTo(sx + pr.w + 4, sy - 14);
+        ctx.stroke();
       } else if (pr.type === 'gear') {
-        ctx.translate(sx, sy); ctx.rotate(state.time * 0.45);
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(state.time * 0.45);
         ctx.strokeStyle = 'rgba(20,20,20,0.68)'; ctx.lineWidth = 6;
         ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI * 2); ctx.stroke();
-        for (let i = 0; i < 8; i++) {
-          const a = (i * Math.PI) / 4;
-          ctx.beginPath(); ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
-          ctx.lineTo(Math.cos(a) * (pr.r + 9), Math.sin(a) * (pr.r + 9)); ctx.stroke();
+        ctx.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const a = (k * Math.PI) / 4;
+          ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
+          ctx.lineTo(Math.cos(a) * (pr.r + 9), Math.sin(a) * (pr.r + 9));
         }
+        ctx.stroke(); ctx.restore();
       }
-      ctx.restore();
-    });
+    }
   }
 
   function drawShadowCat(isReflection = false, reflectY = 0) {
@@ -1252,27 +1521,24 @@
       ctx.globalAlpha = 0.28;
     } else {
       ctx.scale(cat.facing * cat.squashX, cat.squashY);
-      // Soft ambient occlusion contact shadow under paws when grounded
       if (cat.grounded) {
-        ctx.fillStyle = 'rgba(0,0,0,0.55)';
+        ctx.fillStyle = 'rgba(0,0,0,0.52)';
         ctx.beginPath(); ctx.ellipse(0, 0.5, 16, 2.8, 0, 0, Math.PI * 2); ctx.fill();
       }
     }
 
-    // Flowing curved feline tail
-    ctx.strokeStyle = isReflection ? '#dcdcdc' : '#030303';
-    ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+    const col = isReflection ? '#d0d0d0' : '#030303';
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round';
+
+    // Flowing tail
+    ctx.lineWidth = 3.6;
     const tailWag = Math.sin(state.time * (moving ? 9 : 3.2)) * 5.2;
     ctx.beginPath();
     ctx.moveTo(-11, -11 - bob);
     ctx.bezierCurveTo(-20, -14 - bob, -23, -26 - bob + tailWag * 0.5, -17 + tailWag * 0.6, -32 - bob);
     ctx.stroke();
 
-    ctx.fillStyle = isReflection ? '#cccccc' : '#030303';
-    ctx.strokeStyle = isReflection ? '#cccccc' : '#030303';
-
     // 4 articulated legs
-    ctx.lineWidth = 3.6;
     ctx.beginPath();
     ctx.moveTo(-8, -9 - bob); ctx.lineTo(-9 - stride * 0.85, -1);
     ctx.moveTo(-5, -9 - bob); ctx.lineTo(-5 + stride * 0.7, -1);
@@ -1285,50 +1551,39 @@
     }
     ctx.stroke();
 
-    // Sleek arched body + fur tuft
-    ctx.beginPath();
-    ctx.ellipse(-1, -12 - bob, 12.8, 7.0, cat.pushing ? -0.15 : 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Head
+    // Body + head + pointed ears
+    ctx.beginPath(); ctx.ellipse(-1, -12 - bob, 12.8, 7.0, cat.pushing ? -0.15 : 0, 0, Math.PI * 2); ctx.fill();
     const hx = 10, hy = -19 - bob;
     ctx.beginPath(); ctx.ellipse(hx, hy, 8.4, 7.3, 0, 0, Math.PI * 2); ctx.fill();
-
-    // Pointed twitching ears
     const tw = cat.earTwitch * 2.4;
     ctx.beginPath();
     ctx.moveTo(hx - 6, hy - 4); ctx.lineTo(hx - 8 - tw, hy - 14.5); ctx.lineTo(hx - 1, hy - 6);
     ctx.moveTo(hx + 0.5, hy - 6); ctx.lineTo(hx + 4 + tw * 0.5, hy - 15); ctx.lineTo(hx + 6.5, hy - 4);
     ctx.closePath(); ctx.fill();
 
-    // Subtle whiskers & moonlight rim
     if (!isReflection) {
       ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(hx, hy, 8.4, -Math.PI * 0.72, -Math.PI * 0.08); ctx.stroke();
-      ctx.strokeStyle = 'rgba(240,240,240,0.34)'; ctx.lineWidth = 0.75;
-      ctx.beginPath();
-      ctx.moveTo(hx + 6, hy + 1); ctx.lineTo(hx + 12, hy);
-      ctx.moveTo(hx + 6, hy + 2.6); ctx.lineTo(hx + 11.5, hy + 3.4);
-      ctx.stroke();
     }
 
-    // Glowing luminous feline eyes!
+    // Ultra-fast Glowing Eyes via pre-rendered glowSprite (ZERO shadowBlur lag!!)
     if (!cat.blink) {
-      ctx.save();
-      ctx.shadowColor = 'rgba(255,255,255,0.95)'; ctx.shadowBlur = 10;
+      if (!isReflection) {
+        ctx.drawImage(glowSprite, hx - 7, hy - 11, 22, 22);
+      }
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.ellipse(hx + 1.8, hy - 0.8, 1.8, 2.35, -0.1, 0, Math.PI * 2);
       ctx.ellipse(hx + 5.7, hy - 0.8, 1.6, 2.25, 0.1, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
-
     ctx.restore();
   }
 
   function draw() {
     resize();
+    rebuildStaticCaches(cur.def.skyTone);
+
     const cw = canvas.width, ch = canvas.height;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#040404';
@@ -1342,84 +1597,62 @@
 
     ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
 
-    // 1. Atmospheric Sky Gradient (per-chapter mood!)
-    const [s0, s1, s2, s3] = cur.def.skyTone;
-    const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y + 60);
-    sky.addColorStop(0, `rgb(${s0},${s0},${s0})`);
-    sky.addColorStop(0.36, `rgb(${s1},${s1},${s1})`);
-    sky.addColorStop(0.76, `rgb(${s2},${s2},${s2})`);
-    sky.addColorStop(1, `rgb(${s3},${s3},${s3})`);
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
+    // 1. Pre-rendered Sky + Horizon Mist (1 fast drawImage!)
+    ctx.drawImage(skyCache, 0, 0);
 
-    // 2. Moon Disc + Bloom + Drifting Mist Clouds
+    // 2. Moon Halo + Disc + Pre-rendered Cloud Sprites
     const moonX = VW * 0.68 - state.camX * 0.04;
     const moonY = GROUND_Y * 0.28;
-    const halo = ctx.createRadialGradient(moonX, moonY, cur.def.moonSize * 0.4, moonX, moonY, 270);
-    halo.addColorStop(0, 'rgba(255,255,255,0.72)');
-    halo.addColorStop(0.32, 'rgba(225,225,225,0.24)');
-    halo.addColorStop(1, 'rgba(20,20,20,0)');
-    ctx.fillStyle = halo; ctx.fillRect(0, 0, VW, GROUND_Y + 80);
-
-    ctx.fillStyle = 'rgba(252,252,252,0.82)';
+    stampGlow(moonX, moonY, 220, 0.65);
+    ctx.fillStyle = 'rgba(252,252,252,0.84)';
     ctx.beginPath(); ctx.arc(moonX, moonY, cur.def.moonSize, 0, Math.PI * 2); ctx.fill();
 
-    // Soft mist clouds passing across moon
-    bgClouds.forEach(cl => {
-      const cg = ctx.createRadialGradient(cl.x, cl.y, 4, cl.x, cl.y, cl.rx);
-      cg.addColorStop(0, 'rgba(200,200,200,0.12)');
-      cg.addColorStop(1, 'rgba(200,200,200,0)');
-      ctx.fillStyle = cg;
-      ctx.beginPath(); ctx.ellipse(cl.x, cl.y, cl.rx, cl.ry, 0, 0, Math.PI * 2); ctx.fill();
-    });
+    for (let i = 0; i < bgClouds.length; i++) {
+      const cl = bgClouds[i];
+      ctx.drawImage(cloudSprite, cl.x - cl.w * 0.5, cl.y - cl.h * 0.5, cl.w, cl.h);
+    }
 
     // 3. Distant Hills & Far Pines
     drawDistantHills();
     drawTrees(farTrees, 0.2, 'rgba(38,38,38,0.72)', false);
 
-    // 4. Volumetric Diagonal Moonlight Shafts
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
+    // 4. Lightweight Diagonal God Rays (simple translucent polygons — zero gradient allocation!)
+    ctx.fillStyle = 'rgba(255,255,255,0.045)';
+    ctx.beginPath();
     for (let i = 0; i < 3; i++) {
       const rx = ((i * 255 + 85) - state.camX * 0.3) % 765;
       const dx = rx < -160 ? rx + 765 : rx;
-      const rg = ctx.createLinearGradient(dx, 0, dx + 100, GROUND_Y);
-      rg.addColorStop(0, 'rgba(255,255,255,0.1)');
-      rg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = rg;
-      ctx.beginPath();
-      ctx.moveTo(dx, 0); ctx.lineTo(dx + 66, 0);
-      ctx.lineTo(dx + 185, GROUND_Y + 40); ctx.lineTo(dx + 58, GROUND_Y + 40);
-      ctx.closePath(); ctx.fill();
+      ctx.moveTo(dx, 0); ctx.lineTo(dx + 64, 0);
+      ctx.lineTo(dx + 180, GROUND_Y + 40); ctx.lineTo(dx + 56, GROUND_Y + 40);
+      ctx.closePath();
     }
-    ctx.restore();
+    ctx.fill();
 
-    // 5. Mid Gnarled Trees + Background Architectural Props
+    // 5. Mid Trees & Architectural Props
     drawTrees(midTrees, 0.45, 'rgba(15,15,15,0.88)', true);
     drawProps();
 
-    // Ground Backlight Fog Band (peaks cleanly along horizon and fades seamlessly into chasms)
-    const mist = ctx.createLinearGradient(0, GROUND_Y - 195, 0, GROUND_Y + 85);
-    mist.addColorStop(0, 'rgba(225,225,225,0)');
-    mist.addColorStop(0.62, 'rgba(235,235,235,0.34)');
-    mist.addColorStop(0.76, 'rgba(245,245,245,0.44)');
-    mist.addColorStop(1, 'rgba(225,225,225,0)');
-    ctx.fillStyle = mist; ctx.fillRect(0, GROUND_Y - 195, VW, 280);
-
     // --- WORLD GEOMETRY ---
 
-    // Exit Lantern / Grand Pale Archway
+    // Mid-Chapter Checkpoint Lantern
+    if (cur.def.midCheckpoint) {
+      const mc = cur.def.midCheckpoint;
+      const sx = wxToSx(mc.x), sy = wyToSy(mc.y);
+      if (sx > -90 && sx < VW + 90) {
+        ctx.strokeStyle = '#060606'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 54); ctx.stroke();
+        stampGlow(sx, sy - 54, state.reachedMid ? 64 : 26, state.reachedMid ? 0.92 : 0.42);
+        ctx.fillStyle = state.reachedMid ? '#ffffff' : 'rgba(220,220,220,0.55)';
+        ctx.beginPath(); ctx.arc(sx, sy - 54, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Exit Lantern / Lunar Archway Finale
     {
       const ex = cur.def.exit;
       const ax = wxToSx(ex.x), ay = wyToSy(ex.y);
-      if (ax > -180 && ax < VW + 180) {
-        const rad = ex.finale ? 240 : 120;
-        const ag = ctx.createRadialGradient(ax, ay - (ex.finale ? 64 : 44), 8, ax, ay - (ex.finale ? 64 : 44), rad);
-        ag.addColorStop(0, 'rgba(255,255,255,0.98)');
-        ag.addColorStop(0.35, 'rgba(238,238,238,0.42)');
-        ag.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = ag;
-        ctx.beginPath(); ctx.arc(ax, ay - (ex.finale ? 64 : 44), rad, 0, Math.PI * 2); ctx.fill();
-
+      if (ax > -200 && ax < VW + 200) {
+        stampGlow(ax, ay - (ex.finale ? 64 : 46), ex.finale ? 210 : 115, 0.92);
         if (ex.finale) {
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
@@ -1427,19 +1660,37 @@
           ctx.arc(ax, ay - 96, 34, Math.PI, 0);
           ctx.lineTo(ax + 34, ay); ctx.closePath(); ctx.fill();
         } else {
-          // Hanging swaying Limbo Lantern Post
           const sw = Math.sin(state.time * 2.1) * 3;
           ctx.strokeStyle = '#050505'; ctx.lineWidth = 3.2;
           ctx.beginPath(); ctx.moveTo(ax - 16, ay); ctx.lineTo(ax - 16, ay - 76); ctx.lineTo(ax + 4, ay - 76); ctx.stroke();
           ctx.lineWidth = 1.6;
           ctx.beginPath(); ctx.moveTo(ax + 4, ay - 76); ctx.lineTo(ax + 4 + sw, ay - 56); ctx.stroke();
           ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(ax + 4 + sw, ay - 51, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(ax + 4 + sw, ay - 51, 6.2, 0, Math.PI * 2); ctx.fill();
         }
       }
     }
 
-    // Solid Organic Terrain & Hanging Roots
+    // Lethal Deep Black Water Pools (drawn behind foreground terrain banks!)
+    cur.waters.forEach(w => {
+      const wx = wxToSx(w.x), sy = wyToSy(w.surfaceY);
+      if (wx + w.w < -20 || wx > VW + 20) return;
+      // Dark opaque deep water body
+      ctx.fillStyle = 'rgba(4,4,4,0.88)';
+      ctx.fillRect(wx, sy, w.w, VH - sy + 40);
+      // Shimmering pale surface waves (signals water clearly!)
+      ctx.strokeStyle = 'rgba(240,240,240,0.58)'; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let x = 0; x <= w.w; x += 12) {
+        const wy = sy + Math.sin(state.time * 3.2 + (w.x + x) * 0.08) * 1.6;
+        if (x === 0) ctx.moveTo(wx + x, wy); else ctx.lineTo(wx + x, wy);
+      }
+      ctx.stroke();
+    });
+
+    // Solid Organic Terrain + SINGLE BATCHED Grass Path (huge FPS boost!)
+    ctx.beginPath(); // Batch all grass strokes into one draw call!
+    const grassSegs = [];
     cur.solids.forEach(s => {
       const sx = wxToSx(s.x), syTop = wyToSy(s.yBottom + s.h);
       const isFloating = s.h < 60;
@@ -1447,126 +1698,123 @@
       if (sx + s.w < -25 || sx > VW + 25) return;
 
       ctx.fillStyle = '#050505';
-      // Organic slightly uneven soil ridge along top edge
-      ctx.beginPath();
-      ctx.moveTo(sx, syTop + drawH);
-      ctx.lineTo(sx, syTop);
-      if (s.w >= 60) {
-        const steps = Math.max(4, Math.floor(s.w / 24));
-        for (let i = 1; i < steps; i++) {
-          const px = sx + (i * s.w) / steps;
-          const bump = Math.sin((s.x + i * 24) * 0.17) * 1.8;
-          ctx.lineTo(px, syTop + bump);
-        }
-      }
-      ctx.lineTo(sx + s.w, syTop);
-      ctx.lineTo(sx + s.w, syTop + drawH);
-      ctx.closePath(); ctx.fill();
+      ctx.fillRect(sx, syTop, s.w, drawH);
 
-      // Moonlight rim highlight + swaying grass + dangling roots under balconies/cliffs
-      if (s.w >= 60) {
+      if (s.w >= 54 && s.yBottom + s.h >= -10) {
         ctx.fillStyle = 'rgba(255,255,255,0.22)';
         ctx.fillRect(sx, syTop, s.w, 2);
-        ctx.strokeStyle = '#050505'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
-        for (let bx = s.x + 12; bx < s.x + s.w - 12; bx += 19) {
-          const bsx = wxToSx(bx), bh = 5 + ((bx * 13) % 8);
-          const sway = Math.sin(state.time * 2.2 + bx * 0.06) * 2.6;
-          ctx.beginPath(); ctx.moveTo(bsx, syTop + 1); ctx.lineTo(bsx + sway, syTop - bh); ctx.stroke();
-        }
-        // Dangling roots under floating ledges
-        if (isFloating) {
-          ctx.strokeStyle = '#060606'; ctx.lineWidth = 1.8;
-          for (let rx = s.x + 18; rx < s.x + s.w - 18; rx += 34) {
-            const rsx = wxToSx(rx), rlen = 16 + ((rx * 7) % 24);
-            const sw = Math.sin(state.time * 1.7 + rx * 0.04) * 3;
-            ctx.beginPath(); ctx.moveTo(rsx, syTop + drawH); ctx.quadraticCurveTo(rsx + sw, syTop + drawH + rlen * 0.6, rsx + sw * 1.2, syTop + drawH + rlen); ctx.stroke();
-          }
+        const startBx = Math.max(s.x + 12, Math.floor((state.camX - 10) / 22) * 22);
+        const endBx = Math.min(s.x + s.w - 12, state.camX + VW + 10);
+        for (let bx = startBx; bx < endBx; bx += 22) {
+          grassSegs.push(wxToSx(bx), syTop, 5 + ((bx * 13) % 7), Math.sin(state.time * 2.2 + bx * 0.06) * 2.5);
         }
       }
     });
+    if (grassSegs.length) {
+      ctx.strokeStyle = '#050505'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < grassSegs.length; i += 4) {
+        ctx.moveTo(grassSegs[i], grassSegs[i+1] + 1);
+        ctx.lineTo(grassSegs[i] + grassSegs[i+3], grassSegs[i+1] - grassSegs[i+2]);
+      }
+      ctx.stroke();
+    }
 
-    // Reflective Water Puddles + Live Cat Mirror Reflections!!
+    // Shallow Reflective Water Puddles + Cat Mirror Reflections
     cur.puddles.forEach(pd => {
       const px = wxToSx(pd.x), py = wyToSy(pd.y);
       if (px + pd.w < -20 || px > VW + 20) return;
-      ctx.save();
-      // Luminous glassy puddle surface
-      const pg = ctx.createLinearGradient(px, py, px, py + 14);
-      pg.addColorStop(0, 'rgba(225,225,225,0.42)');
-      pg.addColorStop(0.35, 'rgba(140,140,140,0.22)');
-      pg.addColorStop(1, 'rgba(5,5,5,0)');
-      ctx.fillStyle = pg;
-      ctx.fillRect(px, py, pd.w, 16);
-      ctx.fillStyle = 'rgba(255,255,255,0.52)';
+      ctx.fillStyle = 'rgba(205,205,205,0.24)';
+      ctx.fillRect(px, py, pd.w, 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
       ctx.fillRect(px + 4, py, pd.w - 8, 1.5);
-
-      // Clip reflection strictly inside the puddle bounds & reflect the Shadow Cat!
-      if (!state.dead && cat.x + cat.w > pd.x - 10 && cat.x < pd.x + pd.w + 10 && Math.abs(cat.yBottom - pd.y) < 42) {
-        ctx.beginPath(); ctx.rect(px, py, pd.w, 34); ctx.clip();
+      if (!state.dead && cat.x + cat.w > pd.x - 10 && cat.x < pd.x + pd.w + 10 && Math.abs(cat.yBottom - pd.y) < 40) {
+        ctx.save(); ctx.beginPath(); ctx.rect(px, py, pd.w, 32); ctx.clip();
         drawShadowCat(true, py + (cat.yBottom - pd.y) * 0.6 + 2);
+        ctx.restore();
       }
-      ctx.restore();
     });
 
-    // Puddle ripples
-    state.ripples.forEach(rp => {
-      ctx.strokeStyle = `rgba(255,255,255,${rp.a * 0.55})`;
+    // Water Ripples
+    if (state.ripples.length) {
       ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.ellipse(wxToSx(rp.wx), wyToSy(rp.y) + 2, rp.r, rp.r * 0.22, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    });
+      state.ripples.forEach(rp => {
+        ctx.strokeStyle = `rgba(255,255,255,${rp.a * 0.55})`;
+        ctx.beginPath();
+        ctx.ellipse(wxToSx(rp.wx), wyToSy(rp.y) + 2, rp.r, rp.r * 0.22, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+    }
 
-    // Crumbling Moss Bridges
+    // Crumbling Bridges
     cur.bridges.forEach(b => {
       if (b.state === 'gone') return;
       const sx = wxToSx(b.x) + b.shake, sy = wyToSy(b.yBottom + b.h);
-      ctx.fillStyle = '#0c0c0c'; ctx.fillRect(sx, sy, b.w, b.h);
-      ctx.fillStyle = 'rgba(255,255,255,0.34)'; ctx.fillRect(sx, sy, b.w, 2.5);
-      // Plank seams
-      ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.2;
+      ctx.fillStyle = '#0d0d0d'; ctx.fillRect(sx, sy, b.w, b.h);
+      ctx.fillStyle = 'rgba(255,255,255,0.36)'; ctx.fillRect(sx, sy, b.w, 2.5);
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.2;
+      ctx.beginPath();
       for (let i = 1; i < 4; i++) {
-        ctx.beginPath(); ctx.moveTo(sx + (i * b.w) / 4, sy); ctx.lineTo(sx + (i * b.w) / 4, sy + b.h); ctx.stroke();
+        ctx.moveTo(sx + (i * b.w) / 4, sy); ctx.lineTo(sx + (i * b.w) / 4, sy + b.h);
       }
+      ctx.stroke();
     });
 
-    // Counterweight Moving Lifts
+    // Counterweight Lifts
     cur.lifts.forEach(l => {
       const sx = wxToSx(l.x), syTop = wyToSy(l.yTop);
-      // Twin taut steel suspension cables
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(sx + 10, 0); ctx.lineTo(sx + 10, syTop);
       ctx.moveTo(sx + l.w - 10, 0); ctx.lineTo(sx + l.w - 10, syTop);
       ctx.stroke();
-      // Heavy iron lift deck
       ctx.fillStyle = '#0a0a0a'; ctx.fillRect(sx, syTop, l.w, l.h);
-      ctx.strokeStyle = 'rgba(255,255,255,0.44)'; ctx.lineWidth = 1.8;
+      ctx.strokeStyle = 'rgba(255,255,255,0.46)'; ctx.lineWidth = 1.8;
       ctx.strokeRect(sx + 1, syTop + 1, l.w - 2, l.h - 2);
     });
 
-    // Glowing Wires connecting Plates -> Gates
-    cur.plates.forEach(pl => {
-      const gt = cur.gates.find(g => g.id === pl.id);
-      if (!gt) return;
-      const px = wxToSx(pl.x + pl.w / 2), py = wyToSy(pl.yBottom);
-      const gx = wxToSx(gt.x + gt.w / 2), gy = wyToSy(gt.yBottom + gt.h + 16);
-      ctx.strokeStyle = pl.pressed ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.34)';
-      ctx.lineWidth = pl.pressed ? 2.6 : 1.6;
-      ctx.beginPath();
-      ctx.moveTo(px, py + 2);
-      ctx.lineTo(px, py + 15);
-      ctx.lineTo(gx, py + 15);
-      ctx.lineTo(gx, gy);
-      ctx.stroke();
-
-      // Pressure plate slab
-      const sy = wyToSy(pl.yBottom + (pl.pressed ? 3 : 8));
-      ctx.fillStyle = pl.pressed ? '#ffffff' : 'rgba(240,240,240,0.72)';
-      ctx.fillRect(wxToSx(pl.x), sy, pl.w, pl.pressed ? 3 : 8);
+    // Iron Ceiling Crushers
+    cur.crushers.forEach(cr => {
+      const sx = wxToSx(cr.x), syBot = wyToSy(cr.yBottom);
+      if (sx + cr.w < -20 || sx > VW + 20) return;
+      // Piston shaft up to ceiling
+      ctx.fillStyle = '#080808';
+      ctx.fillRect(sx + cr.w * 0.35, 0, cr.w * 0.3, syBot - 52);
+      // Heavy iron crusher head
+      ctx.fillStyle = '#070707';
+      ctx.fillRect(sx, syBot - 56, cr.w, 56);
+      ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 1.6;
+      ctx.strokeRect(sx + 1, syBot - 55, cr.w - 2, 54);
+      // Hazard teeth rim along bottom slamming face
+      ctx.fillStyle = 'rgba(255,255,255,0.58)';
+      ctx.fillRect(sx + 3, syBot - 3, cr.w - 6, 3);
     });
 
-    // Heavy Stone / Iron Gates
+    // Glowing Wires + Pressure Plates (with Timed Countdown Indicator!)
+    cur.plates.forEach(pl => {
+      const gt = cur.gates.find(g => g.id === pl.id);
+      if (gt) {
+        const px = wxToSx(pl.x + pl.w/2), py = wyToSy(pl.yBottom);
+        const gx = wxToSx(gt.x + gt.w/2), gy = wyToSy(gt.yBottom + gt.h + 16);
+        ctx.strokeStyle = pl.pressed ? 'rgba(255,255,255,0.94)' : 'rgba(255,255,255,0.34)';
+        ctx.lineWidth = pl.pressed ? 2.6 : 1.6;
+        ctx.beginPath();
+        ctx.moveTo(px, py + 2); ctx.lineTo(px, py + 15);
+        ctx.lineTo(gx, py + 15); ctx.lineTo(gx, gy);
+        ctx.stroke();
+      }
+      const sx = wxToSx(pl.x), sy = wyToSy(pl.yBottom + (pl.pressed ? 3 : 8));
+      ctx.fillStyle = pl.pressed ? '#ffffff' : 'rgba(240,240,240,0.72)';
+      ctx.fillRect(sx, sy, pl.w, pl.pressed ? 3 : 8);
+      // Timed switch shrinking white progress bar!
+      if (pl.timed > 0 && pl.timer > 0) {
+        const frac = pl.timer / pl.timed;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(sx, sy - 9, pl.w * frac, 3);
+      }
+    });
+
+    // Stone / Iron Gates
     cur.gates.forEach(g => {
       const sx = wxToSx(g.x), lift = g.openAmt * 98;
       const syTop = wyToSy(g.yBottom + lift + g.h);
@@ -1575,27 +1823,41 @@
       ctx.fillStyle = '#0c0c0c';
       ctx.fillRect(sx, syTop, g.w, g.h);
       ctx.strokeStyle = g.openAmt > 0.2 ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.3)';
-      ctx.lineWidth = 1.6;
-      ctx.strokeRect(sx + 1, syTop + 1, g.w - 2, g.h - 2);
+      ctx.lineWidth = 1.6; ctx.strokeRect(sx + 1, syTop + 1, g.w - 2, g.h - 2);
     });
 
-    // Detailed Weathered Wooden Crates (with corner brackets & subtle contact AO)
+    // Wooden Crates (buoyant crates have a subtle pale double-plank trim!)
     cur.crates.forEach(c => {
       const sx = wxToSx(c.x), sy = wyToSy(c.yBottom + c.h);
       if (sx + c.w < -20 || sx > VW + 20) return;
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.fillRect(sx - 3, sy + c.h - 2, c.w + 6, 4);
       ctx.fillStyle = '#0e0e0e';
       ctx.fillRect(sx, sy, c.w, c.h);
-      ctx.strokeStyle = 'rgba(245,245,245,0.48)'; ctx.lineWidth = 1.8;
-      ctx.strokeRect(sx + 1, sy + 1, c.w - 2, c.h - 2);
+      ctx.strokeStyle = c.buoyant ? 'rgba(255,255,255,0.62)' : 'rgba(245,245,245,0.46)';
+      ctx.lineWidth = 1.8; ctx.strokeRect(sx + 1, sy + 1, c.w - 2, c.h - 2);
       ctx.beginPath();
       ctx.moveTo(sx + 5, sy + 5); ctx.lineTo(sx + c.w - 5, sy + c.h - 5);
       ctx.moveTo(sx + c.w - 5, sy + 5); ctx.lineTo(sx + 5, sy + c.h - 5);
       ctx.stroke();
-      // Iron corner rivets
       ctx.fillStyle = 'rgba(255,255,255,0.65)';
-      [[4,4],[c.w-6,4],[4,c.h-6],[c.w-6,c.h-6]].forEach(([dx,dy]) => ctx.fillRect(sx + dx, sy + dy, 2.5, 2.5));
+      ctx.fillRect(sx + 4, sy + 4, 2.5, 2.5); ctx.fillRect(sx + c.w - 6, sy + 4, 2.5, 2.5);
+      ctx.fillRect(sx + 4, sy + c.h - 6, 2.5, 2.5); ctx.fillRect(sx + c.w - 6, sy + c.h - 6, 2.5, 2.5);
+    });
+
+    // Rolling Boulders
+    cur.boulders.forEach(b => {
+      if (b.state === 'broken') return;
+      const sx = wxToSx(b.x), cy = wyToSy(b.y);
+      if (sx < -60 || sx > VW + 60) return;
+      if (b.state === 'hanging') {
+        ctx.strokeStyle = '#070707'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, cy); ctx.stroke();
+      }
+      ctx.save(); ctx.translate(sx, cy); ctx.rotate(b.rot);
+      ctx.fillStyle = '#080808'; ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Jagged stone facet line so rotation reads crisply!
+      ctx.beginPath(); ctx.moveTo(-b.r * 0.6, -4); ctx.lineTo(b.r * 0.5, 6); ctx.stroke();
+      ctx.restore();
     });
 
     // Bear Traps
@@ -1603,8 +1865,9 @@
       const sx = wxToSx(tr.x), sy = wyToSy(tr.yBottom);
       if (sx + tr.w < -20 || sx > VW + 20) return;
       ctx.fillStyle = '#050505'; ctx.fillRect(sx, sy - 4, tr.w, 5);
-      ctx.strokeStyle = 'rgba(255,255,255,0.62)'; ctx.lineWidth = 1.5;
-      const jaw = tr.snapped ? 0.14 : 0.96;
+      ctx.strokeStyle = tr.disarmed ? 'rgba(180,180,180,0.3)' : 'rgba(255,255,255,0.68)';
+      ctx.lineWidth = 1.5;
+      const jaw = (tr.snapped || tr.disarmed) ? 0.14 : 0.96;
       for (const dir of [-1, 1]) {
         ctx.save(); ctx.translate(sx + tr.w/2 + dir * 12, sy - 3); ctx.rotate(dir * (Math.PI/2 - jaw));
         ctx.fillStyle = '#050505';
@@ -1618,10 +1881,10 @@
       const bp = getSawPos(s);
       const ax = wxToSx(s.ax), ay = wyToSy(s.ay);
       const bx = wxToSx(bp.x), by = wyToSy(bp.y);
-      ctx.strokeStyle = '#090909'; ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#080808'; ctx.lineWidth = 3.4;
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-      ctx.save(); ctx.translate(bx, by); ctx.rotate(state.time * 8.5);
-      ctx.fillStyle = '#050505'; ctx.strokeStyle = 'rgba(255,255,255,0.52)'; ctx.lineWidth = 1.5;
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(state.time * 9);
+      ctx.fillStyle = '#050505'; ctx.strokeStyle = 'rgba(255,255,255,0.56)'; ctx.lineWidth = 1.5;
       ctx.beginPath();
       const teeth = 12;
       for (let i = 0; i < teeth * 2; i++) {
@@ -1629,83 +1892,63 @@
         if (i === 0) ctx.moveTo(Math.cos(a)*r, Math.sin(a)*r); else ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
       }
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.38)'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     });
 
-    // Silhouette Crows (perched or flapping away!)
+    // Startled Crows
     cur.crows.forEach(cr => {
       const cx = wxToSx(cr.x), cy = wyToSy(cr.y);
-      if (cx < -60 || cx > VW + 60) return;
-      ctx.save(); ctx.translate(cx, cy);
+      if (cx < -50 || cx > VW + 50) return;
       ctx.fillStyle = '#040404'; ctx.strokeStyle = '#040404'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
       if (!cr.flying) {
-        ctx.beginPath(); ctx.ellipse(0, -7, 6.5, 4.2, -0.25, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.arc(5, -11, 3.2, 0, Math.PI * 2); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(7, -11); ctx.lineTo(11, -10); ctx.lineTo(7, -9); ctx.fill();
-        ctx.beginPath(); ctx.moveTo(-1, -4); ctx.lineTo(-1, 0); ctx.moveTo(2, -4); ctx.lineTo(2, 0); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(cx, cy - 7, 6.5, 4.2, -0.25, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + 5, cy - 11, 3.2, 0, Math.PI * 2); ctx.fill();
       } else {
         const fl = Math.sin(cr.wing) * 9;
-        ctx.beginPath(); ctx.moveTo(-10, fl); ctx.quadraticCurveTo(-4, -5, 0, 0);
-        ctx.quadraticCurveTo(4, -5, 10, fl); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - 10, cy + fl); ctx.quadraticCurveTo(cx - 4, cy - 5, cx, cy);
+        ctx.quadraticCurveTo(cx + 4, cy - 5, cx + 10, cy + fl); ctx.stroke();
       }
-      ctx.restore();
     });
 
-    // Chapter I Firefly Guide
-    if (cur.def.firefly && cat.x < 390) {
-      const f = cur.def.firefly;
-      const fx = wxToSx(f.x + Math.sin(state.time * 1.4) * 28);
-      const fy = wyToSy(f.y + Math.cos(state.time * 2.1) * 14);
-      const fg = ctx.createRadialGradient(fx, fy, 1, fx, fy, 22);
-      fg.addColorStop(0, 'rgba(255,255,255,0.96)'); fg.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, 22, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(fx, fy, 2.3, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // Shadow Cat Protagonist!
+    // Shadow Cat!
     if (!state.dead) drawShadowCat(false, 0);
 
     // Particles
-    state.particles.forEach(p => {
+    for (let i = 0; i < state.particles.length; i++) {
+      const p = state.particles[i];
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.color;
       ctx.beginPath(); ctx.arc(wxToSx(p.wx), wyToSy(p.y), p.r, 0, Math.PI * 2); ctx.fill();
-    });
+    }
     ctx.globalAlpha = 1;
 
-    // Monochrome Limbo Rain (Chapter III)
+    // Batched Monochrome Rain (single stroke call!)
     if (cur.def.weather === 'rain') {
       ctx.strokeStyle = 'rgba(235,235,235,0.28)'; ctx.lineWidth = 1.1;
       ctx.beginPath();
-      raindrops.forEach(r => {
-        ctx.moveTo(r.x, r.y);
-        ctx.lineTo(r.x - r.len * 0.22, r.y + r.len);
-      });
+      for (let i = 0; i < raindrops.length; i++) {
+        const r = raindrops[i];
+        ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - r.len * 0.22, r.y + r.len);
+      }
       ctx.stroke();
     }
 
-    // Floating Spores / Ash
-    motes.forEach(m => {
-      ctx.fillStyle = `rgba(252,252,252,${cur.def.weather === 'lunar' ? m.a * 1.4 : m.a})`;
-      ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
-    });
+    // Floating Spores
+    ctx.fillStyle = 'rgba(250,250,250,0.34)';
+    ctx.beginPath();
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i];
+      ctx.moveTo(m.x + m.r, m.y); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+    }
+    ctx.fill();
 
-    // 6. Sweeping Blurred Dark Foreground Silhouettes (2.5D Depth!)
+    // Blurred Foreground Trunks
     drawTrees(fgTrees, 1.38, 'rgba(3,3,3,0.9)', false);
 
-    // Subtle 35mm Film Grain
-    ctx.save(); ctx.globalAlpha = 0.085;
-    const gx2 = -Math.floor(Math.random() * 110), gy2 = -Math.floor(Math.random() * 110);
-    ctx.translate(gx2, gy2); ctx.fillStyle = ctx.createPattern(grainCanvas, 'repeat');
-    ctx.fillRect(-gx2, -gy2, VW + 110, VH + 110);
-    ctx.restore();
-
-    // Soft Limbo Vignette
-    const vig = ctx.createRadialGradient(VW * 0.5, GROUND_Y * 0.62, VW * 0.28, VW * 0.5, VH * 0.48, VH * 0.68);
-    vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1, 'rgba(0,0,0,0.82)');
-    ctx.fillStyle = vig; ctx.fillRect(0, 0, VW, VH);
+    // Pre-rendered Cached Vignette (1 fast drawImage!)
+    ctx.drawImage(vigCache, 0, 0);
 
     if (state.fade > 0) {
       ctx.fillStyle = `rgba(0,0,0,${state.fade})`; ctx.fillRect(0, 0, VW, VH);
@@ -1713,9 +1956,17 @@
     ctx.restore();
   }
 
+  // Fixed-timestep RAF loop
+  let lastT = performance.now(), acc = 0;
   function loop(now) {
-    const rawDt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
-    update(rawDt); draw();
+    const rawDt = Math.min((now - lastT) / 1000, 0.06);
+    lastT = now;
+    acc += rawDt;
+    while (acc >= FIXED_DT) {
+      step(FIXED_DT);
+      acc -= FIXED_DT;
+    }
+    draw();
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
