@@ -339,22 +339,55 @@ CHAPTERS.forEach((ch, idx) => {
   (ch.traps || []).forEach((t, i) => hz.push({ type: 'trap', i, x1: t.x, x2: t.x + t.w, y: t.yBottom }));
   (ch.spikes || []).forEach((s, i) => hz.push({ type: 'spike', i, x1: s.x, x2: s.x + s.w, y: s.yBottom }));
   (ch.crushers || []).forEach((c, i) => hz.push({ type: 'crusher', i, x1: c.x, x2: c.x + c.w, y: c.baseY }));
-  (ch.spiders || []).forEach((s, i) => hz.push({ type: 'spider', i, x1: s.x - 16, x2: s.x + 16, y: s.baseY }));
+  (ch.spiders || []).forEach((s, i) => hz.push({ type: 'spider', i, x1: s.x - 10, x2: s.x + 10, cx: s.x, y: s.baseY }));
+  (ch.icicles || []).forEach((ic, i) => hz.push({ type: 'icicle', i, x1: ic.x - 10, x2: ic.x + 10, cx: ic.x, y: ic.baseY }));
   (ch.saws || []).forEach((s, i) => {
     const effAng = s.maxAng * lerp(1, 1.04, D);
     const reach = Math.sin(effAng) * s.len + s.r;
     hz.push({ type: 'saw', i, x1: s.ax - reach, x2: s.ax + reach, y: s.ay - s.len - s.r });
   });
+  // Strict Spider Bait Runway & Safe-Landing Check (>=105px before, >=90px after, >=130px between spiders)
+  (ch.spiders || []).forEach((sp, si) => {
+    const floor = ch.solids.find(s => s.x <= sp.x && s.x + s.w >= sp.x && Math.abs(solidTop(s) - sp.baseY) <= 2);
+    if (floor) {
+      if (sp.x - floor.x < 105) fail(`${tag} Spider${si}@${sp.x}: too close (${sp.x - floor.x}px) after cliff edge ${floor.x}`);
+      if ((floor.x + floor.w) - sp.x < 90) fail(`${tag} Spider${si}@${sp.x}: too close (${(floor.x + floor.w) - sp.x}px) before cliff edge ${floor.x + floor.w}`);
+    }
+    hz.forEach(h => {
+      if (h.type === 'spider' && h.i === si) return;
+      if (Math.abs(h.y - sp.baseY) > 65) return;
+      const minLeft = h.type === 'spider' ? 130 : 105;
+      const minRight = h.type === 'spider' ? 130 : 90;
+      if (h.x2 <= sp.x && sp.x - h.x2 < minLeft) {
+        fail(`${tag} Spider${si}@${sp.x}: unfair combo (${Math.round(sp.x - h.x2)}px) after ${h.type}${h.i}`);
+      } else if (h.x1 >= sp.x && h.x1 - sp.x < minRight) {
+        fail(`${tag} Spider${si}@${sp.x}: unfair combo (${Math.round(h.x1 - sp.x)}px) before ${h.type}${h.i}`);
+      } else if (h.x1 < sp.x && h.x2 > sp.x) {
+        fail(`${tag} Spider${si}@${sp.x}: directly inside ${h.type}${h.i}`);
+      }
+    });
+  });
+  // Strict Safe Landing Zone Check (>=50px clean floor between any two adjacent floor hazards)
   for (let i = 0; i < hz.length; i++) {
     for (let j = i + 1; j < hz.length; j++) {
       const a = hz[i], b = hz[j];
+      if (a.type === 'spider' || b.type === 'spider') continue;
       if (Math.abs(a.y - b.y) > 65) continue;
-      const overlap = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
-      if (overlap > -18) {
-        fail(`${tag}: unfair hazard overlap ${a.type}${a.i} & ${b.type}${b.i} (gap=${Math.round(-overlap)}px)`);
+      const gap = Math.max(a.x1, b.x1) - Math.min(a.x2, b.x2);
+      if (gap < 50) {
+        fail(`${tag}: tight landing (${Math.round(gap)}px) between ${a.type}${a.i} & ${b.type}${b.i}`);
       }
     }
   }
+  // Trap/Spike cliff-edge clearance (>=55px from chasm edge)
+  [...(ch.traps || []).map((t, i) => ({ type: 'trap', i, x1: t.x, x2: t.x + t.w, y: t.yBottom })),
+   ...(ch.spikes || []).map((s, i) => ({ type: 'spike', i, x1: s.x, x2: s.x + s.w, y: s.yBottom }))].forEach(h => {
+    const floor = ch.solids.find(s => s.x <= h.x1 && s.x + s.w >= h.x2 && Math.abs(solidTop(s) - h.y) <= 2);
+    if (floor) {
+      if (h.x1 - floor.x < 55) fail(`${tag} ${h.type}${h.i}@${h.x1}: too close (${h.x1 - floor.x}px) after cliff edge`);
+      if ((floor.x + floor.w) - h.x2 < 55) fail(`${tag} ${h.type}${h.i}@${h.x1}: too close (${(floor.x + floor.w) - h.x2}px) before cliff edge`);
+    }
+  });
   (ch.levers || []).forEach((lv, i) => {
     hz.forEach(h => {
       if (Math.abs(h.y - lv.yBottom) < 60 && lv.x >= h.x1 - 25 && lv.x <= h.x2 + 25) {
@@ -395,7 +428,7 @@ for (let i = 1; i < diffReport.length; i++) {
   }
 }
 
-console.log(`UMBRA v11 Validation Summary:`);
+console.log(`UMBRA v12 Validation Summary:`);
 console.log(`  Levels: ${CHAPTERS.length} | Stages: ${totalStages} | Checkpoints: ${totalCps} | Shards: ${totalShards}`);
 console.log(`  Total World Length: ${totalWorldW.toLocaleString()}px (~${(totalWorldW / 200).toFixed(0)}s pure sprint, ~25–45 min real gameplay)`);
 console.log(`  Progressive Difficulty Curve (100% Passable):`);

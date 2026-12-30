@@ -1,17 +1,17 @@
-# UMBRA — El Gato de Sombras (Edición Play Store · v11)
+# UMBRA — El Gato de Sombras (Edición Play Store · v12)
 
 Aventura indie vertical (`9:16`) de plataformas y puzles en siluetas monocromáticas estilo *Limbo*, protagonizada por **Noctis** (el gato de sombras) en su búsqueda de **Alba** a través de un bosque sumergido en el eclipse.
 
 Construido con **HTML5 Canvas (60fps reales sin dependencias) + Web Audio procedural + Capacitor**, listo para web móvil (iOS/Android) y empaquetado `.aab` para **Google Play Store**.
 
 ## Jugar en vivo
-- **GitHub Pages:** https://oscarlugocar-lang.github.io/umbra-game/?v=11
+- **GitHub Pages:** https://oscarlugocar-lang.github.io/umbra-game/?v=12
 
 ### Controles
 - **Móvil (vertical 9:16, sin zoom accidental en iPhone/Android):** `◀ ▶` para moverte, `SALTAR` para saltar, `✋ JALAR` (aparece junto a una caja) para arrastrar cajas, `↻` para reaparecer en el **último checkpoint**.
 - **Teclado (escritorio):** `A`/`D` o `←`/`→` mover, `Espacio`/`W`/`↑` saltar, `E`/`Shift` jalar cajas, `R` volver al último checkpoint.
 
-## Contenido (v11 · Edición Play Store · 10 Niveles · 30 Stages · 40 Checkpoints)
+## Contenido (v12 · Edición Play Store · 10 Niveles · 30 Stages · 40 Checkpoints)
 Cada nivel abarca **~5,640–5,940 px** (**58,220 px en total**) divididos en **3 Stages distintos** unidos por **arcos de piedra**, barra superior segmentada en 3 Stages, selector directo con estrellas de dificultad (`★☆☆☆☆` a `★★★★★`) y **8 biomas visuales** (`Bosque`, `Gruta con cristales`, `Lluvia`, `Tormenta con relámpagos ramificados`, `Cumbre Nevada`, `Fábrica con chimeneas y engranajes`, `Bosque de Telarañas` y `Santuario con agujas góticas`).
 
 ### Gráficos, efectos y pasabilidad 100 % verificada
