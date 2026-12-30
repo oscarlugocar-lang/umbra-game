@@ -88,11 +88,16 @@ const CHAPTERS = [
     ],
     traps: [{ x: 5365, yBottom: 112, w: 34, h: 12 }],
     boulders: [], crushers: [], waters: [], lifts: [], hLifts: [], saws: [], spiders: [], plates: [], gates: [],
+    searchlights: [
+      { ax: 4300, ay: 340, len: 310, spread: 0.14, maxAng: 0.48, speed: 0.58, phase: 0 }
+    ],
     puddles: [{ x: 140, y: 0, w: 125 }, { x: 3940, y: 112, w: 120 }, { x: 5175, y: 112, w: 115 }],
     crows: [{ x: 575, y: 0 }, { x: 4480, y: 112 }, { x: 5450, y: 112 }],
     props: [
+      { type: 'sign', x: 195, y: 0 },
       { type: 'ruin', x: 270, y: 0, h: 82 }, { type: 'arch', x: 1430, y: 0, h: 104 },
-      { type: 'fence', x: 3955, y: 112, w: 80 }, { type: 'ruin', x: 5120, y: 112, h: 90 }
+      { type: 'fence', x: 3955, y: 112, w: 80 }, { type: 'banner', x: 4220, y: 112, h: 74 },
+      { type: 'ruin', x: 5120, y: 112, h: 90 }
     ],
     exit: { x: 5525, y: 112 }
   },
@@ -386,10 +391,14 @@ const CHAPTERS = [
       { x: 4110, yBottom: 0, w: 34, h: 12 }
     ],
     boulders: [], waters: [], bridges: [], springs: [], icicles: [], spiders: [],
+    searchlights: [
+      { ax: 4320, ay: 300, len: 330, spread: 0.15, maxAng: 0.52, speed: 0.72, phase: 0.6 }
+    ],
     puddles: [{ x: 135, y: 0, w: 95 }, { x: 4020, y: 0, w: 105 }],
     crows: [{ x: 685, y: 0 }, { x: 2500, y: 148 }, { x: 5460, y: 0 }],
     props: [
       { type: 'gear', x: 460, y: 235, r: 48 }, { type: 'gear', x: 1530, y: 235, r: 52 },
+      { type: 'banner', x: 3910, y: 0, h: 78 },
       { type: 'ruin', x: 3770, y: 0, h: 86 }, { type: 'arch', x: 5640, y: 0, h: 108 }
     ],
     exit: { x: 5725, y: 0 }
@@ -589,10 +598,14 @@ const CHAPTERS = [
       { x: 3720, yBottom: 64, w: 34, h: 12 }
     ],
     crates: [], waters: [], bridges: [], lifts: [], vents: [], springs: [], icicles: [], spiders: [],
+    searchlights: [
+      { ax: 4580, ay: 340, len: 320, spread: 0.14, maxAng: 0.56, speed: 0.80, phase: 1.2 }
+    ],
     puddles: [{ x: 125, y: 0, w: 100 }, { x: 2055, y: 64, w: 90 }, { x: 5510, y: 64, w: 90 }],
     crows: [{ x: 660, y: 0 }, { x: 3100, y: 64 }, { x: 5680, y: 64 }],
     props: [
       { type: 'gear', x: 470, y: 230, r: 58 }, { type: 'gear', x: 2360, y: 295, r: 52 },
+      { type: 'banner', x: 4320, y: 64, h: 82 },
       { type: 'arch', x: 5690, y: 64, h: 108 }
     ],
     exit: { x: 5770, y: 64 }
@@ -1012,11 +1025,16 @@ const CHAPTERS = [
       { x: 3040, yBottom: 0, w: 34, h: 12 }
     ],
     waters: [], vents: [], springs: [], gates: [],
+    searchlights: [
+      { ax: 4720, ay: 340, len: 360, spread: 0.14, maxAng: 0.50, speed: 0.85, phase: 0.3 }
+    ],
     puddles: [{ x: 115, y: 0, w: 105 }, { x: 5185, y: 0, w: 520 }],
     crows: [{ x: 1085, y: 0 }, { x: 4780, y: 148 }],
     props: [
       { type: 'arch', x: 165, y: 0, h: 104 },
+      { type: 'banner', x: 5270, y: 0, h: 96 },
       { type: 'arch', x: 5360, y: 0, h: 142 },
+      { type: 'banner', x: 5560, y: 0, h: 96 },
       { type: 'arch', x: 5645, y: 0, h: 142 }
     ],
     exit: null

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#050505" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Cpath d='M16 28 L20 14 L28 24 L36 24 L44 14 L48 28 Q48 46 32 46 Q16 46 16 28Z' fill='%23181818'/%3E%3Ccircle cx='25' cy='32' r='3.5' fill='%23fff'/%3E%3Ccircle cx='39' cy='32' r='3.5' fill='%23fff'/%3E%3C/svg%3E" />
-<title>UMBRA v13 — Edición Play Store · Texturas &amp; Luz 2.5D</title>
+<title>UMBRA v14 — Edición Play Store · Mundo Vivo &amp; Sigilo Limbo</title>
 <style>
   * {
     box-sizing: border-box; margin: 0; padding: 0;
@@ -485,11 +485,16 @@ const CHAPTERS = [
     ],
     traps: [{ x: 5365, yBottom: 112, w: 34, h: 12 }],
     boulders: [], crushers: [], waters: [], lifts: [], hLifts: [], saws: [], spiders: [], plates: [], gates: [],
+    searchlights: [
+      { ax: 4300, ay: 340, len: 310, spread: 0.14, maxAng: 0.48, speed: 0.58, phase: 0 }
+    ],
     puddles: [{ x: 140, y: 0, w: 125 }, { x: 3940, y: 112, w: 120 }, { x: 5175, y: 112, w: 115 }],
     crows: [{ x: 575, y: 0 }, { x: 4480, y: 112 }, { x: 5450, y: 112 }],
     props: [
+      { type: 'sign', x: 195, y: 0 },
       { type: 'ruin', x: 270, y: 0, h: 82 }, { type: 'arch', x: 1430, y: 0, h: 104 },
-      { type: 'fence', x: 3955, y: 112, w: 80 }, { type: 'ruin', x: 5120, y: 112, h: 90 }
+      { type: 'fence', x: 3955, y: 112, w: 80 }, { type: 'banner', x: 4220, y: 112, h: 74 },
+      { type: 'ruin', x: 5120, y: 112, h: 90 }
     ],
     exit: { x: 5525, y: 112 }
   },
@@ -783,10 +788,14 @@ const CHAPTERS = [
       { x: 4110, yBottom: 0, w: 34, h: 12 }
     ],
     boulders: [], waters: [], bridges: [], springs: [], icicles: [], spiders: [],
+    searchlights: [
+      { ax: 4320, ay: 300, len: 330, spread: 0.15, maxAng: 0.52, speed: 0.72, phase: 0.6 }
+    ],
     puddles: [{ x: 135, y: 0, w: 95 }, { x: 4020, y: 0, w: 105 }],
     crows: [{ x: 685, y: 0 }, { x: 2500, y: 148 }, { x: 5460, y: 0 }],
     props: [
       { type: 'gear', x: 460, y: 235, r: 48 }, { type: 'gear', x: 1530, y: 235, r: 52 },
+      { type: 'banner', x: 3910, y: 0, h: 78 },
       { type: 'ruin', x: 3770, y: 0, h: 86 }, { type: 'arch', x: 5640, y: 0, h: 108 }
     ],
     exit: { x: 5725, y: 0 }
@@ -986,10 +995,14 @@ const CHAPTERS = [
       { x: 3720, yBottom: 64, w: 34, h: 12 }
     ],
     crates: [], waters: [], bridges: [], lifts: [], vents: [], springs: [], icicles: [], spiders: [],
+    searchlights: [
+      { ax: 4580, ay: 340, len: 320, spread: 0.14, maxAng: 0.56, speed: 0.80, phase: 1.2 }
+    ],
     puddles: [{ x: 125, y: 0, w: 100 }, { x: 2055, y: 64, w: 90 }, { x: 5510, y: 64, w: 90 }],
     crows: [{ x: 660, y: 0 }, { x: 3100, y: 64 }, { x: 5680, y: 64 }],
     props: [
       { type: 'gear', x: 470, y: 230, r: 58 }, { type: 'gear', x: 2360, y: 295, r: 52 },
+      { type: 'banner', x: 4320, y: 64, h: 82 },
       { type: 'arch', x: 5690, y: 64, h: 108 }
     ],
     exit: { x: 5770, y: 64 }
@@ -1409,11 +1422,16 @@ const CHAPTERS = [
       { x: 3040, yBottom: 0, w: 34, h: 12 }
     ],
     waters: [], vents: [], springs: [], gates: [],
+    searchlights: [
+      { ax: 4720, ay: 340, len: 360, spread: 0.14, maxAng: 0.50, speed: 0.85, phase: 0.3 }
+    ],
     puddles: [{ x: 115, y: 0, w: 105 }, { x: 5185, y: 0, w: 520 }],
     crows: [{ x: 1085, y: 0 }, { x: 4780, y: 148 }],
     props: [
       { type: 'arch', x: 165, y: 0, h: 104 },
+      { type: 'banner', x: 5270, y: 0, h: 96 },
       { type: 'arch', x: 5360, y: 0, h: 142 },
+      { type: 'banner', x: 5560, y: 0, h: 96 },
       { type: 'arch', x: 5645, y: 0, h: 142 }
     ],
     exit: null
@@ -2006,6 +2024,7 @@ const CHAPTERS = [
     pushing: false, grabbing: null, nearCrate: null,
     runPhase: 0, stepTimer: 0, blinkTimer: 2.5, blink: false,
     earTwitch: 0, squashX: 1, squashY: 1,
+    lightExposure: 0, inLight: false, tailAng: 0, tailVel: 0,
     onLift: null, onHLift: null, onSwing: null
   };
 
@@ -2195,7 +2214,8 @@ const CHAPTERS = [
       springs: (def.springs || []).map(spg => ({ ...spg, squash: 0 })),
       icicles: (def.icicles || []).map(ic => ({ ...ic, y: ic.topY, state: 'hanging', timer: 0, vy: 0 })),
       saws: (def.saws || []).map(s => ({ ...s, speed: s.speed * diff.sawSpeedMul, maxAng: s.maxAng * diff.sawAngMul })),
-      spiders: (def.spiders || []).map(sp2 => ({ ...sp2, state: 'idle', timer: 0, tipY: sp2.baseY + 205 })),
+      spiders: (def.spiders || []).map(sp2 => ({ ...sp2, state: 'idle', timer: 0, tipY: sp2.baseY + 205, crackAlpha: 0 })),
+      searchlights: (def.searchlights || []).map(sl => ({ ...sl, curAng: 0, alert: 0 })),
       plates: (def.plates || []).map(p => ({ ...p, timed: p.timed > 0 ? +(p.timed * diff.timedMul).toFixed(2) : 0, pressed: false, wasPressed: false, latched: false, timer: 0, tickAcc: 0 })),
       gates: (def.gates || []).map(g => ({ ...g, openAmt: 0 })),
       puddles: (def.puddles || []).map(p => ({ ...p })),
@@ -2210,6 +2230,7 @@ const CHAPTERS = [
     cat.x = sp.x; cat.yBottom = sp.y + 2;
     cat.vx = 0; cat.vy = 0; cat.facing = 1;
     cat.grounded = false; cat.coyote = 0; cat.jumpBuffer = 0;
+    cat.lightExposure = 0; cat.inLight = false; cat.tailAng = 0; cat.tailVel = 0;
     cat.onLift = null; cat.onHLift = null; cat.onSwing = null; cat.grabbing = null; cat.nearCrate = null;
     state.dead = false; state.deathTimer = 0;
     state.transitioning = false; state.transTimer = 0;
@@ -2800,6 +2821,9 @@ const CHAPTERS = [
           cr.slammed = true;
           if (Math.abs(cat.x - cr.x) < 280) { state.shake = 6; Audio.slam(); spawnShockwave(cr.x + cr.w * 0.5, cr.baseY + 4, 48, 0.52); }
           spawnParticles(cr.x + cr.w * 0.5, cr.baseY + 3, 10, 'rgba(225,225,225,0.65)', 125, 0.38);
+          // Hydraulic side steam bursts
+          spawnParticles(cr.x + 2, cr.baseY + 14, 4, 'rgba(248,225,190,0.58)', 90, 0.42);
+          spawnParticles(cr.x + cr.w - 2, cr.baseY + 14, 4, 'rgba(248,225,190,0.58)', 90, 0.42);
         }
       } else {
         const t = (cyc - P.crusherSlamEnd) / Math.max(0.02, 1 - P.crusherSlamEnd);
@@ -2811,19 +2835,22 @@ const CHAPTERS = [
 
     // 5. Canopy Spider Strikes (0.95s telegraph Lv.I -> 0.48s Limbo-fast Lv.X!)
     cur.spiders.forEach(sp => {
+      if (sp.crackAlpha > 0) sp.crackAlpha = Math.max(0, sp.crackAlpha - dt * 0.35);
       const dx = Math.abs((cat.x + cat.w * 0.5) - sp.x);
       if (sp.state === 'idle') {
         sp.tipY = sp.baseY + 205 + Math.sin(state.time * 2.3 + sp.x) * 6;
         if (dx < P.spiderTriggerDx) { sp.state = 'telegraph'; sp.timer = P.spiderTelegraph; Audio.spider(); }
       } else if (sp.state === 'telegraph') {
         sp.timer -= dt; sp.tipY = sp.baseY + 195 + Math.sin(state.time * 72) * 5;
+        if (Math.random() < 0.45) spawnParticles(sp.x + (Math.random() - 0.5) * 18, sp.baseY + 225, 1, 'rgba(225,220,235,0.62)', 40, 0.55);
         if (sp.timer <= 0) sp.state = 'strike';
       } else if (sp.state === 'strike') {
         sp.tipY -= P.spiderStrikeSpd * dt;
         if (sp.tipY <= sp.baseY) {
-          sp.tipY = sp.baseY; sp.state = 'stuck'; sp.timer = P.spiderStuck;
+          sp.tipY = sp.baseY; sp.state = 'stuck'; sp.timer = P.spiderStuck; sp.crackAlpha = 1.0;
           state.shake = 7; Audio.slam();
-          spawnParticles(sp.x, sp.baseY + 4, 10, 'rgba(220,220,220,0.65)', 125, 0.38);
+          spawnShockwave(sp.x, sp.baseY + 4, 46, 0.58);
+          spawnParticles(sp.x, sp.baseY + 4, 12, 'rgba(220,220,220,0.68)', 135, 0.42);
         }
       } else if (sp.state === 'stuck') {
         sp.timer -= dt; if (sp.timer <= 0) sp.state = 'retract';
@@ -3153,8 +3180,54 @@ const CHAPTERS = [
     for (const s of cur.saws) {
       const bp = getSawPos(s);
       if (Math.hypot((cat.x + cat.w*0.5) - bp.x, (cat.yBottom + cat.h*0.5) - bp.y) < s.r + P.sawHitPad) { killCat(false); return; }
-      if (Math.random() < 0.12) spawnParticles(bp.x, bp.y - s.r * 0.6, 1, 'rgba(255,255,255,0.65)', 55, 0.24);
+      if (Math.random() < 0.22) spawnParticles(bp.x + (Math.random() - 0.5) * s.r * 0.6, bp.y - s.r * 0.55, 1, state.activeTheme === 'factory' ? 'rgba(255,212,135,0.85)' : 'rgba(255,255,255,0.72)', 85, 0.28);
     }
+
+    // 15b. NEW Limbo Signature Mechanic: Sweeping Searchlights (Shadow Stealth!)
+    cat.inLight = false;
+    if (cur.searchlights && cur.searchlights.length) {
+      const catCx = cat.x + cat.w * 0.5, catCy = cat.yBottom + cat.h * 0.5;
+      for (const sl of cur.searchlights) {
+        sl.curAng = Math.sin(state.time * (sl.speed || 0.72) + (sl.phase || 0)) * (sl.maxAng || 0.55);
+        const dirX = Math.sin(sl.curAng), dirY = -Math.cos(sl.curAng);
+        const vx = catCx - sl.ax, vy = catCy - sl.ay;
+        const proj = vx * dirX + vy * dirY;
+        const reach = sl.len || 360;
+        const halfSpread = (sl.spread || 0.16);
+        let hit = false;
+        if (proj > 20 && proj < reach) {
+          const perp = Math.abs(vx * -dirY + vy * dirX);
+          if (perp < proj * Math.tan(halfSpread)) {
+            // Check shadow cover: crates or overhanging solid ledges shield Noctis!
+            let shielded = false;
+            for (const c of cur.crates) {
+              const ccx = c.x + c.w * 0.5;
+              if (catCy < c.yBottom + c.h + 10 && Math.abs(catCx - ccx) < c.w * 0.5 + 16 && (sl.ax - catCx) * (ccx - catCx) >= -14) {
+                shielded = true; break;
+              }
+            }
+            if (!shielded) {
+              for (const s2 of cur.solids) {
+                if (s2.h < 60 && s2.yBottom > cat.yBottom + cat.h && s2.yBottom < sl.ay && catCx > s2.x - 4 && catCx < s2.x + s2.w + 4) {
+                  shielded = true; break;
+                }
+              }
+            }
+            if (!shielded) hit = true;
+          }
+        }
+        sl.alert = Math.max(0, Math.min(1, sl.alert + (hit ? dt * 3.8 : -dt * 2.2)));
+        if (hit) cat.inLight = true;
+      }
+    }
+    if (cat.inLight) {
+      cat.lightExposure = Math.min(1, cat.lightExposure + dt * 0.98);
+      if (Math.random() < 0.28) spawnParticles(cat.x + cat.w * 0.5, cat.yBottom + 14, 1, 'rgba(255,244,200,0.85)', 55, 0.25);
+      if (cat.lightExposure >= 1) { killCat(false); return; }
+    } else {
+      cat.lightExposure = Math.max(0, cat.lightExposure - dt * 1.45);
+    }
+
     for (const w of cur.waters) {
       if ((cat.x + cat.w * 0.5) > w.x + 6 && (cat.x + cat.w * 0.5) < w.x + w.w - 6 && cat.yBottom < w.lethalY) {
         killCat(true); return;
@@ -3186,9 +3259,14 @@ const CHAPTERS = [
       }
     }
 
-    // 18. Footsteps, Noctis Shadow-Wisp Trail & Camera
+    // 18. Footsteps (Surface-Specific Particles!), Tail Spring Physics, Trail & Camera
     cat.squashX += (1 - cat.squashX) * Math.min(1, dt * 14);
     cat.squashY += (1 - cat.squashY) * Math.min(1, dt * 14);
+    const tailTarget = (-cat.vx * 0.0022) + (cat.grounded ? 0 : Math.max(-0.55, Math.min(0.55, -cat.vy * 0.0012)));
+    cat.tailVel += (tailTarget - cat.tailAng) * 42 * dt;
+    cat.tailVel *= Math.pow(0.08, dt);
+    cat.tailAng = Math.max(-0.85, Math.min(0.85, cat.tailAng + cat.tailVel * dt));
+
     if ((Math.abs(cat.vx) > 90 || Math.abs(cat.vy) > 140) && Math.random() < 0.36) {
       if (state.catTrail.length > 10) state.catTrail.shift();
       state.catTrail.push({
@@ -3202,8 +3280,17 @@ const CHAPTERS = [
       cat.runPhase += dt * Math.abs(cat.vx) * 0.068;
       cat.stepTimer -= dt;
       if (cat.stepTimer <= 0) {
-        if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) { Audio.splash(); spawnRipple(cat.x + cat.w/2, cat.yBottom); }
-        else Audio.step();
+        if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) {
+          Audio.splash(); spawnRipple(cat.x + cat.w/2, cat.yBottom);
+          spawnParticles(cat.x + cat.w/2, cat.yBottom + 2, 3, 'rgba(205,232,255,0.72)', 65, 0.28);
+        } else {
+          Audio.step();
+          const pCol = state.activeTheme === 'snow' ? 'rgba(240,248,255,0.78)'
+            : state.activeTheme === 'factory' ? 'rgba(255,204,132,0.58)'
+            : state.activeTheme === 'cave' ? 'rgba(135,228,248,0.52)'
+            : 'rgba(195,212,198,0.40)';
+          if (Math.random() < 0.65) spawnParticles(cat.x + cat.w/2 - cat.facing * 6, cat.yBottom + 2, 2, pCol, 42, 0.28);
+        }
         cat.stepTimer = cat.pushing ? 0.34 : 0.23;
       }
     }
@@ -3466,31 +3553,55 @@ const CHAPTERS = [
   function drawProps() {
     for (let i = 0; i < cur.props.length; i++) {
       const pr = cur.props[i], sx = wxToSx(pr.x), sy = wyToSy(pr.y);
-      if (sx < -130 || sx > VW + 130) continue;
+      if (sx < -140 || sx > VW + 140) continue;
       if (pr.type === 'ruin') {
-        ctx.fillStyle = 'rgba(12,12,12,0.85)'; ctx.fillRect(sx - 14, sy - pr.h, 28, pr.h);
-        ctx.beginPath(); ctx.moveTo(sx - 14, sy - pr.h); ctx.lineTo(sx - 4, sy - pr.h - 14);
-        ctx.lineTo(sx + 6, sy - pr.h - 4); ctx.lineTo(sx + 14, sy - pr.h - 10);
-        ctx.lineTo(sx + 14, sy - pr.h); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(12,12,15,0.88)'; ctx.fillRect(sx - 15, sy - pr.h, 30, pr.h);
+        ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(sx - 15, sy - pr.h, 3, pr.h);
+        ctx.fillStyle = 'rgba(12,12,15,0.88)';
+        ctx.beginPath(); ctx.moveTo(sx - 15, sy - pr.h); ctx.lineTo(sx - 5, sy - pr.h - 15);
+        ctx.lineTo(sx + 6, sy - pr.h - 5); ctx.lineTo(sx + 15, sy - pr.h - 12);
+        ctx.lineTo(sx + 15, sy - pr.h); ctx.closePath(); ctx.fill();
+        ctx.fillRect(sx - 20, sy - 6, 40, 6);
       } else if (pr.type === 'arch') {
-        ctx.strokeStyle = 'rgba(11,11,11,0.86)'; ctx.lineWidth = 10;
-        ctx.beginPath(); ctx.moveTo(sx - 34, sy); ctx.lineTo(sx - 34, sy - pr.h + 34);
-        ctx.arc(sx, sy - pr.h + 34, 34, Math.PI, 0); ctx.lineTo(sx + 34, sy); ctx.stroke();
+        ctx.strokeStyle = 'rgba(10,11,14,0.90)'; ctx.lineWidth = 11;
+        ctx.beginPath(); ctx.moveTo(sx - 36, sy); ctx.lineTo(sx - 36, sy - pr.h + 36);
+        ctx.arc(sx, sy - pr.h + 36, 36, Math.PI, 0); ctx.lineTo(sx + 36, sy); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(sx, sy - pr.h + 36, 41, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
       } else if (pr.type === 'fence') {
-        ctx.strokeStyle = 'rgba(10,10,10,0.88)'; ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(9,10,12,0.90)'; ctx.lineWidth = 3.2;
         ctx.beginPath();
-        for (let k = 0; k < 4; k++) { const px = sx + k * (pr.w / 3); ctx.moveTo(px, sy); ctx.lineTo(px + ((k * 7) % 5) - 2, sy - 24); }
-        ctx.moveTo(sx - 4, sy - 16); ctx.lineTo(sx + pr.w + 4, sy - 14); ctx.stroke();
+        for (let k = 0; k < 4; k++) { const px = sx + k * (pr.w / 3); ctx.moveTo(px, sy); ctx.lineTo(px + ((k * 7) % 5) - 2, sy - 26); }
+        ctx.moveTo(sx - 5, sy - 18); ctx.lineTo(sx + pr.w + 5, sy - 15);
+        ctx.moveTo(sx - 4, sy - 9); ctx.lineTo(sx + pr.w + 4, sy - 11); ctx.stroke();
       } else if (pr.type === 'gear') {
         ctx.save(); ctx.translate(sx, sy); ctx.rotate(state.time * 0.45);
-        ctx.strokeStyle = 'rgba(20,20,20,0.68)'; ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(22,19,17,0.78)'; ctx.lineWidth = 6.5;
         ctx.beginPath(); ctx.arc(0, 0, pr.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(248,198,136,0.14)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(0, 0, pr.r + 3, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(22,19,17,0.78)'; ctx.lineWidth = 6;
         ctx.beginPath();
         for (let k = 0; k < 8; k++) {
           const a = (k * Math.PI) / 4;
-          ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10); ctx.lineTo(Math.cos(a) * (pr.r + 9), Math.sin(a) * (pr.r + 9));
+          ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10); ctx.lineTo(Math.cos(a) * (pr.r + 10), Math.sin(a) * (pr.r + 10));
         }
         ctx.stroke(); ctx.restore();
+      } else if (pr.type === 'banner') {
+        const sw = Math.sin(state.time * 2.4 + pr.x * 0.03) * 6;
+        ctx.fillStyle = 'rgba(10,10,14,0.92)'; ctx.fillRect(sx - 2, sy - (pr.h || 78), 4, pr.h || 78);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - (pr.h || 78) + 6);
+        ctx.quadraticCurveTo(sx + 18, sy - (pr.h || 78) + 12 + sw * 0.4, sx + 26 + sw, sy - (pr.h || 78) + 28);
+        ctx.lineTo(sx + 18 + sw * 0.8, sy - (pr.h || 78) + 42);
+        ctx.lineTo(sx, sy - (pr.h || 78) + 34);
+        ctx.closePath(); ctx.fill();
+      } else if (pr.type === 'sign') {
+        ctx.strokeStyle = 'rgba(10,10,12,0.92)'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + 2, sy - 38); ctx.stroke();
+        ctx.fillStyle = 'rgba(12,12,15,0.92)';
+        ctx.beginPath(); ctx.moveTo(sx - 10, sy - 34); ctx.lineTo(sx + 18, sy - 30); ctx.lineTo(sx + 24, sy - 24); ctx.lineTo(sx + 17, sy - 19); ctx.lineTo(sx - 10, sy - 22); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1; ctx.stroke();
       }
     }
   }
@@ -3569,10 +3680,12 @@ const CHAPTERS = [
 
     const col = isReflection ? '#d0d0d0' : '#030303';
     ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round';
-    ctx.lineWidth = 3.6;
-    const tailWag = Math.sin(state.time * (moving ? 9 : 3.2)) * 5.2;
+    ctx.lineWidth = 3.8;
+    const tailWag = Math.sin(state.time * (moving ? 9.5 : 3.2)) * 4.8;
+    const tailBend = cat.tailAng * 18 * cat.facing;
     ctx.beginPath(); ctx.moveTo(-11, -11 - bob);
-    ctx.bezierCurveTo(-20, -14 - bob, -23, -26 - bob + tailWag * 0.5, -17 + tailWag * 0.6, -32 - bob); ctx.stroke();
+    ctx.bezierCurveTo(-20 - tailBend * 0.35, -14 - bob, -23 - tailBend * 0.75, -26 - bob + tailWag * 0.5, -17 + tailWag * 0.6 - tailBend, -32 - bob + Math.abs(tailBend) * 0.25);
+    ctx.stroke();
 
     ctx.beginPath();
     ctx.moveTo(-8, -9 - bob); ctx.lineTo(-9 - stride * 0.85, -1); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-5 + stride * 0.7, -1);
@@ -3580,10 +3693,10 @@ const CHAPTERS = [
     else { ctx.moveTo(6, -9 - bob); ctx.lineTo(6 + stride * 0.9, -1); ctx.moveTo(9, -9 - bob); ctx.lineTo(9 - stride * 0.7, -1); }
     ctx.stroke();
 
-    ctx.beginPath(); ctx.ellipse(-1, -12 - bob, 12.8, 7.0, cat.pushing ? -0.15 : 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-1, -12 - bob, 12.8, 7.0, cat.pushing ? -0.15 : (moving ? 0.06 : 0), 0, Math.PI * 2); ctx.fill();
     const hx = 10, hy = -19 - bob;
     ctx.beginPath(); ctx.ellipse(hx, hy, 8.4, 7.3, 0, 0, Math.PI * 2); ctx.fill();
-    const tw = cat.earTwitch * 2.4;
+    const tw = cat.earTwitch * 2.4 + (moving ? 1.8 : 0);
     ctx.beginPath();
     ctx.moveTo(hx - 6, hy - 4); ctx.lineTo(hx - 8 - tw, hy - 14.5); ctx.lineTo(hx - 1, hy - 6);
     ctx.moveTo(hx + 0.5, hy - 6); ctx.lineTo(hx + 4 + tw * 0.5, hy - 15); ctx.lineTo(hx + 6.5, hy - 4); ctx.closePath(); ctx.fill();
@@ -3594,10 +3707,20 @@ const CHAPTERS = [
     }
     if (!cat.blink) {
       if (!isReflection) ctx.drawImage(glowSprite, hx - 7, hy - 11, 22, 22);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = cat.inLight ? '#fff2b8' : '#ffffff';
       ctx.beginPath(); ctx.ellipse(hx + 1.8, hy - 0.8, 1.8, 2.35, -0.1, 0, Math.PI * 2); ctx.ellipse(hx + 5.7, hy - 0.8, 1.6, 2.25, 0.1, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+
+    // Limbo Searchlight Exposure Ring (diegetic stealth meter around Noctis!)
+    if (!isReflection && cat.lightExposure > 0.02) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,246,195,0.28)'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(cx, feetY - 14, 24, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = cat.lightExposure > 0.65 ? '#ffe899' : '#fff8dc'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, feetY - 14, 24, -Math.PI * 0.5, -Math.PI * 0.5 + cat.lightExposure * Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function draw() {
@@ -3801,6 +3924,15 @@ const CHAPTERS = [
       stampGlow(sx, sy - 54, cp.lit ? 74 : 26, cp.lit ? 0.92 : 0.42, lanternTint, true);
       ctx.fillStyle = cp.lit ? '#fffcf2' : 'rgba(220,220,220,0.55)';
       ctx.beginPath(); ctx.arc(sx, sy - 54, 4.2, 0, Math.PI * 2); ctx.fill();
+      if (cp.lit) {
+        ctx.fillStyle = 'rgba(255,248,225,0.85)';
+        for (let m = 0; m < 3; m++) {
+          const ang = state.time * (2.6 + m * 0.7) + m * 2.1;
+          const mx = sx + Math.cos(ang) * (12 + m * 5);
+          const my = sy - 54 + Math.sin(ang * 1.4) * (8 + m * 3);
+          ctx.fillRect(mx - 1, my - 1, 2, 2);
+        }
+      }
     });
 
     // Level Exit Lantern
@@ -3967,8 +4099,15 @@ const CHAPTERS = [
           } else if (th === 'sanctuary') {
             for (let bx = startBx; bx < endBx; bx += 36) detailSegs.push(wxToSx(bx), syTop + 6, 3);
           } else {
+            const catCxW = cat.x + cat.w * 0.5;
             for (let bx = startBx; bx < endBx; bx += 20) {
-              grassSegs.push(wxToSx(bx), syTop, 5 + ((bx * 13) % 7), Math.sin(state.time * 2.2 + bx * 0.06) * 2.5);
+              let bend = Math.sin(state.time * 2.2 + bx * 0.06) * 2.6;
+              const dist = bx - catCxW;
+              if (Math.abs(dist) < 34 && Math.abs(cat.yBottom - (s.yBottom + s.h)) < 26) {
+                const push = (1 - Math.abs(dist) / 34) * 11;
+                bend += (dist >= 0 ? push : -push);
+              }
+              grassSegs.push(wxToSx(bx), syTop, 6 + ((bx * 13) % 8), bend);
             }
           }
         }
@@ -4177,36 +4316,71 @@ const CHAPTERS = [
       ctx.beginPath(); ctx.arc(sx, sy, r * 0.88 + Math.sin(state.time * 6 + w.x) * 1.4, 0, Math.PI * 2); ctx.stroke();
     });
 
-    // Iron Crushers
+    // Iron Crushers (riveted steel head + amber warning slit!)
     cur.crushers.forEach(cr => {
       const sx = wxToSx(cr.x), syBot = wyToSy(cr.yBottom);
       if (sx + cr.w < -20 || sx > VW + 20) return;
-      ctx.fillStyle = '#080808'; ctx.fillRect(sx + cr.w * 0.35, 0, cr.w * 0.3, syBot - 52);
-      ctx.fillStyle = '#070707'; ctx.fillRect(sx, syBot - 56, cr.w, 56);
-      ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 1.6; ctx.strokeRect(sx + 1, syBot - 55, cr.w - 2, 54);
-      ctx.fillStyle = 'rgba(255,255,255,0.58)'; ctx.fillRect(sx + 3, syBot - 3, cr.w - 6, 3);
+      ctx.fillStyle = '#0a0909'; ctx.fillRect(sx + cr.w * 0.35, 0, cr.w * 0.3, syBot - 52);
+      ctx.fillStyle = 'rgba(248,198,136,0.16)'; ctx.fillRect(sx + cr.w * 0.38, 0, 2, syBot - 52);
+      ctx.fillStyle = terrainPatterns.factory; ctx.fillRect(sx, syBot - 56, cr.w, 56);
+      ctx.strokeStyle = 'rgba(248,210,165,0.48)'; ctx.lineWidth = 1.6; ctx.strokeRect(sx + 1, syBot - 55, cr.w - 2, 54);
+      ctx.fillStyle = 'rgba(255,212,145,0.72)'; ctx.fillRect(sx + 6, syBot - 11, cr.w - 12, 2.5);
+      ctx.fillStyle = 'rgba(255,255,255,0.68)'; ctx.fillRect(sx + 3, syBot - 3, cr.w - 6, 3);
     });
 
-    // Canopy Spider Leg Strikes
+    // Canopy Spider Leg Strikes (chitin specular + ground crack mark!)
     cur.spiders.forEach(sp => {
-      const sx = wxToSx(sp.x), syTip = wyToSy(sp.tipY);
-      if (sx < -60 || sx > VW + 60) return;
-      ctx.strokeStyle = sp.state === 'telegraph' ? 'rgba(255,255,255,0.68)' : 'rgba(255,255,255,0.16)';
-      ctx.lineWidth = sp.state === 'telegraph' ? 1.8 : 1;
-      ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, wyToSy(sp.baseY)); ctx.stroke();
+      const sx = wxToSx(sp.x), syTip = wyToSy(sp.tipY), syBase = wyToSy(sp.baseY);
+      if (sx < -70 || sx > VW + 70) return;
+      if (sp.crackAlpha > 0.02) {
+        ctx.strokeStyle = `rgba(255,255,255,${sp.crackAlpha * 0.65})`; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sx - 20, syBase + 1); ctx.lineTo(sx - 8, syBase + 7); ctx.lineTo(sx, syBase + 2);
+        ctx.lineTo(sx + 10, syBase + 8); ctx.lineTo(sx + 22, syBase + 1);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = sp.state === 'telegraph' ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = sp.state === 'telegraph' ? 2.0 : 1;
+      ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, syBase); ctx.stroke();
 
       const kneeX = sx + 24, kneeY = syTip - 95;
-      ctx.strokeStyle = '#030303'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 8.5;
+      ctx.strokeStyle = '#030305'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 9;
       ctx.beginPath(); ctx.moveTo(sx - 12, -20); ctx.lineTo(kneeX, kneeY); ctx.stroke();
-      ctx.fillStyle = '#030303';
-      ctx.beginPath(); ctx.moveTo(kneeX - 5, kneeY); ctx.lineTo(kneeX + 5, kneeY); ctx.lineTo(sx, syTip); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#030305';
+      ctx.beginPath(); ctx.moveTo(kneeX - 5.5, kneeY); ctx.lineTo(kneeX + 5.5, kneeY); ctx.lineTo(sx, syTip); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(225,215,245,0.44)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(kneeX + 3, kneeY); ctx.lineTo(sx, syTip); ctx.stroke();
       if (sp.state === 'telegraph' || sp.state === 'strike') {
         const ey = Math.max(24, syTip - 165);
+        stampGlow(sx, ey + 1, 20, 0.55, 'white', true);
         ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - 8, ey, 3, 3); ctx.fillRect(sx - 2, ey + 2, 3, 3); ctx.fillRect(sx + 4, ey, 3, 3);
       }
     });
+
+    // NEW Limbo Signature Mechanic: Sweeping Volumetric Searchlights!
+    if (cur.searchlights && cur.searchlights.length) {
+      cur.searchlights.forEach(sl => {
+        const ax = wxToSx(sl.ax), ay = wyToSy(sl.ay);
+        if (ax < -420 || ax > VW + 420) return;
+        const reach = sl.len || 360;
+        const spread = sl.spread || 0.16;
+        const a1 = sl.curAng - spread, a2 = sl.curAng + spread;
+        const x1 = ax + Math.sin(a1) * reach, y1 = ay + Math.cos(a1) * reach;
+        const x2 = ax + Math.sin(a2) * reach, y2 = ay + Math.cos(a2) * reach;
+        // Beam cone (additive light, zero per-frame gradients!)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.fillStyle = sl.alert > 0.2 ? `rgba(255,228,150,${0.18 + sl.alert * 0.16})` : 'rgba(255,246,205,0.14)';
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = sl.alert > 0.2 ? 'rgba(255,235,160,0.46)' : 'rgba(255,248,215,0.22)';
+        ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.restore();
+        // Emitter housing lamp
+        stampGlow(ax, ay, 36, 0.72 + sl.alert * 0.25, sl.alert > 0.2 ? 'amber' : 'gold', true);
+        ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(ax, ay - 4, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = sl.alert > 0.2 ? '#ffe599' : '#fff8dc'; ctx.beginPath(); ctx.arc(ax, ay + 2, 5, 0, Math.PI * 2); ctx.fill();
+      });
+    }
 
     // Wires & Plates
     cur.plates.forEach(pl => {
