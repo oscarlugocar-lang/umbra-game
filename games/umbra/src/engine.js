@@ -12,10 +12,10 @@
   // =========================================================================
   // PERSISTENT SAVE SYSTEM (localStorage — saves level, stage, checkpoint & shards)
   // =========================================================================
-  const SAVE_KEY = 'umbra_save_v9';
+  const SAVE_KEY = 'umbra_save_v10';
   function loadSave() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
+      const raw = localStorage.getItem(SAVE_KEY) || localStorage.getItem('umbra_save_v9');
       if (raw) {
         const d = JSON.parse(raw);
         return {
@@ -39,6 +39,53 @@
     let n = 0;
     for (let i = 0; i < 3; i++) if (save.shards[`${chIdx}_${i}`]) n++;
     return n;
+  }
+
+  // Progressive difficulty curve (D = 0.0 on Level I -> 1.0 on Level X Limbo-hard)
+  const lerp = (a, b, t) => a + (b - a) * t;
+  function getDifficultyProfile(dVal) {
+    const D = Math.max(0, Math.min(1, Number(dVal) || 0));
+    return {
+      D,
+      bridgeDelayMul:   lerp(1.00, 0.45, D), // 0.85s -> 0.38s
+      spiderTelegraph:  lerp(0.95, 0.48, D), // 0.95s -> 0.48s
+      spiderStrikeSpd:  lerp(740,  1080, D), // 740 -> 1080 px/s
+      spiderStuck:      lerp(0.72, 0.46, D), // 0.72s -> 0.46s
+      spiderRetractSpd: lerp(290,  440,  D),
+      spiderCooldown:   lerp(0.85, 0.42, D),
+      spiderTriggerDx:  lerp(84,   112,  D),
+      spiderHalfW:      lerp(5.0,  8.5,  D),
+      icicleTremble:    lerp(0.85, 0.40, D), // 0.85s -> 0.40s
+      icicleGrav:       lerp(1220, 1780, D),
+      icicleTriggerDx:  lerp(92,   124,  D),
+      icicleHalfW:      lerp(5.0,  8.0,  D),
+      crusherPeriodMul: lerp(1.00, 0.66, D), // 2.85s -> 1.88s
+      crusherIdleEnd:   lerp(0.46, 0.36, D),
+      crusherWarnEnd:   lerp(0.58, 0.44, D),
+      crusherDropEnd:   lerp(0.66, 0.52, D),
+      crusherSlamEnd:   lerp(0.78, 0.68, D),
+      crusherInset:     lerp(7.0,  2.5,  D),
+      sawSpeedMul:      lerp(1.00, 1.48, D),
+      sawAngMul:        lerp(1.00, 1.14, D),
+      sawHitPad:        lerp(2.0,  6.0,  D),
+      boulderSpeedMul:  lerp(1.00, 1.50, D), // 162 -> 243 px/s
+      boulderHitPad:    lerp(2.0,  5.5,  D),
+      spikePeriodMul:   lerp(1.00, 0.65, D), // 3.4s -> 2.21s
+      spikeSafeEnd:     lerp(0.54, 0.42, D),
+      spikeWarnEnd:     lerp(0.70, 0.56, D),
+      spikeInset:       lerp(5.0,  2.0,  D),
+      wispSpeedMul:     lerp(1.00, 1.62, D),
+      wispAmpMul:       lerp(1.00, 1.22, D),
+      wispHitPad:       lerp(2.0,  5.5,  D),
+      swingSpeedMul:    lerp(1.00, 1.42, D),
+      hLiftSpeedMul:    lerp(1.00, 1.38, D),
+      liftSpeedMul:     lerp(1.00, 1.28, D),
+      pauseMul:         lerp(1.00, 0.62, D),
+      timedMul:         lerp(1.00, 0.78, D),
+      trapInset:        lerp(5.0,  1.5,  D),
+      coyoteTime:       lerp(0.16, 0.10, D),
+      jumpBufferTime:   lerp(0.20, 0.15, D)
+    };
   }
 
   const THEME_ICON = {
@@ -380,7 +427,8 @@
 
       const row = document.createElement('button');
       row.className = 'ch-row';
-      row.innerHTML = `<span>${ch.roman} · ${ch.name}</span><span class="meta">✦${sh}/3 ${done ? '✓' : (idx === state.chIdx ? '●' : '')}</span>`;
+      const diffStars = ch.diffStars || '';
+      row.innerHTML = `<span>${ch.roman} · ${ch.name}</span><span class="meta">${diffStars ? `<span class="diff-stars">${diffStars}</span> ` : ''}✦${sh}/3 ${done ? '✓' : (idx === state.chIdx ? '●' : '')}</span>`;
       row.onclick = () => startAtChapterCheckpoint(idx, 0);
       card.appendChild(row);
 
@@ -402,7 +450,7 @@
 
       const p = document.createElement('button');
       p.className = 'sc-pill' + (done ? ' done' : '');
-      p.textContent = ch.roman; p.title = ch.name;
+      p.textContent = ch.roman; p.title = `${ch.name}${ch.diffLabel ? ' · ' + ch.diffLabel : ''}`;
       p.onclick = () => startAtChapterCheckpoint(idx, 0);
       pills.appendChild(p);
     });
@@ -412,6 +460,7 @@
   function loadChapter(idx, checkpointIdx = 0, announce = true) {
     state.chIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
     const def = CHAPTERS[state.chIdx];
+    const diff = getDifficultyProfile(def.diff);
     const cps = def.checkpoints && def.checkpoints.length ? def.checkpoints : [def.spawn];
     state.cpIdx = Math.max(0, Math.min(cps.length - 1, checkpointIdx));
     save.chIdx = state.chIdx; save.cpIdx = state.cpIdx; save.deaths = state.deaths;
@@ -425,31 +474,39 @@
 
     cur = {
       def,
+      diff,
       checkpoints: cps.map((c, i) => ({ ...c, lit: i <= state.cpIdx })),
       solids: def.solids.map(s => ({ ...s })),
       crates: (def.crates || []).map(c => ({ ...c, vx: 0, vy: 0, floating: false, onLift: null, onHLift: null })),
       traps: (def.traps || []).map(t => ({ ...t, snapped: false, disarmed: false })),
-      boulders: (def.boulders || []).map(b => ({ ...b, state: 'hanging', vx: 0, vy: 0, rot: 0 })),
-      crushers: (def.crushers || []).map(cr => ({ ...cr, yBottom: cr.baseY + cr.liftH, prevY: cr.baseY + cr.liftH, slammed: false })),
+      boulders: (def.boulders || []).map(b => ({ ...b, speed: b.speed * diff.boulderSpeedMul, state: 'hanging', vx: 0, vy: 0, rot: 0 })),
+      crushers: (def.crushers || []).map(cr => ({ ...cr, period: cr.period * diff.crusherPeriodMul, yBottom: cr.baseY + cr.liftH, prevY: cr.baseY + cr.liftH, slammed: false })),
       waters: (def.waters || []).map(w => ({ ...w })),
-      bridges: (def.bridges || []).map(b => ({ ...b, state: 'idle', timer: 0, vy: 0, shake: 0 })),
-      lifts: (def.lifts || []).map(l => ({ ...l, yTop: l.minY, dir: 1, pause: 0.4, dy: 0 })),
-      hLifts: (def.hLifts || []).map(l => ({ ...l, x: l.minX, dir: 1, pause: 0.5, dx: 0 })),
+      bridges: (def.bridges || []).map(b => ({ ...b, delay: (b.delay || 0.84) * diff.bridgeDelayMul, state: 'idle', timer: 0, vy: 0, shake: 0 })),
+      lifts: (def.lifts || []).map(l => ({ ...l, speed: l.speed * diff.liftSpeedMul, pauseDur: (l.pauseDur || 1.2) * diff.pauseMul, yTop: l.minY, dir: 1, pause: 0.35, dy: 0 })),
+      hLifts: (def.hLifts || []).map(l => ({ ...l, speed: l.speed * diff.hLiftSpeedMul, pauseDur: (l.pauseDur || 1.0) * diff.pauseMul, x: l.minX, dir: 1, pause: 0.4, dx: 0 })),
       swingPlats: (def.swingPlats || []).map(sp2 => {
+        const speed = sp2.speed * diff.swingSpeedMul;
         const ang = Math.sin(sp2.phase || 0) * sp2.maxAng;
         const cx = sp2.ax + Math.sin(ang) * sp2.len;
         const yTop = sp2.ay - Math.cos(ang) * sp2.len;
-        return { ...sp2, x: cx - sp2.w * 0.5, yTop, dx: 0, dy: 0 };
+        return { ...sp2, speed, x: cx - sp2.w * 0.5, yTop, dx: 0, dy: 0 };
       }),
       vents: (def.vents || []).map(v => ({ ...v, active: !!v.always })),
-      wisps: (def.wisps || []).map(w => ({ ...w, wx: w.x, wy: w.y })),
-      spikes: (def.spikes || []).map(sk => ({ ...sk, ext: 0, warning: false })),
+      wisps: (def.wisps || []).map(w => ({
+        ...w,
+        speed: (w.speed || 1.3) * diff.wispSpeedMul,
+        ampX: (w.ampX || 0) * diff.wispAmpMul,
+        ampY: (w.ampY || 0) * diff.wispAmpMul,
+        wx: w.x, wy: w.y
+      })),
+      spikes: (def.spikes || []).map(sk => ({ ...sk, period: (sk.period || 3.4) * diff.spikePeriodMul, ext: 0, warning: false })),
       levers: (def.levers || []).map(lv => ({ ...lv, pulled: lv.x < sp.x - 40, bridgeAmt: lv.x < sp.x - 40 ? 1 : 0 })),
       springs: (def.springs || []).map(spg => ({ ...spg, squash: 0 })),
       icicles: (def.icicles || []).map(ic => ({ ...ic, y: ic.topY, state: 'hanging', timer: 0, vy: 0 })),
-      saws: (def.saws || []).map(s => ({ ...s })),
+      saws: (def.saws || []).map(s => ({ ...s, speed: s.speed * diff.sawSpeedMul, maxAng: s.maxAng * diff.sawAngMul })),
       spiders: (def.spiders || []).map(sp2 => ({ ...sp2, state: 'idle', timer: 0, tipY: sp2.baseY + 205 })),
-      plates: (def.plates || []).map(p => ({ ...p, pressed: false, wasPressed: false, latched: false, timer: 0, tickAcc: 0 })),
+      plates: (def.plates || []).map(p => ({ ...p, timed: p.timed > 0 ? +(p.timed * diff.timedMul).toFixed(2) : 0, pressed: false, wasPressed: false, latched: false, timer: 0, tickAcc: 0 })),
       gates: (def.gates || []).map(g => ({ ...g, openAmt: 0 })),
       puddles: (def.puddles || []).map(p => ({ ...p })),
       crows: (def.crows || []).map(c => ({ ...c, flying: false, vx: 0, vy: 0, wing: Math.random() * 6 })),
@@ -476,7 +533,8 @@
     updateHudCounters();
     buildChapterUI();
     if (announce && state.started) {
-      if (state.stageIdx === 0) showCue(`${def.num} · STAGE 1 / 3`, def.name, def.story);
+      const diffTag = def.diffLabel ? ` · ${def.diffLabel}` : '';
+      if (state.stageIdx === 0) showCue(`${def.num}${diffTag}`, def.name, def.story);
       else showCue(`${def.num} · STAGE ${state.stageIdx + 1} / 3`, activeStage.name, activeStage.hint || def.story);
     }
   }
@@ -558,13 +616,14 @@
   window.addEventListener('mousemove', e => { if (mouseMoving) updateMoveX(e.clientX); });
   window.addEventListener('mouseup', () => { if (mouseMoving) stopMoveInput(); });
 
+  const getJumpBuf = () => (cur && cur.diff ? cur.diff.jumpBufferTime : 0.20);
   const jumpTouchIds = new Set();
   function fireJumpVisual(on) { jumpPad.classList.toggle('active', on); }
   jumpPad.addEventListener('touchstart', e => {
     e.preventDefault(); e.stopPropagation(); lastTouchTs = Date.now(); Audio.init();
     document.getElementById('chapter-menu').classList.remove('open');
     for (let i = 0; i < e.changedTouches.length; i++) jumpTouchIds.add(e.changedTouches[i].identifier);
-    fireJumpVisual(true); cat.jumpBuffer = 0.20;
+    fireJumpVisual(true); cat.jumpBuffer = getJumpBuf();
   }, { passive: false });
   jumpPad.addEventListener('touchmove', e => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
   const endJumpTouch = e => {
@@ -579,7 +638,7 @@
     if (isTouchGhostMouse()) return;
     e.preventDefault(); Audio.init();
     document.getElementById('chapter-menu').classList.remove('open');
-    fireJumpVisual(true); cat.jumpBuffer = 0.20;
+    fireJumpVisual(true); cat.jumpBuffer = getJumpBuf();
   });
   jumpPad.addEventListener('mouseup', () => fireJumpVisual(false));
   jumpPad.addEventListener('mouseleave', () => fireJumpVisual(false));
@@ -617,7 +676,7 @@
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.keyLeft = true;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') input.keyRight = true;
     if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.keyGrab = true;
-    if (!e.repeat && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) cat.jumpBuffer = 0.20;
+    if (!e.repeat && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) cat.jumpBuffer = getJumpBuf();
     if (!e.repeat && e.code === 'KeyR' && state.started && !state.won) loadChapter(state.chIdx, state.cpIdx, false);
   });
   window.addEventListener('keyup', e => {
@@ -634,7 +693,12 @@
     document.getElementById('start-overlay').classList.add('hidden');
     document.getElementById('controls').classList.remove('hidden');
     const st = cur.def.stages[state.stageIdx];
-    showCue(`${cur.def.num} · STAGE ${state.stageIdx + 1} / 3`, state.stageIdx === 0 ? cur.def.name : st.name, state.stageIdx === 0 ? cur.def.story : (st.hint || cur.def.story));
+    const diffTag = cur.def.diffLabel ? ` · ${cur.def.diffLabel}` : '';
+    showCue(
+      state.stageIdx === 0 ? `${cur.def.num}${diffTag}` : `${cur.def.num} · STAGE ${state.stageIdx + 1} / 3`,
+      state.stageIdx === 0 ? cur.def.name : st.name,
+      state.stageIdx === 0 ? cur.def.story : (st.hint || cur.def.story)
+    );
   };
   document.getElementById('btn-new-game').onclick = () => {
     state.deaths = 0; save.deaths = 0;
@@ -952,46 +1016,48 @@
       }
     });
 
-    // NEW: Drifting Ghost Wisps (readable, fair patrol orbs!)
+    const P = cur.diff;
+
+    // NEW: Drifting Ghost Wisps (scaled by level difficulty!)
     cur.wisps.forEach(w => {
       const t = state.time * (w.speed || 1.35) + (w.phase || 0);
       w.wx = w.x + Math.sin(t) * (w.ampX || 0);
       w.wy = w.y + Math.cos(t) * (w.ampY || 0);
-      if (Math.hypot((cat.x + cat.w * 0.5) - w.wx, (cat.yBottom + cat.h * 0.5) - w.wy) < (w.r || 13) + 2) {
+      if (Math.hypot((cat.x + cat.w * 0.5) - w.wx, (cat.yBottom + cat.h * 0.5) - w.wy) < (w.r || 13) + P.wispHitPad) {
         killCat(false); return;
       }
     });
     if (state.dead) return;
 
-    // NEW: Retractable Floor Spikes (rhythmic, readable!)
+    // NEW: Retractable Floor Spikes (rhythmic, faster & tighter in later levels!)
     cur.spikes.forEach(sk => {
       const period = sk.period || 3.4;
       const cyc = ((state.time + (sk.phase || 0)) % period) / period;
-      if (cyc < 0.54) { sk.ext = 0; sk.warning = false; }
-      else if (cyc < 0.70) { sk.ext = 0.14; sk.warning = true; }
-      else if (cyc < 0.90) { sk.ext = Math.min(1, sk.ext + dt * 11); sk.warning = false; }
-      else { sk.ext = Math.max(0, sk.ext - dt * 8); sk.warning = false; }
-      if (sk.ext > 0.55) {
-        if (boxOverlap(cat, { x: sk.x + 5, yBottom: sk.yBottom, w: sk.w - 10, h: 18 * sk.ext })) {
+      if (cyc < P.spikeSafeEnd) { sk.ext = 0; sk.warning = false; }
+      else if (cyc < P.spikeWarnEnd) { sk.ext = 0.14; sk.warning = true; }
+      else if (cyc < 0.90) { sk.ext = Math.min(1, sk.ext + dt * 13); sk.warning = false; }
+      else { sk.ext = Math.max(0, sk.ext - dt * 9); sk.warning = false; }
+      if (sk.ext > 0.52) {
+        if (boxOverlap(cat, { x: sk.x + P.spikeInset, yBottom: sk.yBottom, w: sk.w - P.spikeInset * 2, h: 19 * sk.ext })) {
           killCat(false); return;
         }
       }
     });
     if (state.dead) return;
 
-    // 3. Falling Cave Stalactites (fair 0.85s tremble warning!)
+    // 3. Falling Cave Stalactites (0.85s Lv.I -> 0.40s Lv.X!)
     cur.icicles.forEach(ic => {
       if (ic.state === 'hanging') {
-        if (Math.abs((cat.x + cat.w/2) - ic.x) < 92 && cat.yBottom < ic.topY) {
-          ic.state = 'tremble'; ic.timer = 0.85; Audio.rumble();
+        if (Math.abs((cat.x + cat.w/2) - ic.x) < P.icicleTriggerDx && cat.yBottom < ic.topY) {
+          ic.state = 'tremble'; ic.timer = P.icicleTremble; Audio.rumble();
         }
       } else if (ic.state === 'tremble') {
         ic.timer -= dt;
         if (Math.random() < 0.5) spawnParticles(ic.x + (Math.random()-0.5)*12, ic.y - 26, 1, 'rgba(235,235,235,0.72)', 40, 0.4);
-        if (ic.timer <= 0) { ic.state = 'falling'; ic.vy = -85; }
+        if (ic.timer <= 0) { ic.state = 'falling'; ic.vy = -105; }
       } else if (ic.state === 'falling') {
-        ic.vy -= 1220 * dt; ic.y += ic.vy * dt;
-        const icBox = { x: ic.x - 5, yBottom: ic.y - 26, w: 10, h: 24 };
+        ic.vy -= P.icicleGrav * dt; ic.y += ic.vy * dt;
+        const icBox = { x: ic.x - P.icicleHalfW, yBottom: ic.y - 26, w: P.icicleHalfW * 2, h: 24 };
         if (boxOverlap(cat, icBox)) { killCat(false); return; }
         if (ic.y - 28 <= ic.baseY) {
           ic.state = 'broken'; state.shake = 4; Audio.slam();
@@ -1001,50 +1067,55 @@
     });
     if (state.dead) return;
 
-    // 4. Iron Crushers (slower, fairer timing & forgiving hitbox!)
+    // 4. Iron Crushers (progressive cadence & hitbox precision!)
     cur.crushers.forEach(cr => {
       cr.prevY = cr.yBottom;
       const cyc = ((state.time + cr.phase) % cr.period) / cr.period;
-      if (cyc < 0.46) { cr.yBottom = cr.baseY + cr.liftH; cr.slammed = false; }
-      else if (cyc < 0.58) { cr.yBottom = cr.baseY + cr.liftH - Math.sin(state.time * 70) * 2.8; }
-      else if (cyc < 0.66) { const t = (cyc - 0.58) / 0.08; cr.yBottom = cr.baseY + cr.liftH * (1 - t * t); }
-      else if (cyc < 0.78) {
+      if (cyc < P.crusherIdleEnd) { cr.yBottom = cr.baseY + cr.liftH; cr.slammed = false; }
+      else if (cyc < P.crusherWarnEnd) { cr.yBottom = cr.baseY + cr.liftH - Math.sin(state.time * 74) * 3.0; }
+      else if (cyc < P.crusherDropEnd) {
+        const t = (cyc - P.crusherWarnEnd) / Math.max(0.02, P.crusherDropEnd - P.crusherWarnEnd);
+        cr.yBottom = cr.baseY + cr.liftH * (1 - t * t);
+      } else if (cyc < P.crusherSlamEnd) {
         cr.yBottom = cr.baseY;
         if (!cr.slammed) {
           cr.slammed = true;
           if (Math.abs(cat.x - cr.x) < 280) { state.shake = 6; Audio.slam(); }
           spawnParticles(cr.x + cr.w * 0.5, cr.baseY + 3, 8, 'rgba(225,225,225,0.6)', 115, 0.35);
         }
-      } else { const t = (cyc - 0.78) / 0.22; cr.yBottom = cr.baseY + cr.liftH * t; }
-      if (boxOverlap(cat, { x: cr.x + 7, yBottom: cr.yBottom, w: cr.w - 14, h: 92 })) { killCat(false); return; }
+      } else {
+        const t = (cyc - P.crusherSlamEnd) / Math.max(0.02, 1 - P.crusherSlamEnd);
+        cr.yBottom = cr.baseY + cr.liftH * t;
+      }
+      if (boxOverlap(cat, { x: cr.x + P.crusherInset, yBottom: cr.yBottom, w: cr.w - P.crusherInset * 2, h: 92 })) { killCat(false); return; }
     });
     if (state.dead) return;
 
-    // 5. Canopy Spider Strikes (longer 0.95s telegraph!)
+    // 5. Canopy Spider Strikes (0.95s telegraph Lv.I -> 0.48s Limbo-fast Lv.X!)
     cur.spiders.forEach(sp => {
       const dx = Math.abs((cat.x + cat.w * 0.5) - sp.x);
       if (sp.state === 'idle') {
         sp.tipY = sp.baseY + 205 + Math.sin(state.time * 2.3 + sp.x) * 6;
-        if (dx < 84) { sp.state = 'telegraph'; sp.timer = 0.95; Audio.spider(); }
+        if (dx < P.spiderTriggerDx) { sp.state = 'telegraph'; sp.timer = P.spiderTelegraph; Audio.spider(); }
       } else if (sp.state === 'telegraph') {
-        sp.timer -= dt; sp.tipY = sp.baseY + 195 + Math.sin(state.time * 68) * 5;
+        sp.timer -= dt; sp.tipY = sp.baseY + 195 + Math.sin(state.time * 72) * 5;
         if (sp.timer <= 0) sp.state = 'strike';
       } else if (sp.state === 'strike') {
-        sp.tipY -= 740 * dt;
+        sp.tipY -= P.spiderStrikeSpd * dt;
         if (sp.tipY <= sp.baseY) {
-          sp.tipY = sp.baseY; sp.state = 'stuck'; sp.timer = 0.72;
+          sp.tipY = sp.baseY; sp.state = 'stuck'; sp.timer = P.spiderStuck;
           state.shake = 7; Audio.slam();
           spawnParticles(sp.x, sp.baseY + 4, 10, 'rgba(220,220,220,0.65)', 125, 0.38);
         }
       } else if (sp.state === 'stuck') {
         sp.timer -= dt; if (sp.timer <= 0) sp.state = 'retract';
       } else if (sp.state === 'retract') {
-        sp.tipY += 290 * dt; if (sp.tipY >= sp.baseY + 205) { sp.state = 'cooldown'; sp.timer = 0.85; }
+        sp.tipY += P.spiderRetractSpd * dt; if (sp.tipY >= sp.baseY + 205) { sp.state = 'cooldown'; sp.timer = P.spiderCooldown; }
       } else if (sp.state === 'cooldown') {
         sp.timer -= dt; if (sp.timer <= 0) sp.state = 'idle';
       }
       if (sp.state === 'strike' || sp.state === 'stuck') {
-        if (boxOverlap(cat, { x: sp.x - 5, yBottom: sp.tipY, w: 10, h: 180 })) { killCat(false); return; }
+        if (boxOverlap(cat, { x: sp.x - P.spiderHalfW, yBottom: sp.tipY, w: P.spiderHalfW * 2, h: 180 })) { killCat(false); return; }
       }
     });
     if (state.dead) return;
@@ -1065,7 +1136,7 @@
     grabPad.classList.toggle('near', !!cat.nearCrate);
     cat.grabbing = ((input.touchGrab || input.keyGrab) && !!cat.nearCrate) ? cat.nearCrate : null;
 
-    // 7. Cat Movement & Jump (crisp, responsive & forgiving!)
+    // 7. Cat Movement & Jump (crisp, responsive — coyote scales smoothly with difficulty!)
     const dir = input.touchDir !== 0 ? input.touchDir : ((input.keyRight ? 1 : 0) - (input.keyLeft ? 1 : 0));
     if (dir !== 0 && !cat.grabbing) cat.facing = dir;
 
@@ -1076,7 +1147,7 @@
     else if (cat.vx > targetVx) cat.vx = Math.max(targetVx, cat.vx - accel * dt);
 
     if (cat.jumpBuffer > 0) cat.jumpBuffer -= dt;
-    if (cat.grounded) cat.coyote = 0.16;
+    if (cat.grounded) cat.coyote = P.coyoteTime;
     else if (cat.coyote > 0) cat.coyote -= dt;
 
     if (cat.jumpBuffer > 0 && cat.coyote > 0) {
@@ -1260,7 +1331,7 @@
         }
       }
       if (b.state === 'falling' || b.state === 'rolling') {
-        if (Math.hypot((cat.x + cat.w*0.5) - b.x, (cat.yBottom + cat.h*0.5) - b.y) < b.r + 2) { killCat(false); return; }
+        if (Math.hypot((cat.x + cat.w*0.5) - b.x, (cat.yBottom + cat.h*0.5) - b.y) < b.r + P.boulderHitPad) { killCat(false); return; }
       }
     });
     if (state.dead) return;
@@ -1355,15 +1426,15 @@
       }
     }
 
-    // 15. Hazards: Forgiving Traps, Saws, Deep Water, Abyss
+    // 15. Hazards: Progressive Traps, Saws, Deep Water, Abyss
     for (const tr of cur.traps) {
-      if (!tr.snapped && !tr.disarmed && boxOverlap(cat, { x: tr.x + 5, yBottom: tr.yBottom, w: tr.w - 10, h: 10 })) {
+      if (!tr.snapped && !tr.disarmed && boxOverlap(cat, { x: tr.x + P.trapInset, yBottom: tr.yBottom, w: tr.w - P.trapInset * 2, h: 11 })) {
         tr.snapped = true; killCat(false); return;
       }
     }
     for (const s of cur.saws) {
       const bp = getSawPos(s);
-      if (Math.hypot((cat.x + cat.w*0.5) - bp.x, (cat.yBottom + cat.h*0.5) - bp.y) < s.r + 2) { killCat(false); return; }
+      if (Math.hypot((cat.x + cat.w*0.5) - bp.x, (cat.yBottom + cat.h*0.5) - bp.y) < s.r + P.sawHitPad) { killCat(false); return; }
       if (Math.random() < 0.12) spawnParticles(bp.x, bp.y - s.r * 0.6, 1, 'rgba(255,255,255,0.65)', 55, 0.24);
     }
     for (const w of cur.waters) {

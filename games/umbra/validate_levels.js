@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * UMBRA v9 Automated Level Geometry, Physics, 30-Stage & 40-Checkpoint Validator
+ * UMBRA v10 Automated Level Geometry, Progressive Difficulty, 30-Stage & 40-Checkpoint Validator
  */
 const fs = require('fs');
 const path = require('path');
@@ -47,10 +47,12 @@ if (!Array.isArray(CHAPTERS) || CHAPTERS.length !== 10) {
   fail(`Expected 10 chapters, got ${CHAPTERS && CHAPTERS.length}`);
 }
 
+const lerp = (a, b, t) => a + (b - a) * t;
 const MAX_JUMP_H = 124.7;
 const SAFE_GAP = 132;
 const SPRING_APEX = 217;
 let totalStages = 0, totalCps = 0, totalShards = 0, totalWorldW = 0;
+const diffReport = [];
 
 function solidTop(s) { return s.yBottom + s.h; }
 function hasSupportAt(solids, x, w, y) {
@@ -63,6 +65,31 @@ function hasPointSupport(solids, x, y) {
 CHAPTERS.forEach((ch, idx) => {
   const tag = `Lv.${ch.roman} (${ch.name})`;
   totalWorldW += ch.worldW;
+
+  // Progressive difficulty strictly increasing check
+  if (typeof ch.diff !== 'number' || ch.diff < 0 || ch.diff > 1) {
+    fail(`${tag}: missing or out-of-range diff (${ch.diff})`);
+  } else if (idx > 0 && ch.diff <= CHAPTERS[idx - 1].diff) {
+    fail(`${tag}: diff (${ch.diff}) must strictly increase over Lv.${CHAPTERS[idx - 1].roman} (${CHAPTERS[idx - 1].diff})`);
+  }
+  if (!ch.diffStars || !ch.diffLabel) fail(`${tag}: missing diffStars or diffLabel`);
+
+  const hazardCount =
+    (ch.traps || []).length +
+    (ch.spikes || []).length +
+    (ch.wisps || []).length +
+    (ch.icicles || []).length +
+    (ch.crushers || []).length +
+    (ch.saws || []).length +
+    (ch.spiders || []).length +
+    (ch.boulders || []).length;
+  diffReport.push({
+    roman: ch.roman,
+    diff: ch.diff,
+    stars: ch.diffStars,
+    hazards: hazardCount,
+    threatScore: +(hazardCount * (1 + ch.diff)).toFixed(1)
+  });
 
   // Stages check
   if (!ch.stages || ch.stages.length !== 3) fail(`${tag}: expected 3 stages`);
@@ -109,6 +136,11 @@ CHAPTERS.forEach((ch, idx) => {
       });
       (ch.spiders || []).forEach(sp => {
         if (Math.abs(sp.x - (cp.x + 15)) < 48) fail(`${tag} CP${ci}: inside spider column at x=${sp.x}`);
+      });
+      (ch.icicles || []).forEach(ic => {
+        if (Math.abs(ic.x - (cp.x + 15)) < 45 && Math.abs(ic.baseY - cp.y) < 15) {
+          fail(`${tag} CP${ci}: directly under falling icicle at x=${ic.x}`);
+        }
       });
       (ch.waters || []).forEach(w => {
         if (cp.x + 15 > w.x && cp.x + 15 < w.x + w.w) fail(`${tag} CP${ci}: inside deep water`);
@@ -167,7 +199,7 @@ CHAPTERS.forEach((ch, idx) => {
     });
   }
 
-  // Crates, Springs, Vents, Levers, Spikes, Traps, Memories, Exit support checks
+  // Crates, Springs, Vents, Levers, Spikes, Traps, Crushers, Spiders, Icicles, Memories, Exit support checks
   (ch.crates || []).forEach((c, ci) => {
     if (!hasSupportAt(ch.solids, c.x, c.w, c.yBottom)) fail(`${tag} Crate${ci}: not on solid`);
     if (c.minX !== undefined && c.x < c.minX) fail(`${tag} Crate${ci}: x < minX`);
@@ -191,6 +223,15 @@ CHAPTERS.forEach((ch, idx) => {
   });
   (ch.traps || []).forEach((tr, i) => {
     if (!hasSupportAt(ch.solids, tr.x, tr.w, tr.yBottom)) fail(`${tag} Trap${i}: not on solid`);
+  });
+  (ch.crushers || []).forEach((cr, i) => {
+    if (!hasSupportAt(ch.solids, cr.x, cr.w, cr.baseY)) fail(`${tag} Crusher${i} (${cr.x},${cr.baseY}): not over solid`);
+  });
+  (ch.spiders || []).forEach((sp, i) => {
+    if (!hasPointSupport(ch.solids, sp.x, sp.baseY)) fail(`${tag} Spider${i} (${sp.x},${sp.baseY}): not over solid`);
+  });
+  (ch.icicles || []).forEach((ic, i) => {
+    if (!hasPointSupport(ch.solids, ic.x, ic.baseY)) fail(`${tag} Icicle${i} (${ic.x},${ic.baseY}): not over solid`);
   });
   (ch.memories || []).forEach((mem, i) => {
     if (!hasPointSupport(ch.solids, mem.x, mem.y)) fail(`${tag} Memory${i}: not on solid`);
@@ -252,16 +293,18 @@ CHAPTERS.forEach((ch, idx) => {
     }
   }
 
-  // Timed gate comfortable sprint check
+  // Timed gate sprint check (using difficulty-scaled timer!)
+  const timedMul = lerp(1.0, 0.78, ch.diff || 0);
   (ch.plates || []).forEach(pl => {
     if (pl.timed > 0) {
       const gt = (ch.gates || []).find(g => g.id === pl.id);
       if (!gt) fail(`${tag}: timed plate id=${pl.id} missing gate`);
       else {
+        const effTimed = +(pl.timed * timedMul).toFixed(2);
         const dist = Math.abs(gt.x - (pl.x + pl.w));
         const sprintSec = dist / 200;
-        if (sprintSec > pl.timed - 1.5) {
-          fail(`${tag}: timed gate id=${pl.id} too tight (${sprintSec.toFixed(2)}s vs ${pl.timed}s)`);
+        if (sprintSec > effTimed - 1.2) {
+          fail(`${tag}: timed gate id=${pl.id} too tight (${sprintSec.toFixed(2)}s sprint vs ${effTimed}s scaled timer)`);
         }
       }
     }
@@ -285,9 +328,20 @@ CHAPTERS.forEach((ch, idx) => {
   }
 });
 
-console.log(`UMBRA v9 Validation Summary:`);
+// Check monotonic threat growth from Lv.I to Lv.X
+for (let i = 1; i < diffReport.length; i++) {
+  if (diffReport[i].threatScore <= diffReport[i - 1].threatScore) {
+    fail(`Difficulty curve plateau: Lv.${diffReport[i].roman} threatScore (${diffReport[i].threatScore}) <= Lv.${diffReport[i - 1].roman} (${diffReport[i - 1].threatScore})`);
+  }
+}
+
+console.log(`UMBRA v10 Validation Summary:`);
 console.log(`  Levels: ${CHAPTERS.length} | Stages: ${totalStages} | Checkpoints: ${totalCps} | Shards: ${totalShards}`);
-console.log(`  Total World Length: ${totalWorldW.toLocaleString()}px (~${(totalWorldW / 200).toFixed(0)}s pure sprint, ~25–40 min real gameplay)`);
+console.log(`  Total World Length: ${totalWorldW.toLocaleString()}px (~${(totalWorldW / 200).toFixed(0)}s pure sprint, ~25–45 min real gameplay)`);
+console.log(`  Progressive Difficulty Curve:`);
+diffReport.forEach(r => {
+  console.log(`    Lv.${r.roman.padEnd(4)} | diff=${r.diff.toFixed(2)} ${r.stars} | hazards=${String(r.hazards).padStart(2)} | threatIndex=${r.threatScore}`);
+});
 
 // 4. Headless Engine Runtime Simulation (all 40 checkpoints + all 8 visual biomes + 5 new mechanics!)
 function runEngineSimulation() {
@@ -412,12 +466,33 @@ function runEngineSimulation() {
   if (T.state.activeTheme !== 'snow' || elems['hud-chapter'].textContent !== 'III · STAGE 2/3') {
     fail(`Lv.III Stage 2 Snow failed (theme=${T.state.activeTheme}, hud=${elems['hud-chapter'].textContent})`);
   }
+
+  // D. Verify Progressive Difficulty Scaling at runtime (Lv.I easy -> Lv.V mid -> Lv.X Limbo-hard)!
+  T.loadChapter(0, 0, false);
+  const d1 = T.getCur().diff;
+  const br1 = T.getCur().bridges[0].delay;
+  T.loadChapter(4, 0, false);
+  const d5 = T.getCur().diff;
+  T.loadChapter(9, 0, false);
+  const d10 = T.getCur().diff;
+  const br10 = T.getCur().bridges[0].delay;
+  const bld10 = T.getCur().boulders[0].speed;
+  if (!(d1.D === 0 && d5.D > d1.D && d10.D === 1)) {
+    fail(`Runtime diff scalar invalid: Lv.I=${d1.D}, Lv.V=${d5.D}, Lv.X=${d10.D}`);
+  }
+  if (!(br1 > 0.80 && br10 < 0.42)) {
+    fail(`Bridge delay scaling failed: Lv.I=${br1.toFixed(2)}s, Lv.X=${br10.toFixed(2)}s`);
+  }
+  if (!(d1.spiderTelegraph > 0.90 && d10.spiderTelegraph < 0.52 && bld10 > 235)) {
+    fail(`Hazard scaling failed: spiderTele Lv.I=${d1.spiderTelegraph} Lv.X=${d10.spiderTelegraph} boulderX=${bld10}`);
+  }
+
   T.loadChapter(9, 3, false); T.step(1 / 60); T.draw();
   if (T.state.activeTheme !== 'sanctuary' || elems['hud-chapter'].textContent !== 'X · STAGE 3/3') {
     fail(`Lv.X Stage 3 Sanctuary failed (theme=${T.state.activeTheme}, hud=${elems['hud-chapter'].textContent})`);
   }
 
-  console.log(`  Runtime Simulation: ${testedCps}/40 checkpoints + all 8 visual biomes + Vent/Lever/Stage/Respawn PASSED!`);
+  console.log(`  Runtime Simulation: ${testedCps}/40 checkpoints + 8 biomes + Vent/Lever/Stage/Respawn + Difficulty Curve PASSED!`);
 }
 runEngineSimulation();
 
