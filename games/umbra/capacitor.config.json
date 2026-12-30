@@ -2,10 +2,19 @@
   "appId": "com.indie.umbra",
   "appName": "UMBRA",
   "webDir": "www",
+  "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https"
   },
   "android": {
-    "backgroundColor": "#050505"
+    "backgroundColor": "#040404",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "ios": {
+    "backgroundColor": "#040404",
+    "contentInset": "never",
+    "scrollEnabled": false
   }
 }

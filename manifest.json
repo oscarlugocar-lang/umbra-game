@@ -1,0 +1,20 @@
+{
+  "name": "UMBRA — El Gato de Sombras",
+  "short_name": "UMBRA",
+  "description": "Aventura indie de plataformas y puzles en siluetas estilo Limbo: 10 capítulos, 30 zonas con climas dinámicos, checkpoints guardados y 30 fragmentos de luz.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#040404",
+  "theme_color": "#050505",
+  "lang": "es",
+  "categories": ["games", "adventure", "puzzle"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23050505'/%3E%3Ccircle cx='256' cy='210' r='160' fill='%23161616'/%3E%3Cpath d='M128 224 L160 112 L224 192 L288 192 L352 112 L384 224 Q384 368 256 368 Q128 368 128 224Z' fill='%23080808' stroke='%23ffffff' stroke-opacity='0.28' stroke-width='6'/%3E%3Cellipse cx='200' cy='256' rx='24' ry='30' fill='%23ffffff'/%3E%3Cellipse cx='312' cy='256' rx='24' ry='30' fill='%23ffffff'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

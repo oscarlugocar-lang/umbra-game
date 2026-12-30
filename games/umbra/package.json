@@ -1,9 +1,11 @@
 {
   "name": "umbra-indie-game",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "UMBRA — Indie Limbo-style monochrome silhouette puzzle-platformer packaged for Android / Google Play Store via Capacitor",
+  "description": "UMBRA — El Gato de Sombras: 10-chapter, 30-zone vertical Limbo-style puzzle-platformer packaged for Android / Google Play Store via Capacitor",
   "scripts": {
+    "build": "python3 build.py",
+    "validate": "node validate_levels.js",
     "cap:add": "npx cap add android",
     "cap:sync": "npx cap sync android",
     "cap:open": "npx cap open android"

@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="mobile-web-app-capable" content="yes" />
 <meta name="theme-color" content="#050505" />
+<link rel="manifest" href="manifest.json" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Cpath d='M16 28 L20 14 L28 24 L36 24 L44 14 L48 28 Q48 46 32 46 Q16 46 16 28Z' fill='%23181818'/%3E%3Ccircle cx='25' cy='32' r='3.5' fill='%23fff'/%3E%3Ccircle cx='39' cy='32' r='3.5' fill='%23fff'/%3E%3C/svg%3E" />
-<title>UMBRA — Historia Completa (10 Capítulos)</title>
+<title>UMBRA — Edición Completa (10 Capítulos · 30 Zonas)</title>
 <style>
   * {
     box-sizing: border-box; margin: 0; padding: 0;
@@ -29,93 +31,127 @@
   }
   canvas { display: block; width: 100%; height: 100%; background: #050505; touch-action: none; }
 
-  /* Minimal HUD */
+  /* Minimal Atmospheric HUD */
   .hud-top {
     position: fixed; top: max(12px, env(safe-area-inset-top, 12px));
-    left: 14px; right: 14px; max-width: 500px; margin: 0 auto;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    left: 12px; right: 12px; max-width: 500px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
     pointer-events: none; z-index: 20;
     transition: opacity 0.8s ease;
   }
   .hud-top.faded { opacity: 0; pointer-events: none; }
   .hud-title-btn {
     pointer-events: auto;
-    background: rgba(10,10,10,0.64); border: 1px solid rgba(255,255,255,0.16);
-    border-radius: 999px; padding: 6px 12px;
-    font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
-    color: rgba(242,242,242,0.88); cursor: pointer;
-    display: flex; align-items: center; gap: 6px;
+    background: rgba(10,10,10,0.66); border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 999px; padding: 6px 11px;
+    font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(244,244,244,0.9); cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+    max-width: 52vw; overflow: hidden; white-space: nowrap;
   }
   .hud-title-btn:active { background: rgba(255,255,255,0.18); }
-  .hud-btns { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
-  .hud-death {
-    font-size: 10px; letter-spacing: 0.1em; color: rgba(240,240,240,0.6);
-    background: rgba(10,10,10,0.58); border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 999px; padding: 5px 9px; font-variant-numeric: tabular-nums;
+  .hud-btns { display: flex; align-items: center; gap: 5px; pointer-events: auto; }
+  .hud-pill {
+    font-size: 10px; letter-spacing: 0.08em; color: rgba(242,242,242,0.72);
+    background: rgba(10,10,10,0.6); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 999px; padding: 5px 8px; font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .hud-btn {
-    width: 34px; height: 34px; border-radius: 10px;
-    background: rgba(10,10,10,0.64); border: 1px solid rgba(255,255,255,0.16);
+    width: 33px; height: 33px; border-radius: 10px;
+    background: rgba(10,10,10,0.66); border: 1px solid rgba(255,255,255,0.16);
     color: rgba(245,245,245,0.88); font-size: 14px;
     display: flex; align-items: center; justify-content: center; cursor: pointer;
   }
   .hud-btn:active { background: rgba(255,255,255,0.22); }
 
+  /* Thin subtle chapter progress rail with checkpoint ticks */
+  .prog-bar {
+    position: fixed; top: max(50px, calc(env(safe-area-inset-top, 12px) + 38px));
+    left: 16px; right: 16px; max-width: 492px; margin: 0 auto;
+    height: 2px; background: rgba(255,255,255,0.12); border-radius: 2px;
+    z-index: 18; pointer-events: none; transition: opacity 0.8s ease;
+  }
+  .prog-bar.faded { opacity: 0; }
+  .prog-fill {
+    height: 100%; width: 0%; background: rgba(255,255,255,0.75);
+    border-radius: 2px;
+  }
+  .prog-cp {
+    position: absolute; top: 50%; width: 6px; height: 6px;
+    border-radius: 50%; transform: translate(-50%, -50%);
+    background: rgba(255,255,255,0.28); border: 1px solid rgba(255,255,255,0.45);
+  }
+  .prog-cp.lit {
+    background: #ffffff; box-shadow: 0 0 6px rgba(255,255,255,0.85);
+  }
+
   /* Scrollable 10-Chapter Drawer */
   .chapter-menu {
-    position: fixed; top: max(54px, calc(env(safe-area-inset-top, 12px) + 42px));
-    left: 14px; right: 14px; max-width: 330px; max-height: 64vh;
+    position: fixed; top: max(56px, calc(env(safe-area-inset-top, 12px) + 44px));
+    left: 14px; right: 14px; max-width: 340px; max-height: 64vh;
     overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
     margin: 0 auto 0 14px;
     background: rgba(9,9,9,0.96); border: 1px solid rgba(255,255,255,0.18);
     border-radius: 14px; padding: 10px; z-index: 45;
-    box-shadow: 0 16px 42px rgba(0,0,0,0.9);
+    box-shadow: 0 16px 42px rgba(0,0,0,0.92);
     display: none; flex-direction: column; gap: 5px;
   }
   @media (min-width: 540px) { .chapter-menu { margin: 0 auto; } }
   .chapter-menu.open { display: flex; }
-  .ch-item {
+  .ch-header {
     display: flex; align-items: center; justify-content: space-between;
+    padding: 4px 6px 8px; border-bottom: 1px solid rgba(255,255,255,0.1);
+    font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: rgba(235,235,235,0.55);
+  }
+  .ch-reset-btn {
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(245,245,245,0.85); border-radius: 6px; padding: 4px 8px;
+    font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+  }
+  .ch-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 9px 11px; border-radius: 9px; border: 1px solid transparent;
     background: rgba(255,255,255,0.045); color: rgba(240,240,240,0.86);
-    font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase;
+    font-size: 10.5px; letter-spacing: 0.09em; text-transform: uppercase;
     cursor: pointer; text-align: left; flex-shrink: 0;
   }
   .ch-item.active {
-    background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.4); color: #fff;
+    background: rgba(255,255,255,0.16); border-color: rgba(255,255,255,0.42); color: #fff;
   }
-  .ch-item small { font-size: 9px; color: rgba(220,220,220,0.5); }
+  .ch-item .meta { font-size: 9px; color: rgba(225,225,225,0.55); white-space: nowrap; }
 
-  /* Chapter Title + Story Whisper */
+  /* Chapter & Zone Banners */
   .chapter-cue {
     position: fixed; top: 15%; left: 50%; transform: translateX(-50%);
     width: min(360px, calc(100vw - 36px));
     text-align: center; pointer-events: none; z-index: 16;
-    opacity: 0; transition: opacity 0.85s ease;
+    opacity: 0; transition: opacity 0.8s ease;
   }
   .chapter-cue.show { opacity: 1; }
   .chapter-cue .num {
-    font-size: 10px; letter-spacing: 0.36em; color: rgba(235,235,235,0.56);
+    font-size: 10px; letter-spacing: 0.36em; color: rgba(235,235,235,0.58);
     margin-bottom: 4px; text-transform: uppercase;
   }
   .chapter-cue .name {
-    font-size: 14px; letter-spacing: 0.28em; color: rgba(252,252,252,0.95);
+    font-size: 14px; letter-spacing: 0.28em; color: rgba(252,252,252,0.96);
     text-shadow: 0 2px 20px rgba(0,0,0,0.98); text-transform: uppercase;
-    margin-bottom: 8px;
+    margin-bottom: 7px;
   }
   .chapter-cue .story {
-    font-size: 11.5px; font-style: italic; letter-spacing: 0.04em; line-height: 1.55;
-    color: rgba(235,235,235,0.78); text-shadow: 0 2px 14px rgba(0,0,0,0.98);
+    font-size: 11.5px; font-style: italic; letter-spacing: 0.03em; line-height: 1.55;
+    color: rgba(238,238,238,0.82); text-shadow: 0 2px 14px rgba(0,0,0,0.98);
   }
 
-  /* Subtle floating memory stone whisper (doesn't interrupt play!) */
+  /* Subtle floating memory / checkpoint / zone toast */
   .whisper-box {
-    position: fixed; top: 30%; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 28%; left: 50%; transform: translateX(-50%);
     width: min(340px, calc(100vw - 44px));
     text-align: center; pointer-events: none; z-index: 17;
-    opacity: 0; transition: opacity 0.7s ease;
-    font-size: 12px; font-style: italic; line-height: 1.6;
-    color: rgba(252,252,252,0.9);
+    opacity: 0; transition: opacity 0.65s ease;
+    font-size: 12px; font-style: italic; line-height: 1.55;
+    color: rgba(252,252,252,0.92);
     text-shadow: 0 2px 16px rgba(0,0,0,0.98), 0 0 24px rgba(255,255,255,0.25);
   }
   .whisper-box.show { opacity: 1; }
@@ -176,7 +212,7 @@
     position: fixed; inset: 0; z-index: 40;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     background: radial-gradient(circle at 50% 38%, rgba(24,24,24,0.42) 0%, rgba(4,4,4,0.94) 74%);
-    transition: opacity 0.6s ease; padding: 26px; text-align: center;
+    transition: opacity 0.55s ease; padding: 26px; text-align: center;
   }
   .overlay.hidden { opacity: 0; pointer-events: none; }
   .title {
@@ -187,23 +223,24 @@
     margin-bottom: 10px;
   }
   .subtitle {
-    font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
-    color: rgba(232,232,232,0.72); margin-bottom: 24px; max-width: 320px; line-height: 1.75;
+    font-size: 12px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: rgba(232,232,232,0.74); margin-bottom: 22px; max-width: 324px; line-height: 1.7;
   }
+  .start-cta-group { display: flex; flex-direction: column; gap: 9px; align-items: center; }
   .cta {
     background: #f4f4f4; color: #050505; border: none;
-    padding: 15px 40px; border-radius: 999px; font-size: 12px; font-weight: 700;
-    letter-spacing: 0.22em; text-transform: uppercase; cursor: pointer;
+    padding: 15px 38px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer;
     box-shadow: 0 0 36px rgba(255,255,255,0.22);
   }
   .cta:active { transform: scale(0.97); }
   .cta.ghost {
     background: rgba(255,255,255,0.08); color: #f0f0f0;
-    border: 1px solid rgba(255,255,255,0.26); box-shadow: none; padding: 12px 28px;
+    border: 1px solid rgba(255,255,255,0.26); box-shadow: none; padding: 11px 26px; font-size: 10.5px;
   }
   .start-chapters {
     display: grid; grid-template-columns: repeat(5, 34px); gap: 7px;
-    margin-top: 20px; justify-content: center;
+    margin-top: 18px; justify-content: center;
   }
   .sc-pill {
     width: 34px; height: 34px; border-radius: 50%;
@@ -211,20 +248,21 @@
     color: rgba(240,240,240,0.82); font-size: 10.5px;
     cursor: pointer; display: flex; align-items: center; justify-content: center;
   }
-  .sc-pill:active, .sc-pill:hover { background: rgba(255,255,255,0.22); color: #fff; }
+  .sc-pill.done { border-color: rgba(255,255,255,0.68); color: #fff; background: rgba(255,255,255,0.14); }
+  .sc-pill:active, .sc-pill:hover { background: rgba(255,255,255,0.24); color: #fff; }
   .hint-small {
-    margin-top: 16px; font-size: 10px; letter-spacing: 0.1em;
+    margin-top: 15px; font-size: 10px; letter-spacing: 0.1em;
     color: rgba(215,215,215,0.46); line-height: 1.65; text-transform: uppercase;
   }
 
-  /* Cinematic Ending Overlay — positioned cleanly in upper half so BOTH cats remain visible below! */
+  /* Playable Ending Epilogue Card */
   .ending-card {
-    position: fixed; top: max(48px, 8vh); left: 50%; transform: translateX(-50%);
+    position: fixed; top: max(46px, 7vh); left: 50%; transform: translateX(-50%);
     width: min(370px, calc(100vw - 32px)); z-index: 42;
     text-align: center; pointer-events: none;
     opacity: 0; transition: opacity 1.4s ease;
     padding: 20px 18px;
-    background: radial-gradient(ellipse at center, rgba(6,6,6,0.72) 0%, rgba(6,6,6,0) 78%);
+    background: radial-gradient(ellipse at center, rgba(6,6,6,0.74) 0%, rgba(6,6,6,0) 78%);
   }
   .ending-card.show { opacity: 1; pointer-events: auto; }
   .ending-card .ep-kicker {
@@ -243,8 +281,8 @@
     margin-bottom: 12px;
   }
   .ending-card .ep-stats {
-    font-size: 10.5px; letter-spacing: 0.16em; text-transform: uppercase;
-    color: rgba(225,225,225,0.65); margin-bottom: 18px;
+    font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(225,225,225,0.68); margin-bottom: 18px;
   }
   .ending-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 </style>
@@ -255,16 +293,18 @@
 
   <div class="hud-top" id="hud-top">
     <button class="hud-title-btn" id="btn-chapters" aria-label="Elegir capítulo">
-      <span id="hud-chapter">I · EL DESPERTAR</span>
+      <span id="hud-chapter">I · Z1</span>
       <span style="opacity:0.55;font-size:9px;">▾</span>
     </button>
     <div class="hud-btns">
-      <span class="hud-death" id="hud-deaths">☠ 0</span>
+      <span class="hud-pill" id="hud-shards">✦ 0/3</span>
+      <span class="hud-pill" id="hud-deaths">☠ 0</span>
       <button class="hud-btn" id="btn-mute" aria-label="Audio">🔊</button>
-      <button class="hud-btn" id="btn-restart" aria-label="Reiniciar">↻</button>
+      <button class="hud-btn" id="btn-restart" aria-label="Volver al checkpoint">↻</button>
     </div>
   </div>
 
+  <div class="prog-bar" id="prog-bar"><div class="prog-fill" id="prog-fill"></div></div>
   <div class="chapter-menu" id="chapter-menu"></div>
 
   <div class="chapter-cue" id="chapter-cue">
@@ -277,18 +317,20 @@
 
   <div class="overlay" id="start-overlay">
     <div class="title">UMBRA</div>
-    <div class="subtitle">Tras la noche del eclipse, Noctis despierta solo en el bosque gris. Cruza 10 capítulos para rescatar a Alba.</div>
-    <button class="cta" id="btn-start">Comenzar historia</button>
+    <div class="subtitle">10 capítulos largos con 30 zonas, climas dinámicos, checkpoints guardados y 30 fragmentos de luz. Rescata a Alba.</div>
+    <div class="start-cta-group">
+      <button class="cta" id="btn-start">Comenzar historia</button>
+      <button class="cta ghost" id="btn-new-game" style="display:none;">Nueva partida desde Cap. I</button>
+    </div>
     <div class="start-chapters" id="start-chapters"></div>
-    <div class="hint-small">10 Capítulos con final · Móvil: ◀ ▶ · SALTAR · ✋ JALAR</div>
+    <div class="hint-small">Progreso guardado automáticamente · Móvil: ◀ ▶ · SALTAR · ✋ JALAR</div>
   </div>
 
-  <!-- Playable Cinematic Finale Epilogue (leaves Noctis & Alba sitting together in the moon pool below!) -->
   <div class="ending-card" id="ending-card">
     <div class="ep-kicker">CAPÍTULO X · FINAL</div>
     <div class="ep-title">AMANECE</div>
     <div class="ep-quote">«Al fin, la sombra encontró su luz.<br/>La niebla se disipa cuando ya no caminas solo.»</div>
-    <div class="ep-stats" id="ep-stats">10 / 10 CAPÍTULOS · MUERTES: 0</div>
+    <div class="ep-stats" id="ep-stats">10 / 10 CAPÍTULOS · ✦ 0/30 · ☠ 0</div>
     <div class="ending-actions">
       <button class="cta" id="btn-replay">Jugar de nuevo</button>
       <button class="cta ghost" id="btn-end-chapters">Capítulos</button>
@@ -308,6 +350,784 @@
 </div>
 
 <script>
+// =========================================================================
+// UMBRA v8 — 10 EXPANSIVE MULTI-ZONE CHAPTERS (30 ZONES · 30 LIGHT SHARDS)
+// Each chapter spans ~3,600–4,200px with 3 dynamic zones/biomes & 3 saved checkpoints.
+// Cat physics: w=30, h=24, maxJumpH=106px, maxJumpGap=148px, springJumpH=195px.
+// =========================================================================
+const CHAPTERS = [
+  // =======================================================================
+  // CAPÍTULO I · EL DESPERTAR (3,720px)
+  // Z1: Niebla del Claro -> Z2: Barranco de Lluvia -> Z3: Acantilado de Ceniza
+  // =======================================================================
+  {
+    roman: 'I', shortTitle: 'I · DESPERTAR', num: 'CAPÍTULO I', name: 'EL DESPERTAR',
+    story: 'La noche del eclipse partió el bosque. Al despertar, Alba ya no estaba.',
+    weather: 'mist', skyTone: [14, 58, 156, 202], moonSize: 34, worldW: 3720,
+    spawn: { x: 92, y: 0 },
+    zones: [
+      { startX: 0,    name: 'Zona 1 · Niebla del Claro',     weather: 'mist', skyTone: [14, 58, 156, 202] },
+      { startX: 1280, name: 'Zona 2 · Barranco de Lluvia',   weather: 'rain', skyTone: [10, 48, 134, 184] },
+      { startX: 2490, name: 'Zona 3 · Acantilado de Ceniza', weather: 'ash',  skyTone: [15, 56, 148, 196] }
+    ],
+    checkpoints: [
+      { x: 92,   y: 0 },
+      { x: 1320, y: 56 },
+      { x: 2560, y: 134 }
+    ],
+    memories: [
+      { x: 220,  y: 0,   text: '«Alba corrió hacia la niebla. Sigue los fragmentos de luz.»' },
+      { x: 1410, y: 56,  text: '«Cuando empieza a llover, las rocas se sueltan del barranco.»' },
+      { x: 2630, y: 134, text: '«Un hongo gigante te impulsará a lo más alto del risco.»' }
+    ],
+    shards: [
+      { x: 600,  y: 96 },  // Z1: above twin bear traps!
+      { x: 1715, y: 102 }, // Z2: high leap over rolling boulder valley
+      { x: 3045, y: 315 }  // Z3: launched by giant bouncy mushroom!
+    ],
+    albaSighting: { x: 3320, y: 134, triggerX: 3120 },
+    solids: [
+      { x: -80,  yBottom: -300, w: 80,  h: 900 },
+      // Z1: Mist Clearing (0..1280)
+      { x: 0,    yBottom: -300, w: 340, h: 300 }, // top=0
+      // Gap 96px (340..436)
+      { x: 436,  yBottom: -300, w: 380, h: 300 }, // Twin bear traps (top=0)
+      // Gap 88px (816..904)
+      { x: 904,  yBottom: -300, w: 360, h: 300 }, // Falling icicles + low step (top=0)
+      // Z2: Rain Ravine (1264..2490)
+      { x: 1264, yBottom: -300, w: 196, h: 356 }, // CP1 + boulder refuge step (top=56)
+      { x: 1460, yBottom: -300, w: 620, h: 300 }, // Boulder ambush + Crate disarms bear trap (top=0)
+      { x: 2080, yBottom: -300, w: 410, h: 434 }, // Tall cliff top=134 (crate 48 -> 86 jump!)
+      // Z3: Ash Cliffside (2490..3720)
+      { x: 2490, yBottom: -300, w: 660, h: 434 }, // CP2 + Spring Mushroom + high optional shard branch (top=134)
+      { x: 2985, yBottom: 266,  w: 120, h: 20 },  // High canopy shard branch top=286 (via mushroom at x=2900!)
+      // Chasm 3150..3245 (95px)
+      { x: 3245, yBottom: -300, w: 475, h: 434 }, // Alba sighting + final trap + exit (top=134)
+      { x: 3720, yBottom: -300, w: 80,  h: 900 }
+    ],
+    crates: [
+      { x: 1855, yBottom: 0, w: 48, h: 48, minX: 1480, maxX: 2032, buoyant: false }
+    ],
+    traps: [
+      { x: 526,  yBottom: 0,   w: 34, h: 12 },
+      { x: 636,  yBottom: 0,   w: 34, h: 12 },
+      { x: 1965, yBottom: 0,   w: 34, h: 12 }, // Disarm with crate!
+      { x: 2740, yBottom: 134, w: 34, h: 12 },
+      { x: 3440, yBottom: 134, w: 34, h: 12 }
+    ],
+    boulders: [
+      { x: 1790, y: 265, r: 24, triggerX: 1560, dir: -1, speed: 225, stopX: 1484, floorY: 0 }
+    ],
+    icicles: [
+      { x: 1030, topY: 195, baseY: 0 },
+      { x: 1135, topY: 195, baseY: 0 }
+    ],
+    springs: [
+      { x: 2905, y: 134, power: 755 }
+    ],
+    crushers: [], waters: [], bridges: [], lifts: [], hLifts: [], saws: [], spiders: [], plates: [], gates: [],
+    puddles: [{ x: 140, y: 0, w: 120 }, { x: 1540, y: 0, w: 130 }, { x: 3320, y: 134, w: 110 }],
+    crows: [{ x: 480, y: 0 }, { x: 2220, y: 134 }, { x: 3530, y: 134 }],
+    props: [
+      { type: 'ruin', x: 255, y: 0, h: 82 }, { type: 'arch', x: 1590, y: 0, h: 108 },
+      { type: 'fence', x: 2660, y: 134, w: 80 }, { type: 'ruin', x: 3360, y: 134, h: 92 }
+    ],
+    exit: { x: 3610, y: 134 }
+  },
+
+  // =======================================================================
+  // CAPÍTULO II · AGUAS NEGRAS (3,920px)
+  // Z1: Lluvia Baja -> Z2: Tormenta Eléctrica -> Z3: Pantano de Niebla
+  // =======================================================================
+  {
+    roman: 'II', shortTitle: 'II · AGUAS', num: 'CAPÍTULO II', name: 'AGUAS NEGRAS',
+    story: 'Sus huellas brillan bajo la lluvia antes de hundirse en las aguas negras.',
+    weather: 'rain', skyTone: [10, 48, 134, 184], moonSize: 30, worldW: 3920,
+    spawn: { x: 92, y: 0 },
+    zones: [
+      { startX: 0,    name: 'Zona 1 · Orilla de Lluvia',     weather: 'rain',  skyTone: [10, 48, 134, 184] },
+      { startX: 1280, name: 'Zona 2 · Tormenta en el Dique', weather: 'storm', skyTone: [8, 36, 112, 162] },
+      { startX: 2560, name: 'Zona 3 · Estanque Sumergido',   weather: 'mist',  skyTone: [12, 50, 138, 188] }
+    ],
+    checkpoints: [
+      { x: 92,   y: 0 },
+      { x: 1335, y: 0 },
+      { x: 2625, y: 0 }
+    ],
+    memories: [
+      { x: 205,  y: 0, text: '«El agua profunda traga sombras. Solo la madera flota.»' },
+      { x: 1410, y: 0, text: '«Los relámpagos iluminan las prensas en la tormenta.»' },
+      { x: 2700, y: 0, text: '«Cruza en la góndola colgante cuando el cable te alcance.»' }
+    ],
+    shards: [
+      { x: 645,  y: 96 },  // Z1: floating above deep water 1!
+      { x: 1965, y: 112 }, // Z2: above swinging saw in the storm
+      { x: 3180, y: 98 }   // Z3: mid-air jump above horizontal gondola!
+    ],
+    solids: [
+      { x: -80,  yBottom: -300, w: 80,  h: 900 },
+      // Z1: Rainy Bank + Buoyant Raft 1 (0..1280)
+      { x: 0,    yBottom: -300, w: 550, h: 300 },
+      { x: 550,  yBottom: -300, w: 195, h: 195 }, // Deep water 1 bed (550..745)
+      { x: 745,  yBottom: -300, w: 535, h: 300 }, // Crusher + trap
+      // Z2: Thunder Storm Dam (1280..2560)
+      { x: 1280, yBottom: -300, w: 460, h: 300 }, // CP1 + double storm crushers
+      // Gap 92px (1740..1832)
+      { x: 1832, yBottom: -300, w: 728, h: 300 }, // Saw + boulder + crate over water? -> straight to CP2
+      // Z3: Sunken Gondola Marsh (2560..3920)
+      { x: 2560, yBottom: -300, w: 420, h: 300 }, // CP2 + Bear trap
+      // Wide abyss 2980..3380 (400px) crossed by Horizontal Cable Gondola!
+      { x: 2980, yBottom: -300, w: 400, h: 195 }, // Deep water below gondola!
+      { x: 3380, yBottom: -300, w: 540, h: 300 }, // Final saw + trap + exit
+      { x: 3920, yBottom: -300, w: 80,  h: 900 }
+    ],
+    crates: [
+      { x: 405, yBottom: 0, w: 48, h: 48, minX: 290, maxX: 695, buoyant: true }
+    ],
+    traps: [
+      { x: 295,  yBottom: 0, w: 34, h: 12 },
+      { x: 1095, yBottom: 0, w: 34, h: 12 },
+      { x: 2845, yBottom: 0, w: 34, h: 12 },
+      { x: 3690, yBottom: 0, w: 34, h: 12 }
+    ],
+    boulders: [
+      { x: 2380, y: 265, r: 24, triggerX: 2145, dir: -1, speed: 235, stopX: 1855, floorY: 0 }
+    ],
+    crushers: [
+      { x: 905,  w: 52, baseY: 0, liftH: 106, period: 2.15, phase: 0.0 },
+      { x: 1505, w: 52, baseY: 0, liftH: 106, period: 2.0,  phase: 0.0 },
+      { x: 1625, w: 52, baseY: 0, liftH: 106, period: 2.0,  phase: 0.9 }
+    ],
+    waters: [
+      { x: 550,  w: 195, surfaceY: -14, lethalY: -28 },
+      { x: 2980, w: 400, surfaceY: -14, lethalY: -28 }
+    ],
+    hLifts: [
+      { minX: 3000, maxX: 3260, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.85 }
+    ],
+    saws: [
+      { ax: 1985, ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0.2, r: 25 },
+      { ax: 3560, ay: 278, len: 238, maxAng: 0.72, speed: 2.1,  phase: 0.8, r: 25 }
+    ],
+    bridges: [], lifts: [], springs: [], icicles: [], spiders: [], plates: [], gates: [],
+    puddles: [{ x: 130, y: 0, w: 120 }, { x: 1360, y: 0, w: 115 }, { x: 3425, y: 0, w: 105 }],
+    crows: [{ x: 810, y: 0 }, { x: 2450, y: 0 }, { x: 3790, y: 0 }],
+    props: [{ type: 'fence', x: 145, y: 0, w: 85 }, { type: 'ruin', x: 1435, y: 0, h: 92 }, { type: 'arch', x: 3455, y: 0, h: 108 }],
+    exit: { x: 3810, y: 0 }
+  },
+
+  // =======================================================================
+  // CAPÍTULO III · EL DESFILADERO ROTO (4,040px)
+  // Z1: Puentes en Ceniza -> Z2: Paso Nevado -> Z3: Corredor de Hierro
+  // =======================================================================
+  {
+    roman: 'III', shortTitle: 'III · PUENTES', num: 'CAPÍTULO III', name: 'EL DESFILADERO ROTO',
+    story: 'El puente antiguo cedió detrás de ella. Más allá comienza el frío de las cumbres.',
+    weather: 'ash', skyTone: [12, 52, 142, 190], moonSize: 36, worldW: 4040,
+    spawn: { x: 88, y: 86 },
+    zones: [
+      { startX: 0,    name: 'Zona 1 · Puentes de Ceniza',  weather: 'ash',  skyTone: [12, 52, 142, 190] },
+      { startX: 1280, name: 'Zona 2 · Cornisa Nevada',     weather: 'snow', skyTone: [18, 64, 166, 218] },
+      { startX: 2560, name: 'Zona 3 · Corredor de Hierro', weather: 'ash',  skyTone: [11, 46, 130, 178] }
+    ],
+    checkpoints: [
+      { x: 88,   y: 86 },
+      { x: 1340, y: 86 },
+      { x: 2645, y: 86 }
+    ],
+    memories: [
+      { x: 175,  y: 86, text: '«Cada tablón cede en un suspiro. No mires abajo.»' },
+      { x: 1415, y: 86, text: '«Los carámbanos caen si te detienes bajo la cornisa.»' },
+      { x: 2720, y: 86, text: '«La placa abre el portón por pocos segundos. ¡Corre!»' }
+    ],
+    shards: [
+      { x: 525,  y: 182 }, // Z1: high jump over Pillar 1
+      { x: 1945, y: 272 }, // Z2: bounced up by snow mushroom onto high ledge!
+      { x: 3255, y: 182 }  // Z3: leap during timed gate sprint!
+    ],
+    solids: [
+      { x: -80,  yBottom: -300, w: 80,   h: 900 },
+      // Z1: Crumbling Bridge Gauntlet (0..1280)
+      { x: 0,    yBottom: -300, w: 250,  h: 386 }, // top=86
+      { x: 498,  yBottom: -300, w: 62,   h: 386 }, // Pillar 1 top=86
+      { x: 802,  yBottom: -300, w: 64,   h: 386 }, // Pillar 2 under saw top=86
+      { x: 1060, yBottom: -300, w: 220,  h: 386 }, // End of Z1 top=86
+      // Z2: Snowy Alpine Ledge + Icicles + Mushroom (1280..2560)
+      { x: 1280, yBottom: -300, w: 780,  h: 386 }, // CP1 + icicles + mushroom (top=86)
+      { x: 1885, yBottom: 224,  w: 125,  h: 20 },  // High snowy shard perch top=244
+      // Ravine 2060..2485 crossed by Gondola!
+      { x: 2485, yBottom: -300, w: 1555, h: 386 }, // Z3 Timed Gate Sprint corridor (top=86)
+      { x: 4040, yBottom: -300, w: 80,   h: 900 }
+    ],
+    bridges: [
+      { x: 320, yBottom: 68, w: 110, h: 18, delay: 0.42 },
+      { x: 626, yBottom: 68, w: 108, h: 18, delay: 0.42 },
+      { x: 920, yBottom: 68, w: 88,  h: 18, delay: 0.40 }
+    ],
+    hLifts: [
+      { minX: 2085, maxX: 2365, yTop: 86, w: 96, h: 16, speed: 82, pauseDur: 0.8 }
+    ],
+    springs: [
+      { x: 1800, y: 86, power: 755 }
+    ],
+    icicles: [
+      { x: 1525, topY: 275, baseY: 86 },
+      { x: 1630, topY: 275, baseY: 86 },
+      { x: 1715, topY: 275, baseY: 86 }
+    ],
+    traps: [
+      { x: 3045, yBottom: 86, w: 34, h: 12 },
+      { x: 3220, yBottom: 86, w: 34, h: 12 }
+    ],
+    crushers: [
+      { x: 3670, w: 52, baseY: 86, liftH: 104, period: 1.85, phase: 0.4 },
+      { x: 3785, w: 52, baseY: 86, liftH: 104, period: 1.85, phase: 1.2 }
+    ],
+    saws: [
+      { ax: 834, ay: 364, len: 238, maxAng: 0.72, speed: 1.9, phase: 0, r: 24 }
+    ],
+    plates: [
+      { id: 0, x: 2860, yBottom: 86, w: 54, h: 8, latch: false, timed: 4.1 }
+    ],
+    gates: [
+      { id: 0, x: 3380, yBottom: 86, w: 22, h: 112 }
+    ],
+    crates: [], boulders: [], waters: [], lifts: [], spiders: [],
+    puddles: [{ x: 115, y: 86, w: 95 }, { x: 2680, y: 86, w: 95 }],
+    crows: [{ x: 210, y: 86 }, { x: 1465, y: 86 }, { x: 3500, y: 86 }],
+    props: [{ type: 'ruin', x: 130, y: 86, h: 85 }, { type: 'arch', x: 1945, y: 86, h: 98 }, { type: 'arch', x: 3885, y: 86, h: 106 }],
+    exit: { x: 3935, y: 86 }
+  },
+
+  // =======================================================================
+  // CAPÍTULO IV · LA FÁBRICA DE HIERRO (4,080px)
+  // Z1: Prensas de Vapor -> Z2: Montacargas -> Z3: Fundición en Tormenta
+  // =======================================================================
+  {
+    roman: 'IV', shortTitle: 'IV · FÁBRICA', num: 'CAPÍTULO IV', name: 'LA FÁBRICA DE HIERRO',
+    story: 'Las viejas máquinas nunca duermen. Alguien la arrastró hacia las torres altas.',
+    weather: 'industrial', skyTone: [11, 44, 124, 174], moonSize: 32, worldW: 4080,
+    spawn: { x: 88, y: 0 },
+    zones: [
+      { startX: 0,    name: 'Zona 1 · Prensas de Vapor',     weather: 'industrial', skyTone: [11, 44, 124, 174] },
+      { startX: 1280, name: 'Zona 2 · El Montacargas',       weather: 'ash',        skyTone: [13, 48, 134, 184] },
+      { startX: 2560, name: 'Zona 3 · Fundición en Tormenta',weather: 'storm',      skyTone: [8, 34, 108, 158] }
+    ],
+    checkpoints: [
+      { x: 88,   y: 0 },
+      { x: 1320, y: 0 },
+      { x: 2640, y: 0 }
+    ],
+    memories: [
+      { x: 175,  y: 0, text: '«El ritmo del hierro es exacto. Observa antes de saltar.»' },
+      { x: 1390, y: 0, text: '«Sube la caja en el montacargas hasta la placa superior.»' },
+      { x: 2715, y: 0, text: '«Alba dejó chispas blancas entre los engranajes.»' }
+    ],
+    shards: [
+      { x: 780,  y: 108 }, // Z1: between counter-swinging saws!
+      { x: 1855, y: 215 }, // Z2: jump above upper balcony plate
+      { x: 3340, y: 122 }  // Z3: over storm gondola gap
+    ],
+    solids: [
+      { x: -80,  yBottom: -300, w: 80,   h: 900 },
+      // Z1 + Z2 continuous factory floor (0..3120)
+      { x: 0,    yBottom: -300, w: 3120, h: 300 },
+      { x: 1620, yBottom: 126,  w: 325,  h: 22 }, // Z2 Upper balcony top=148 (crate-on-lift puzzle!)
+      // Z3 Storm chasm 3120..3510 crossed by Gondola
+      { x: 3510, yBottom: -300, w: 570,  h: 300 }, // Final industrial saws + exit
+      { x: 4080, yBottom: -300, w: 80,   h: 900 }
+    ],
+    crates: [
+      { x: 1395, yBottom: 0, w: 46, h: 46, minX: 1335, maxX: 1842, buoyant: false }
+    ],
+    crushers: [
+      { x: 265,  w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 0.0 },
+      { x: 372,  w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 0.7 },
+      { x: 479,  w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 1.4 },
+      { x: 2825, w: 50, baseY: 0, liftH: 104, period: 1.9, phase: 0.2 },
+      { x: 2945, w: 50, baseY: 0, liftH: 104, period: 1.9, phase: 1.1 }
+    ],
+    lifts: [
+      { x: 1520, w: 98, h: 16, minY: 0, maxY: 148, speed: 62, pauseDur: 1.5 }
+    ],
+    hLifts: [
+      { minX: 3140, maxX: 3390, yTop: 0, w: 98, h: 16, speed: 84, pauseDur: 0.85 }
+    ],
+    saws: [
+      { ax: 710,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0,       r: 25 },
+      { ax: 848,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: Math.PI, r: 25 },
+      { ax: 2180, ay: 278, len: 238, maxAng: 0.74, speed: 2.15, phase: 0.5,     r: 25 },
+      { ax: 3695, ay: 278, len: 238, maxAng: 0.72, speed: 2.15, phase: 0.0,     r: 25 },
+      { ax: 3825, ay: 278, len: 238, maxAng: 0.72, speed: 2.15, phase: Math.PI, r: 25 }
+    ],
+    plates: [
+      { id: 0, x: 1835, yBottom: 148, w: 58, h: 8, latch: false, timed: 0 }
+    ],
+    gates: [
+      { id: 0, x: 1995, yBottom: 0, w: 22, h: 112 }
+    ],
+    traps: [{ x: 1095, yBottom: 0, w: 34, h: 12 }, { x: 2415, yBottom: 0, w: 34, h: 12 }],
+    boulders: [], waters: [], bridges: [], springs: [], icicles: [], spiders: [],
+    puddles: [{ x: 135, y: 0, w: 95 }, { x: 2675, y: 0, w: 105 }],
+    crows: [{ x: 585, y: 0 }, { x: 1735, y: 148 }, { x: 3560, y: 0 }],
+    props: [
+      { type: 'gear', x: 372, y: 235, r: 46 }, { type: 'gear', x: 778, y: 235, r: 52 },
+      { type: 'gear', x: 2180, y: 235, r: 48 }, { type: 'gear', x: 3760, y: 235, r: 52 }
+    ],
+    exit: { x: 3970, y: 0 }
+  },
+
+  // =======================================================================
+  // CAPÍTULO V · EL LAGO DEL ECO (4,060px)
+  // Z1: Costa Brumosa -> Z2: Isla de la Lluvia -> Z3: Caverna de Hielo
+  // =======================================================================
+  {
+    roman: 'V', shortTitle: 'V · LAGO', num: 'CAPÍTULO V', name: 'EL LAGO DEL ECO',
+    story: 'Bajo el agua quieta duermen los reflejos de quienes dudaron en cruzar.',
+    weather: 'mist', skyTone: [12, 52, 146, 198], moonSize: 38, worldW: 4060,
+    spawn: { x: 90, y: 0 },
+    zones: [
+      { startX: 0,    name: 'Zona 1 · Costa Brumosa',     weather: 'mist', skyTone: [12, 52, 146, 198] },
+      { startX: 1260, name: 'Zona 2 · Isla de la Lluvia', weather: 'rain', skyTone: [10, 46, 132, 184] },
+      { startX: 2580, name: 'Zona 3 · Caverna Helada',    weather: 'snow', skyTone: [17, 62, 162, 214] }
+    ],
+    checkpoints: [
+      { x: 90,   y: 0 },
+      { x: 1320, y: 0 },
+      { x: 2645, y: 0 }
+    ],
+    memories: [
+      { x: 180,  y: 0, text: '«Alba cruzó sobre maderas rotas. Aún escucho su eco.»' },
+      { x: 1395, y: 0, text: '«Sube a la repisa y lanza la segunda caja al lago.»' },
+      { x: 2720, y: 0, text: '«Aquí la lluvia se congela en agujas colgantes.»' }
+    ],
+    shards: [
+      { x: 650,  y: 102 }, // Z1: over Deep Water 1
+      { x: 1945, y: 112 }, // Z2: over Deep Water 2
+      { x: 3430, y: 192 }  // Z3: high spring mushroom shard!
+    ],
+    albaSighting: { x: 1560, y: 0, triggerX: 1345 },
+    solids: [
+      { x: -80,  yBottom: -300, w: 80,  h: 900 },
+      // Z1: Foggy Shore + Raft 1 (0..1260)
+      { x: 0,    yBottom: -300, w: 555, h: 300 },
+      { x: 555,  yBottom: -300, w: 195, h: 195 }, // Deep water 1
+      { x: 750,  yBottom: -300, w: 510, h: 300 }, // Crusher + trap
+      // Z2: Rainy Island + Elevated Drop Raft 2 (1260..2580)
+      { x: 1260, yBottom: -300, w: 585, h: 300 }, // CP1 + Alba sighting + shelf
+      { x: 1665, yBottom: 62,   w: 180, h: 22 },  // Raised shelf top=84
+      { x: 1845, yBottom: -300, w: 200, h: 195 }, // Deep water 2
+      { x: 2045, yBottom: -300, w: 535, h: 300 }, // Saw + bear trap
+      // Z3: Frozen Cave + Icicles + Mushroom + Gondola (2580..4060)
+      { x: 2580, yBottom: -300, w: 940, h: 300 }, // CP2 + icicles + mushroom
+      { x: 3370, yBottom: 145,  w: 120, h: 20 },  // High ice shelf top=165
+      // Final chasm 3520..3615 (95px)
+      { x: 3615, yBottom: -300, w: 445, h: 300 }, // Final saw + exit
+      { x: 4060, yBottom: -300, w: 80,  h: 900 }
+    ],
+    crates: [
+      { x: 410,  yBottom: 0,  w: 48, h: 48, minX: 310,  maxX: 700,  buoyant: true },
+      { x: 1725, yBottom: 84, w: 48, h: 48, minX: 1675, maxX: 1995, buoyant: true }
+    ],
+    waters: [
+      { x: 555,  w: 195, surfaceY: -14, lethalY: -28 },
+      { x: 1845, w: 200, surfaceY: -14, lethalY: -28 }
+    ],
+    traps: [
+      { x: 270,  yBottom: 0, w: 34, h: 12 },
+      { x: 1105, yBottom: 0, w: 34, h: 12 },
+      { x: 2390, yBottom: 0, w: 34, h: 12 }
+    ],
+    crushers: [
+      { x: 920,  w: 52, baseY: 0, liftH: 106, period: 1.95, phase: 0.3 },
+      { x: 3125, w: 52, baseY: 0, liftH: 106, period: 1.9,  phase: 0.7 }
+    ],
+    icicles: [
+      { x: 2810, topY: 195, baseY: 0 },
+      { x: 2915, topY: 195, baseY: 0 },
+      { x: 3015, topY: 195, baseY: 0 }
+    ],
+    springs: [{ x: 3295, y: 0, power: 755 }],
+    saws: [
+      { ax: 2235, ay: 278, len: 238, maxAng: 0.72, speed: 2.08, phase: 0.4, r: 25 },
+      { ax: 3775, ay: 278, len: 238, maxAng: 0.72, speed: 2.12, phase: 0.9, r: 25 }
+    ],
+    boulders: [], bridges: [], lifts: [], hLifts: [], spiders: [], plates: [], gates: [],
+    puddles: [{ x: 120, y: 0, w: 110 }, { x: 1350, y: 0, w: 110 }, { x: 2685, y: 0, w: 105 }],
+    crows: [{ x: 815, y: 0 }, { x: 2110, y: 0 }, { x: 3675, y: 0 }],
+    props: [{ type: 'arch', x: 825, y: 0, h: 108 }, { type: 'ruin', x: 1755, y: 84, h: 72 }, { type: 'arch', x: 3860, y: 0, h: 108 }],
+    exit: { x: 3955, y: 0 }
+  },
+
+  // =======================================================================
+  // CAPÍTULO VI · LOS PÉNDULOS DEL RELOJ (4,120px)
+  // Z1: Péndulos -> Z2: Vigas de Tormenta -> Z3: Cámara del Tiempo
+  // =======================================================================
+  {
+    roman: 'VI', shortTitle: 'VI · RELOJ', num: 'CAPÍTULO VI', name: 'LOS PÉNDULOS DEL RELOJ',
+    story: 'El gran reloj del valle marca una sola hora desde el eclipse: la noche eterna.',
+    weather: 'industrial', skyTone: [10, 42, 122, 172], moonSize: 34, worldW: 4120,
+    spawn: { x: 88, y: 0 },
+    zones: [
+      { startX: 0,    name: 'Zona 1 · Galería de Péndulos', weather: 'industrial', skyTone: [10, 42, 122, 172] },
+      { startX: 1320, name: 'Zona 2 · Vigas en Tormenta',   weather: 'storm',      skyTone: [8, 34, 108, 158] },
+      { startX: 2640, name: 'Zona 3 · Cámara del Tiempo',   weather: 'industrial', skyTone: [11, 44, 128, 178] }
+    ],
+    checkpoints: [
+      { x: 88,   y: 0 },
+      { x: 1380, y: 64 },
+      { x: 2705, y: 64 }
+    ],
+    memories: [
+      { x: 175,  y: 0,  text: '«Las agujas se detuvieron cuando se apagó la luna.»' },
+      { x: 1455, y: 64, text: '«Cruza las vigas colgantes entre los relámpagos.»' },
+      { x: 2785, y: 64, text: '«Activa el cronómetro y cruza la compuerta a toda prisa.»' }
+    ],
+    shards: [
+      { x: 425,  y: 112 }, // Z1: above middle synced saw
+      { x: 2055, y: 158 }, // Z2: over gondola in storm
+      { x: 3340, y: 162 }  // Z3: leap during timed sprint!
+    ],
+    solids: [
+      { x: -80,  yBottom: -300, w: 80,   h: 900 },
+      // Z1: Triple Synced Saws + Clock Beams (0..1320)
+      { x: 0,    yBottom: -300, w: 620,  h: 300 },
+      { x: 685,  yBottom: 34,   w: 92,   h: 22 }, // top=56
+      { x: 850,  yBottom: 42,   w: 92,   h: 22 }, // top=64
+      { x: 1020, yBottom: -300, w: 300,  h: 364 }, // top=64
+      // Z2: Storm Beams & Gondola (1320..2640)
+      { x: 1320, yBottom: -300, w: 500,  h: 364 }, // CP1 + double storm crusher (top=64)
+      // Storm chasm 1820..2260 crossed by Gondola!
+      { x: 2260, yBottom: -300, w: 380,  h: 364 }, // Boulder trap (top=64)
+      // Z3: Timed Gate Sprint Hall (2640..4120)
+      { x: 2640, yBottom: -300, w: 1480, h: 364 }, // CP2 + Timed 4.0s sprint + final saw (top=64)
+      { x: 4120, yBottom: -300, w: 80,   h: 900 }
+    ],
+    hLifts: [
+      { minX: 1845, maxX: 2145, yTop: 64, w: 96, h: 16, speed: 84, pauseDur: 0.8 }
+    ],
+    crushers: [
+      { x: 870,  w: 50, baseY: 64, liftH: 104, period: 2.0,  phase: 0.2 },
+      { x: 1555, w: 50, baseY: 64, liftH: 104, period: 1.9,  phase: 0.0 },
+      { x: 1675, w: 50, baseY: 64, liftH: 104, period: 1.9,  phase: 0.9 },
+      { x: 3255, w: 50, baseY: 64, liftH: 104, period: 1.9,  phase: 0.6 }
+    ],
+    boulders: [
+      { x: 2575, y: 325, r: 24, triggerX: 2345, dir: -1, speed: 230, stopX: 2260, floorY: 64 }
+    ],
+    saws: [
+      { ax: 305,  ay: 278, len: 238, maxAng: 0.72, speed: 1.95, phase: 0.0, r: 24 },
+      { ax: 425,  ay: 278, len: 238, maxAng: 0.72, speed: 1.95, phase: 1.5, r: 24 },
+      { ax: 545,  ay: 278, len: 238, maxAng: 0.72, speed: 1.95, phase: 3.0, r: 24 },
+      { ax: 3745, ay: 342, len: 238, maxAng: 0.74, speed: 2.15, phase: 0.5, r: 25 },
+      { ax: 3885, ay: 342, len: 238, maxAng: 0.74, speed: 2.15, phase: 2.2, r: 25 }
+    ],
+    traps: [{ x: 1140, yBottom: 64, w: 34, h: 12 }, { x: 3085, yBottom: 64, w: 34, h: 12 }],
+    plates: [{ id: 0, x: 2915, yBottom: 64, w: 54, h: 8, latch: false, timed: 4.1 }],
+    gates: [{ id: 0, x: 3455, yBottom: 64, w: 22, h: 112 }],
+    crates: [], waters: [], bridges: [], lifts: [], springs: [], icicles: [], spiders: [],
+    puddles: [{ x: 125, y: 0, w: 100 }, { x: 1395, y: 64, w: 85 }, { x: 2735, y: 64, w: 85 }],
+    crows: [{ x: 725, y: 56 }, { x: 2420, y: 64 }, { x: 3585, y: 64 }],
+    props: [
+      { type: 'gear', x: 365, y: 230, r: 58 }, { type: 'gear', x: 545, y: 215, r: 44 },
+      { type: 'gear', x: 1620, y: 295, r: 54 }, { type: 'gear', x: 3815, y: 295, r: 52 }
+    ],
+    exit: { x: 4005, y: 64 }
+  },
+
+  // =======================================================================
+  // CAPÍTULO VII · LA TORRE INVERTIDA (3,860px)
+  // Z1: Base de Ceniza -> Z2: Piso de Palancas (JALAR) -> Z3: Almenas Nevadas
+  // =======================================================================
+  {
+    roman: 'VII', shortTitle: 'VII · TORRE', num: 'CAPÍTULO VII', name: 'LA TORRE INVERTIDA',
+    story: 'Más arriba de las copas, la niebla se congela entre torres de acero.',
+    weather: 'ash', skyTone: [13, 52, 146, 198], moonSize: 40, worldW: 3860,
+    spawn: { x: 88, y: 0 },
+    zones: [
+      { startX: 0,    name: 'Zona 1 · Base de la Torre',   weather: 'ash',        skyTone: [13, 52, 146, 198] },
+      { startX: 1120, name: 'Zona 2 · Nivel de Tracción',  weather: 'industrial', skyTone: [11, 44, 128, 178] },
+      { startX: 2460, name: 'Zona 3 · Almenas Nevadas',    weather: 'snow',       skyTone: [18, 66, 168, 222] }
+    ],
+    checkpoints: [
+      { x: 88,   y: 0 },
+      { x: 1165, y: 148 },
+      { x: 2545, y: 268 }
+    ],
+    memories: [
+      { x: 185,  y: 0,   text: '«El hongo del patio te lleva directo al primer ascensor.»' },
+      { x: 1410, y: 148, text: '«Usa ✋ JALAR (o E) para tirar de la caja hacia la placa.»' },
+      { x: 2620, y: 268, text: '«En las almenas nevadas, el viento no perdona un mal salto.»' }
+    ],
+    shards: [
+      { x: 645,  y: 205 }, // Z1: high bounce off mushroom!
+      { x: 1875, y: 248 }, // Z2: jump over crusher on mid-tower deck
+      { x: 3255, y: 372 }  // Z3: over crumbling snow bridge!
+    ],
+    solids: [
+      { x: -80,  yBottom: -300, w: 80,   h: 900 },
+      // Z1: Base Floor + Mushroom Jump + Lift 1 (0..1120)
+      { x: 0,    yBottom: -300, w: 1110, h: 300 }, // top=0
+      { x: 585,  yBottom: 150,  w: 120,  h: 20 },  // High Z1 shard platform top=170
+      // Z2: Mid Tower Deck (1120..2460, top=148)
+      { x: 1120, yBottom: 126,  w: 1230, h: 22 },  // CP1 + Pull-Crate Puzzle + Crusher + Saw (top=148)
+      // Z3: High Snowy Battlement (2460..3860, top=268)
+      { x: 2460, yBottom: 246,  w: 580,  h: 22 },  // CP2 + icicles (top=268)
+      // Snowy Abyss 3040..3465 bridged by 2 fast crumbling bridges + narrow pillar!
+      { x: 3220, yBottom: -300, w: 66,   h: 568 }, // Mid snow pillar top=268
+      { x: 3465, yBottom: 246,  w: 395,  h: 22 },  // Final snow saw + exit (top=268)
+      { x: 3860, yBottom: -300, w: 80,   h: 900 }
+    ],
+    lifts: [
+      { x: 1008, w: 98, h: 16, minY: 0,   maxY: 148, speed: 64, pauseDur: 1.2 },
+      { x: 2358, w: 98, h: 16, minY: 148, maxY: 268, speed: 62, pauseDur: 1.2 }
+    ],
+    springs: [{ x: 515, y: 0, power: 755 }],
+    crates: [
+      // Tucked against Gate (x=1635) -> MUST use ✋ JALAR to pull left onto Plate (x=1430)!
+      { x: 1586, yBottom: 148, w: 46, h: 46, minX: 1434, maxX: 1588, buoyant: false }
+    ],
+    plates: [{ id: 0, x: 1430, yBottom: 148, w: 56, h: 8, latch: false, timed: 0 }],
+    gates: [{ id: 0, x: 1635, yBottom: 148, w: 22, h: 112 }],
+    bridges: [
+      { x: 3098, yBottom: 250, w: 68, h: 18, delay: 0.42 },
+      { x: 3342, yBottom: 250, w: 68, h: 18, delay: 0.40 }
+    ],
+    icicles: [
+      { x: 2740, topY: 455, baseY: 268 },
+      { x: 2845, topY: 455, baseY: 268 },
+      { x: 2945, topY: 455, baseY: 268 }
+    ],
+    traps: [{ x: 335, yBottom: 0, w: 34, h: 12 }, { x: 840, yBottom: 0, w: 34, h: 12 }, { x: 2155, yBottom: 148, w: 34, h: 12 }],
+    crushers: [{ x: 1850, w: 52, baseY: 148, liftH: 104, period: 1.9, phase: 0.4 }],
+    saws: [
+      { ax: 2015, ay: 426, len: 238, maxAng: 0.72, speed: 2.08, phase: 0.3, r: 25 },
+      { ax: 3615, ay: 546, len: 238, maxAng: 0.72, speed: 2.12, phase: 0.8, r: 25 }
+    ],
+    boulders: [], waters: [], hLifts: [], spiders: [],
+    puddles: [{ x: 125, y: 0, w: 95 }, { x: 1205, y: 148, w: 85 }],
+    crows: [{ x: 430, y: 0 }, { x: 1710, y: 148 }, { x: 3520, y: 268 }],
+    props: [{ type: 'ruin', x: 230, y: 0, h: 90 }, { type: 'gear', x: 1875, y: 365, r: 46 }, { type: 'arch', x: 3695, y: 268, h: 108 }],
+    exit: { x: 3760, y: 268 }
+  },
+
+  // =======================================================================
+  // CAPÍTULO VIII · LA GUARIDA (4,120px)
+  // Z1: Bosque Oscuro -> Z2: Nido de Telarañas -> Z3: Huida bajo Tormenta
+  // =======================================================================
+  {
+    roman: 'VIII', shortTitle: 'VIII · GUARIDA', num: 'CAPÍTULO VIII', name: 'LA GUARIDA',
+    story: 'Algo antiguo teje hilos entre los troncos. Cuando tiemblen, retrocede o corre.',
+    weather: 'spider', skyTone: [7, 30, 96, 148], moonSize: 28, worldW: 4120,
+    spawn: { x: 88, y: 0 },
+    zones: [
+      { startX: 0,    name: 'Zona 1 · Hilos del Silencio',  weather: 'spider', skyTone: [7, 30, 96, 148] },
+      { startX: 1320, name: 'Zona 2 · El Nido Profundo',    weather: 'spider', skyTone: [5, 22, 78, 128] },
+      { startX: 2740, name: 'Zona 3 · Huida en la Tormenta',weather: 'storm',  skyTone: [8, 34, 108, 158] }
+    ],
+    checkpoints: [
+      { x: 88,   y: 0 },
+      { x: 1370, y: 0 },
+      { x: 2795, y: 0 }
+    ],
+    memories: [
+      { x: 175,  y: 0, text: '«Ocho patas vigilan desde arriba. Provócalas y cruza.»' },
+      { x: 1450, y: 0, text: '«Incluso en la guarida, Alba dejó un rastro de luz.»' },
+      { x: 2875, y: 0, text: '«¡Corre! La tormenta cubre el último salto fuera del nido.»' }
+    ],
+    shards: [
+      { x: 845,  y: 96 },  // Z1: above crumbling web bridges
+      { x: 2045, y: 108 }, // Z2: between spider ambush & boulder!
+      { x: 3445, y: 192 }  // Z3: bounced by mushroom above spider strike!
+    ],
+    albaSighting: { x: 3890, y: 0, triggerX: 3670 },
+    solids: [
+      { x: -80,  yBottom: -300, w: 80,   h: 900 },
+      // Z1: Spider Ambush + Web Chasm (0..1320)
+      { x: 0,    yBottom: -300, w: 680,  h: 300 },
+      // Chasm 680..1025 bridged by 2 fast crumbling bridges
+      { x: 1025, yBottom: -300, w: 295,  h: 300 },
+      // Z2: Deep Nest + Boulder + Spider Gauntlet (1320..2740)
+      { x: 1320, yBottom: -300, w: 1420, h: 300 },
+      // Z3: Storm Escape + Mushroom + Gondola (2740..4120)
+      { x: 2740, yBottom: -300, w: 860,  h: 300 },
+      { x: 3385, yBottom: 145,  w: 120,  h: 20 }, // High shard perch top=165
+      // Gap 3600..3695 (95px)
+      { x: 3695, yBottom: -300, w: 425,  h: 300 },
+      { x: 4120, yBottom: -300, w: 80,   h: 900 }
+    ],
+    bridges: [
+      { x: 742, yBottom: -18, w: 102, h: 18, delay: 0.42 },
+      { x: 898, yBottom: -18, w: 72,  h: 18, delay: 0.40 }
+    ],
+    spiders: [
+      { x: 345,  baseY: 0 },
+      { x: 530,  baseY: 0 },
+      { x: 1175, baseY: 0 },
+      { x: 1935, baseY: 0 },
+      { x: 2155, baseY: 0 },
+      { x: 2370, baseY: 0 },
+      { x: 3055, baseY: 0 },
+      { x: 3220, baseY: 0 }
+    ],
+    boulders: [
+      { x: 1815, y: 265, r: 24, triggerX: 1555, dir: -1, speed: 240, stopX: 1345, floorY: 0 }
+    ],
+    springs: [{ x: 3310, y: 0, power: 755 }],
+    traps: [{ x: 2050, yBottom: 0, w: 34, h: 12 }, { x: 2560, yBottom: 0, w: 34, h: 12 }, { x: 3825, yBottom: 0, w: 34, h: 12 }],
+    crushers: [{ x: 2945, w: 50, baseY: 0, liftH: 104, period: 1.9, phase: 0.3 }],
+    crates: [], waters: [], lifts: [], hLifts: [], icicles: [], saws: [], plates: [], gates: [],
+    puddles: [{ x: 115, y: 0, w: 95 }, { x: 1390, y: 0, w: 105 }, { x: 3740, y: 0, w: 95 }],
+    crows: [{ x: 230, y: 0 }, { x: 1620, y: 0 }, { x: 3760, y: 0 }],
+    props: [{ type: 'ruin', x: 435, y: 0, h: 82 }, { type: 'arch', x: 1495, y: 0, h: 108 }, { type: 'ruin', x: 3145, y: 0, h: 88 }],
+    exit: { x: 4010, y: 0 }
+  },
+
+  // =======================================================================
+  // CAPÍTULO IX · EL PUENTE DEL ECLIPSE (4,260px)
+  // Z1: Puente Frágil -> Z2: Bastión Lunar -> Z3: Mar del Eclipse (Nieve)
+  // =======================================================================
+  {
+    roman: 'IX', shortTitle: 'IX · ECLIPSE', num: 'CAPÍTULO IX', name: 'EL PUENTE DEL ECLIPSE',
+    story: 'Ya casi la alcanzas. La luna llena aguarda tras la última fortaleza.',
+    weather: 'lunar', skyTone: [14, 58, 158, 210], moonSize: 48, worldW: 4260,
+    spawn: { x: 88, y: 0 },
+    zones: [
+      { startX: 0,    name: 'Zona 1 · Puente del Abismo',  weather: 'lunar', skyTone: [14, 58, 158, 210] },
+      { startX: 1360, name: 'Zona 2 · Bastión del Eclipse',weather: 'ash',   skyTone: [12, 48, 138, 190] },
+      { startX: 2820, name: 'Zona 3 · Mar Lunar Helado',   weather: 'snow',  skyTone: [18, 66, 172, 224] }
+    ],
+    checkpoints: [
+      { x: 88,   y: 0 },
+      { x: 1410, y: 0 },
+      { x: 2880, y: 0 }
+    ],
+    memories: [
+      { x: 165,  y: 0, text: '«Su luz me llamó desde la cima. No me rendiré ahora.»' },
+      { x: 1485, y: 0, text: '«Deja caer el contrapeso desde el balcón sobre la placa.»' },
+      { x: 2965, y: 0, text: '«Un lago helado y el último puente separan la noche del alba.»' }
+    ],
+    shards: [
+      { x: 760,  y: 112 }, // Z1: between counter-swinging saws!
+      { x: 1895, y: 225 }, // Z2: high leap off drop-crate balcony!
+      { x: 3425, y: 115 }  // Z3: over lunar water raft!
+    ],
+    solids: [
+      { x: -80,  yBottom: -300, w: 80,   h: 900 },
+      // Z1: Crumbling Bridge + Twin Saws + Spider (0..1360)
+      { x: 0,    yBottom: -300, w: 280,  h: 300 },
+      { x: 520,  yBottom: -300, w: 840,  h: 300 },
+      // Z2: Lift + Drop-Crate onto Plate + Gate + Gondola (1360..2820)
+      { x: 1360, yBottom: -300, w: 940,  h: 300 },
+      { x: 1630, yBottom: 126,  w: 225,  h: 22 },  // Drop-crate balcony top=148 (ends at 1855 right over plate!)
+      // Chasm 2300..2740 crossed by Horizontal Gondola!
+      { x: 2740, yBottom: -300, w: 585,  h: 300 }, // Z3 CP2 + Icicles + Raft Launch
+      { x: 3325, yBottom: -300, w: 200,  h: 195 }, // Lunar Deep Water (3325..3525)
+      { x: 3525, yBottom: -300, w: 735,  h: 300 }, // Double crushers + final saw + exit
+      { x: 4260, yBottom: -300, w: 80,   h: 900 }
+    ],
+    bridges: [{ x: 342, yBottom: -18, w: 114, h: 18, delay: 0.39 }],
+    lifts: [{ x: 1520, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.1 }],
+    hLifts: [{ minX: 2325, maxX: 2625, yTop: 0, w: 96, h: 16, speed: 84, pauseDur: 0.8 }],
+    crates: [
+      { x: 1700, yBottom: 148, w: 46, h: 46, minX: 1640, maxX: 1874, buoyant: false },
+      { x: 3220, yBottom: 0,   w: 48, h: 48, minX: 3060, maxX: 3470, buoyant: true }
+    ],
+    waters: [{ x: 3325, w: 200, surfaceY: -14, lethalY: -28 }],
+    plates: [{ id: 0, x: 1856, yBottom: 0, w: 68, h: 8, latch: false, timed: 0 }],
+    gates: [{ id: 0, x: 2015, yBottom: 0, w: 22, h: 112 }],
+    saws: [
+      { ax: 690,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0,       r: 25 },
+      { ax: 830,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: Math.PI, r: 25 },
+      { ax: 3960, ay: 278, len: 238, maxAng: 0.74, speed: 2.18, phase: 0.4,     r: 25 }
+    ],
+    spiders: [{ x: 1055, baseY: 0 }],
+    icicles: [{ x: 3055, topY: 195, baseY: 0 }, { x: 3145, topY: 195, baseY: 0 }],
+    crushers: [
+      { x: 3680, w: 50, baseY: 0, liftH: 104, period: 1.85, phase: 0.0 },
+      { x: 3805, w: 50, baseY: 0, liftH: 104, period: 1.85, phase: 0.9 }
+    ],
+    traps: [{ x: 2155, yBottom: 0, w: 34, h: 12 }],
+    boulders: [], springs: [],
+    puddles: [{ x: 115, y: 0, w: 110 }, { x: 2915, y: 0, w: 95 }, { x: 4045, y: 0, w: 95 }],
+    crows: [{ x: 585, y: 0 }, { x: 1765, y: 148 }, { x: 3575, y: 0 }],
+    props: [{ type: 'arch', x: 165, y: 0, h: 102 }, { type: 'ruin', x: 1190, y: 0, h: 90 }, { type: 'arch', x: 4085, y: 0, h: 118 }],
+    exit: { x: 4155, y: 0 }
+  },
+
+  // =======================================================================
+  // CAPÍTULO X · EL ECLIPSE — GRAN FINAL (3,880px)
+  // Z1: Sendero de Sombras -> Z2: Tormenta de la Cima -> Z3: Santuario del Eclipse (Rescate de Alba!)
+  // =======================================================================
+  {
+    roman: 'X', shortTitle: 'X · FINAL', num: 'CAPÍTULO X · FINAL', name: 'EL ECLIPSE',
+    story: 'En la cima del valle, una jaula de hierro guarda la única luz del bosque.',
+    weather: 'spider', skyTone: [9, 36, 114, 168], moonSize: 64, worldW: 3880,
+    spawn: { x: 88, y: 0 },
+    zones: [
+      { startX: 0,    name: 'Zona 1 · Sendero de Sombras',   weather: 'spider',  skyTone: [9, 36, 114, 168] },
+      { startX: 1280, name: 'Zona 2 · Tormenta de la Cima',  weather: 'storm',   skyTone: [10, 40, 124, 178] },
+      { startX: 2560, name: 'Zona 3 · Santuario del Eclipse',weather: 'eclipse', skyTone: [16, 66, 172, 224] }
+    ],
+    checkpoints: [
+      { x: 88,   y: 0 },
+      { x: 1335, y: 0 },
+      { x: 2635, y: 0 }
+    ],
+    memories: [
+      { x: 165,  y: 0,   text: '«Un último viaje, Noctis. No dejes que la sombra gane.»' },
+      { x: 1410, y: 0,   text: '«La tormenta ruge, pero ya veo la jaula brillar arriba.»' },
+      { x: 2940, y: 148, text: '«Empuja el contrapeso sobre la placa para liberar a Alba.»' }
+    ],
+    shards: [
+      { x: 645,  y: 108 }, // Z1: above web bridge
+      { x: 1965, y: 112 }, // Z2: over storm gondola
+      { x: 3145, y: 242 }  // Z3: high leap above final release balcony!
+    ],
+    finaleCage: { x: 3575, topY: 118, groundY: 0 },
+    solids: [
+      { x: -80,  yBottom: -300, w: 80,   h: 900 },
+      // Z1: Final Spider Gauntlet + Crumbling Bridge (0..1280)
+      { x: 0,    yBottom: -300, w: 500,  h: 300 },
+      // Chasm 500..750 bridged by crumbling bridge
+      { x: 750,  yBottom: -300, w: 530,  h: 300 }, // Saw + boulder
+      // Z2: Summit Storm Gauntlet + Gondola (1280..2560)
+      { x: 1280, yBottom: -300, w: 460,  h: 300 }, // CP1 + double storm crusher
+      // Storm abyss 1740..2175 crossed by Horizontal Gondola
+      { x: 2175, yBottom: -300, w: 385,  h: 300 }, // Final spider + trap
+      // Z3: Lunar Summit Sanctuary + Release Balcony + Grand Mirror Pool (2560..3880)
+      { x: 2560, yBottom: -300, w: 1320, h: 300 }, // CP2 + Lift + Grand Mirror Pool + Alba!
+      { x: 2890, yBottom: 126,  w: 270,  h: 22 },  // Eclipse Release Balcony top=148
+      { x: 3880, yBottom: -300, w: 80,   h: 900 }
+    ],
+    bridges: [{ x: 562, yBottom: -18, w: 118, h: 18, delay: 0.40 }],
+    hLifts: [{ minX: 1765, maxX: 2060, yTop: 0, w: 96, h: 16, speed: 84, pauseDur: 0.85 }],
+    lifts: [{ x: 2782, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.2 }],
+    crates: [
+      { x: 2955, yBottom: 148, w: 46, h: 46, minX: 2905, maxX: 3092, buoyant: false }
+    ],
+    plates: [
+      { id: 99, x: 3085, yBottom: 148, w: 58, h: 8, latch: true, timed: 0, isCageRelease: true }
+    ],
+    spiders: [{ x: 260, baseY: 0 }, { x: 405, baseY: 0 }, { x: 2335, baseY: 0 }],
+    saws: [{ ax: 925, ay: 278, len: 238, maxAng: 0.72, speed: 2.1, phase: 0.4, r: 25 }],
+    boulders: [{ x: 1210, y: 265, r: 24, triggerX: 985, dir: -1, speed: 235, stopX: 775, floorY: 0 }],
+    crushers: [
+      { x: 1495, w: 50, baseY: 0, liftH: 104, period: 1.85, phase: 0.0 },
+      { x: 1615, w: 50, baseY: 0, liftH: 104, period: 1.85, phase: 0.9 }
+    ],
+    traps: [{ x: 2445, yBottom: 0, w: 34, h: 12 }],
+    waters: [], springs: [], icicles: [], gates: [],
+    puddles: [{ x: 110, y: 0, w: 105 }, { x: 3295, y: 0, w: 455 }],
+    crows: [{ x: 815, y: 0 }, { x: 3040, y: 148 }],
+    props: [
+      { type: 'arch', x: 160, y: 0, h: 104 },
+      { type: 'arch', x: 3440, y: 0, h: 138 },
+      { type: 'arch', x: 3700, y: 0, h: 138 }
+    ],
+    exit: null
+  }
+];
 (() => {
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -320,7 +1140,39 @@
   let lastW = 0, lastH = 0;
 
   // =========================================================================
-  // PRE-RENDERED SPRITE & TEXTURE CACHES (ZERO shadowBlur, ZERO per-frame gradients!)
+  // PERSISTENT SAVE SYSTEM (localStorage — never loses chapter or checkpoint!)
+  // =========================================================================
+  const SAVE_KEY = 'umbra_save_v8';
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        return {
+          chIdx: Math.max(0, Math.min(CHAPTERS.length - 1, d.chIdx || 0)),
+          cpIdx: Math.max(0, d.cpIdx || 0),
+          deaths: d.deaths || 0,
+          shards: d.shards && typeof d.shards === 'object' ? d.shards : {},
+          completed: d.completed && typeof d.completed === 'object' ? d.completed : {},
+          startedBefore: !!d.startedBefore
+        };
+      }
+    } catch {}
+    return { chIdx: 0, cpIdx: 0, deaths: 0, shards: {}, completed: {}, startedBefore: false };
+  }
+  const save = loadSave();
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+  }
+  function countTotalShards() { return Object.keys(save.shards).length; }
+  function countChapterShards(chIdx) {
+    let n = 0;
+    for (let i = 0; i < 3; i++) if (save.shards[`${chIdx}_${i}`]) n++;
+    return n;
+  }
+
+  // =========================================================================
+  // PRE-RENDERED SPRITES & CACHED SKY/VIGNETTE (ZERO shadowBlur, 60fps!)
   // =========================================================================
   function makeRadialSprite(size, stops) {
     const c = document.createElement('canvas');
@@ -408,13 +1260,13 @@
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(document.getElementById('wrap'));
   resize();
 
-  // Procedural Web Audio (iOS Safari unlock + Limbo wind/rain + musical ending)
+  // =========================================================================
+  // PROCEDURAL WEB AUDIO (Dynamic Biome Ambience + Thunder + Spring + Ending)
+  // =========================================================================
   const Audio = {
     ctx: null, muted: false, started: false,
     init() {
-      if (this.ctx && this.ctx.state === 'suspended') {
-        try { this.ctx.resume(); } catch {}
-      }
+      if (this.ctx && this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch {} }
       if (this.started) return;
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -441,8 +1293,8 @@
     },
     setWeather(w) {
       if (!this.bedFilter || !this.ctx) return;
-      const f = w === 'rain' ? 760 : (w === 'industrial' ? 235 : (w === 'spider' ? 120 : 165));
-      this.bedFilter.frequency.setTargetAtTime(f, this.ctx.currentTime, 0.35);
+      const map = { rain: 740, storm: 1120, snow: 240, ash: 195, industrial: 235, spider: 115, mist: 165, lunar: 180, eclipse: 150 };
+      this.bedFilter.frequency.setTargetAtTime(map[w] || 165, this.ctx.currentTime, 0.5);
     },
     setMuted(m) {
       this.muted = m;
@@ -456,397 +1308,40 @@
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
     },
-    step()   { this.tone('triangle', 110 + Math.random()*22, 46, 0.04, 0.032); },
-    splash() { this.tone('sine', 420 + Math.random()*130, 175, 0.075, 0.04); },
-    jump()   { this.tone('sine', 180, 350, 0.12, 0.065); },
-    scrape() { this.tone('triangle', 84 + Math.random()*16, 44, 0.06, 0.024); },
-    click()  { this.tone('triangle', 340, 580, 0.14, 0.085); },
-    tick()   { this.tone('square', 680, 420, 0.035, 0.04); },
-    slam()   { this.tone('sawtooth', 62, 26, 0.28, 0.15); },
-    rumble() { this.tone('sawtooth', 54, 30, 0.4, 0.13); },
-    crow()   { this.tone('sawtooth', 510, 330, 0.13, 0.032); },
-    meow()   { this.tone('sine', 640, 880, 0.14, 0.05); setTimeout(() => this.tone('sine', 860, 540, 0.18, 0.045), 110); },
-    spider() { this.tone('sawtooth', 260, 72, 0.16, 0.11); },
-    snap()   { this.tone('sawtooth', 580, 44, 0.21, 0.19); },
-    memory() {
+    step()    { this.tone('triangle', 110 + Math.random()*22, 46, 0.04, 0.032); },
+    splash()  { this.tone('sine', 420 + Math.random()*130, 175, 0.075, 0.04); },
+    jump()    { this.tone('sine', 180, 350, 0.12, 0.065); },
+    spring()  { this.tone('sine', 155, 520, 0.22, 0.095); },
+    scrape()  { this.tone('triangle', 84 + Math.random()*16, 44, 0.06, 0.024); },
+    click()   { this.tone('triangle', 340, 580, 0.14, 0.085); },
+    tick()    { this.tone('square', 680, 420, 0.035, 0.04); },
+    slam()    { this.tone('sawtooth', 62, 26, 0.28, 0.15); },
+    thunder() { this.tone('sawtooth', 46, 22, 0.85, 0.16); },
+    rumble()  { this.tone('sawtooth', 54, 30, 0.4, 0.13); },
+    crow()    { this.tone('sawtooth', 510, 330, 0.13, 0.032); },
+    meow()    { this.tone('sine', 640, 880, 0.14, 0.05); setTimeout(() => this.tone('sine', 860, 540, 0.18, 0.045), 110); },
+    spider()  { this.tone('sawtooth', 260, 72, 0.16, 0.11); },
+    snap()    { this.tone('sawtooth', 580, 44, 0.21, 0.19); },
+    shard()   {
+      if (this.muted || !this.ctx) return;
+      [587.33, 880, 1174.66].forEach((f, i) => setTimeout(() => this.tone('sine', f, f * 1.004, 0.55, 0.055), i * 75));
+    },
+    memory()  {
       if (this.muted || !this.ctx) return;
       [392, 493.88, 587.33].forEach((f, i) => setTimeout(() => this.tone('sine', f, f * 1.003, 0.85, 0.045), i * 115));
     },
-    chime()  {
+    chime()   {
       if (this.muted || !this.ctx) return;
       [261.6, 329.6, 392, 523.25].forEach((f, i) => setTimeout(() => this.tone('sine', f, f * 1.005, 1.05, 0.06), i * 100));
     },
     endingTheme() {
       if (this.muted || !this.ctx) return;
-      // Gentle melancholic-hopeful piano-like sine arpeggio (C major 9 -> Fmaj7 -> G -> C)
       const notes = [261.63, 329.63, 392.0, 493.88, 587.33, 523.25, 440.0, 392.0, 329.63, 392.0, 523.25, 659.25];
       notes.forEach((f, i) => setTimeout(() => this.tone('sine', f, f * 1.002, 1.6, 0.058), i * 240));
     }
   };
 
-  // =========================================================================
-  // 10 HANDCRAFTED STORY CHAPTERS ("NOCTIS & ALBA") — ALL ZERO-SOFTLOCK VERIFIED
-  // =========================================================================
-  const CHAPTERS = [
-    // --- CHAPTER I ---
-    {
-      roman: 'I', shortTitle: 'I · DESPERTAR', num: 'CAPÍTULO I', name: 'EL DESPERTAR',
-      story: 'La tormenta del eclipse partió el bosque. Al despertar, Alba ya no estaba.',
-      weather: 'mist', skyTone: [14, 58, 156, 202], moonSize: 34, worldW: 1920,
-      spawn: { x: 92, y: 2 }, midCheckpoint: { x: 835, y: 56 },
-      memories: [{ x: 215, y: 0, text: '«Alba corrió hacia la niebla. Sigue su brillo.»' }],
-      albaSighting: { x: 1550, y: 134, triggerX: 1340 },
-      solids: [
-        { x: -80,  yBottom: -300, w: 80,  h: 900 },
-        { x: 0,    yBottom: -300, w: 340, h: 300 },
-        { x: 438,  yBottom: -300, w: 352, h: 300 },
-        { x: 790,  yBottom: -300, w: 120, h: 356 }, // top = 56
-        { x: 910,  yBottom: -300, w: 580, h: 300 },
-        { x: 1490, yBottom: -300, w: 430, h: 434 }, // top = 134
-        { x: 1920, yBottom: -300, w: 80,  h: 900 }
-      ],
-      crates: [{ x: 1285, yBottom: 0, w: 48, h: 48, minX: 930, maxX: 1442, buoyant: false }],
-      traps: [
-        { x: 526, yBottom: 0, w: 34, h: 12 }, { x: 634, yBottom: 0, w: 34, h: 12 },
-        { x: 1380, yBottom: 0, w: 34, h: 12 }, { x: 1655, yBottom: 134, w: 34, h: 12 }
-      ],
-      boulders: [{ x: 1225, y: 265, r: 24, triggerX: 1020, dir: -1, speed: 225, stopX: 934 }],
-      crushers: [], waters: [], bridges: [], lifts: [], saws: [], spiders: [], plates: [], gates: [],
-      puddles: [{ x: 145, y: 0, w: 125 }, { x: 1530, y: 134, w: 95 }],
-      crows: [{ x: 480, y: 0 }, { x: 1730, y: 134 }],
-      props: [{ type: 'ruin', x: 255, y: 0, h: 82 }, { type: 'arch', x: 1020, y: 0, h: 104 }, { type: 'fence', x: 1560, y: 134, w: 72 }],
-      exit: { x: 1815, y: 134 }
-    },
-    // --- CHAPTER II ---
-    {
-      roman: 'II', shortTitle: 'II · AGUAS', num: 'CAPÍTULO II', name: 'AGUAS NEGRAS',
-      story: 'Sus pequeñas huellas brillan donde la lluvia toca el agua oscura.',
-      weather: 'rain', skyTone: [10, 48, 134, 184], moonSize: 30, worldW: 2020,
-      spawn: { x: 92, y: 2 }, midCheckpoint: { x: 845, y: 0 },
-      memories: [{ x: 910, y: 0, text: '«El agua profunda traga sombras. La madera flota.»' }],
-      solids: [
-        { x: -80,  yBottom: -300, w: 80,  h: 900 },
-        { x: 0,    yBottom: -300, w: 460, h: 300 },
-        { x: 556,  yBottom: -300, w: 624, h: 300 },
-        { x: 1180, yBottom: -300, w: 195, h: 195 },
-        { x: 1375, yBottom: -300, w: 645, h: 300 },
-        { x: 2020, yBottom: -300, w: 80,  h: 900 }
-      ],
-      crates: [{ x: 1035, yBottom: 0, w: 48, h: 48, minX: 870, maxX: 1326, buoyant: true }],
-      traps: [{ x: 952, yBottom: 0, w: 34, h: 12 }, { x: 1758, yBottom: 0, w: 34, h: 12 }],
-      boulders: [],
-      crushers: [
-        { x: 280, w: 54, baseY: 0, liftH: 106, period: 2.3, phase: 0 },
-        { x: 685, w: 54, baseY: 0, liftH: 106, period: 1.95, phase: 1.1 }
-      ],
-      waters: [{ x: 1180, w: 195, surfaceY: -14, lethalY: -28 }],
-      bridges: [], lifts: [],
-      saws: [{ ax: 1615, ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0.2, r: 25 }],
-      spiders: [], plates: [], gates: [],
-      puddles: [{ x: 130, y: 0, w: 125 }, { x: 1415, y: 0, w: 110 }],
-      crows: [{ x: 615, y: 0 }, { x: 1455, y: 0 }],
-      props: [{ type: 'fence', x: 140, y: 0, w: 88 }, { type: 'ruin', x: 1115, y: 0, h: 88 }, { type: 'arch', x: 1835, y: 0, h: 106 }],
-      exit: { x: 1915, y: 0 }
-    },
-    // --- CHAPTER III ---
-    {
-      roman: 'III', shortTitle: 'III · PUENTES', num: 'CAPÍTULO III', name: 'EL DESFILADERO ROTO',
-      story: 'El puente viejo cayó detrás de ella. Solo queda correr antes de que cierre.',
-      weather: 'ash', skyTone: [12, 52, 142, 190], moonSize: 36, worldW: 2100,
-      spawn: { x: 88, y: 88 }, midCheckpoint: { x: 1110, y: 86 },
-      memories: [{ x: 1165, y: 86, text: '«La placa abre el paso, pero el hierro cae rápido.»' }],
-      solids: [
-        { x: -80,  yBottom: -300, w: 80,   h: 900 },
-        { x: 0,    yBottom: -300, w: 250,  h: 386 },
-        { x: 498,  yBottom: -300, w: 58,   h: 386 },
-        { x: 802,  yBottom: -300, w: 60,   h: 386 },
-        { x: 1055, yBottom: -300, w: 1045, h: 386 },
-        { x: 2100, yBottom: -300, w: 80,   h: 900 }
-      ],
-      crates: [],
-      traps: [{ x: 1410, yBottom: 86, w: 34, h: 12 }, { x: 1565, yBottom: 86, w: 34, h: 12 }],
-      boulders: [],
-      crushers: [{ x: 1838, w: 52, baseY: 86, liftH: 104, period: 1.85, phase: 0.4 }],
-      waters: [],
-      bridges: [
-        { x: 320, yBottom: 68, w: 110, h: 18, delay: 0.42 },
-        { x: 626, yBottom: 68, w: 108, h: 18, delay: 0.42 },
-        { x: 916, yBottom: 68, w: 88,  h: 18, delay: 0.40 }
-      ],
-      lifts: [],
-      saws: [{ ax: 832, ay: 364, len: 238, maxAng: 0.72, speed: 1.9, phase: 0, r: 24 }],
-      spiders: [],
-      plates: [{ id: 0, x: 1230, yBottom: 86, w: 54, h: 8, latch: false, timed: 3.8 }],
-      gates: [{ id: 0, x: 1712, yBottom: 86, w: 22, h: 112 }],
-      puddles: [{ x: 115, y: 86, w: 95 }, { x: 1135, y: 86, w: 80 }],
-      crows: [{ x: 210, y: 86 }, { x: 1325, y: 86 }],
-      props: [{ type: 'ruin', x: 130, y: 86, h: 85 }, { type: 'arch', x: 1930, y: 86, h: 102 }],
-      exit: { x: 1990, y: 86 }
-    },
-    // --- CHAPTER IV ---
-    {
-      roman: 'IV', shortTitle: 'IV · FÁBRICA', num: 'CAPÍTULO IV', name: 'LA FÁBRICA DE HIERRO',
-      story: 'Las viejas máquinas nunca duermen. Alguien la arrastró hacia las torres.',
-      weather: 'industrial', skyTone: [11, 44, 124, 174], moonSize: 32, worldW: 2140,
-      spawn: { x: 88, y: 2 }, midCheckpoint: { x: 995, y: 0 },
-      memories: [{ x: 1035, y: 0, text: '«Sube el peso en el ascensor para abrir el portón.»' }],
-      solids: [
-        { x: -80,  yBottom: -300, w: 80,   h: 900 },
-        { x: 0,    yBottom: -300, w: 2140, h: 300 },
-        { x: 1295, yBottom: 126,  w: 320,  h: 22 }, // top = 148
-        { x: 2140, yBottom: -300, w: 80,   h: 900 }
-      ],
-      crates: [{ x: 1065, yBottom: 0, w: 46, h: 46, minX: 1005, maxX: 1512, buoyant: false }],
-      traps: [], boulders: [],
-      crushers: [
-        { x: 265, w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 0.0 },
-        { x: 372, w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 0.7 },
-        { x: 479, w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 1.4 }
-      ],
-      waters: [], bridges: [],
-      lifts: [{ x: 1195, w: 98, h: 16, minY: 0, maxY: 148, speed: 62, pauseDur: 1.5 }],
-      saws: [
-        { ax: 710,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0,       r: 25 },
-        { ax: 848,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: Math.PI, r: 25 },
-        { ax: 1845, ay: 278, len: 238, maxAng: 0.74, speed: 2.15, phase: 0.5,     r: 25 }
-      ],
-      spiders: [],
-      plates: [{ id: 0, x: 1505, yBottom: 148, w: 58, h: 8, latch: false, timed: 0 }],
-      gates: [{ id: 0, x: 1665, yBottom: 0, w: 22, h: 112 }],
-      puddles: [{ x: 135, y: 0, w: 95 }, { x: 1715, y: 0, w: 90 }],
-      crows: [{ x: 585, y: 0 }, { x: 1410, y: 148 }],
-      props: [{ type: 'gear', x: 372, y: 235, r: 46 }, { type: 'gear', x: 778, y: 235, r: 52 }, { type: 'gear', x: 1845, y: 235, r: 46 }],
-      exit: { x: 2015, y: 0 }
-    },
-    // --- CHAPTER V ---
-    {
-      roman: 'V', shortTitle: 'V · LAGO', num: 'CAPÍTULO V', name: 'EL LAGO DEL ECO',
-      story: 'Bajo el agua quieta duermen los reflejos de quienes dudaron.',
-      weather: 'rain', skyTone: [11, 50, 140, 192], moonSize: 36, worldW: 2180,
-      spawn: { x: 90, y: 2 }, midCheckpoint: { x: 1140, y: 0 },
-      memories: [{ x: 175, y: 0, text: '«Alba cruzó sobre maderas rotas. Aún escucho su eco.»' }],
-      albaSighting: { x: 1365, y: 0, triggerX: 1165 },
-      solids: [
-        { x: -80,  yBottom: -300, w: 80,  h: 900 },
-        { x: 0,    yBottom: -300, w: 560, h: 300 },
-        { x: 560,  yBottom: -300, w: 195, h: 195 }, // Deep water 1 bed
-        { x: 755,  yBottom: -300, w: 680, h: 300 }, // Central island
-        { x: 1260, yBottom: 70,   w: 175, h: 22 },  // Raised crate shelf top = 92 (easy 92px hop!)
-        { x: 1435, yBottom: -300, w: 200, h: 195 }, // Deep water 2 bed
-        { x: 1635, yBottom: -300, w: 545, h: 300 },
-        { x: 2180, yBottom: -300, w: 80,  h: 900 }
-      ],
-      crates: [
-        { x: 410,  yBottom: 0,  w: 48, h: 48, minX: 315,  maxX: 705,  buoyant: true },
-        { x: 1318, yBottom: 92, w: 48, h: 48, minX: 1268, maxX: 1585, buoyant: true }
-      ],
-      traps: [{ x: 270, yBottom: 0, w: 34, h: 12 }, { x: 1945, yBottom: 0, w: 34, h: 12 }],
-      boulders: [],
-      crushers: [{ x: 910, w: 54, baseY: 0, liftH: 106, period: 1.95, phase: 0.3 }],
-      waters: [
-        { x: 560,  w: 195, surfaceY: -14, lethalY: -28 },
-        { x: 1435, w: 200, surfaceY: -14, lethalY: -28 }
-      ],
-      bridges: [], lifts: [],
-      saws: [{ ax: 1835, ay: 278, len: 238, maxAng: 0.72, speed: 2.08, phase: 0.4, r: 25 }],
-      spiders: [], plates: [], gates: [],
-      puddles: [{ x: 120, y: 0, w: 110 }, { x: 1015, y: 0, w: 110 }, { x: 1680, y: 0, w: 105 }],
-      crows: [{ x: 810, y: 0 }, { x: 1710, y: 0 }],
-      props: [{ type: 'arch', x: 820, y: 0, h: 108 }, { type: 'ruin', x: 1350, y: 92, h: 72 }, { type: 'fence', x: 1660, y: 0, w: 80 }],
-      exit: { x: 2075, y: 0 }
-    },
-    // --- CHAPTER VI ---
-    {
-      roman: 'VI', shortTitle: 'VI · RELOJ', num: 'CAPÍTULO VI', name: 'LOS PÉNDULOS DEL RELOJ',
-      story: 'El gran reloj del valle marca una sola hora: la noche eterna.',
-      weather: 'industrial', skyTone: [10, 42, 122, 172], moonSize: 34, worldW: 2180,
-      spawn: { x: 88, y: 2 }, midCheckpoint: { x: 1085, y: 64 },
-      memories: [{ x: 185, y: 0, text: '«Las agujas se detuvieron cuando se apagó la luna.»' }],
-      solids: [
-        { x: -80,  yBottom: -300, w: 80,   h: 900 },
-        { x: 0,    yBottom: -300, w: 620,  h: 300 }, // Triple synced saws
-        { x: 685,  yBottom: 34,   w: 88,   h: 22 },  // Clock beam 1 (top = 56)
-        { x: 845,  yBottom: 42,   w: 88,   h: 22 },  // Clock beam 2 (top = 64)
-        { x: 1015, yBottom: -300, w: 1165, h: 364 }, // Main clock hall (top = 64)
-        { x: 2180, yBottom: -300, w: 80,   h: 900 }
-      ],
-      crates: [],
-      traps: [{ x: 1365, yBottom: 64, w: 34, h: 12 }],
-      boulders: [],
-      crushers: [
-        { x: 864,  w: 50, baseY: 64, liftH: 104, period: 2.0,  phase: 0.2 },
-        { x: 1525, w: 50, baseY: 64, liftH: 104, period: 1.9,  phase: 0.8 }
-      ],
-      waters: [], bridges: [], lifts: [],
-      saws: [
-        { ax: 305,  ay: 278, len: 238, maxAng: 0.72, speed: 1.95, phase: 0.0, r: 24 },
-        { ax: 425,  ay: 278, len: 238, maxAng: 0.72, speed: 1.95, phase: 1.5, r: 24 },
-        { ax: 545,  ay: 278, len: 238, maxAng: 0.72, speed: 1.95, phase: 3.0, r: 24 },
-        { ax: 1885, ay: 342, len: 238, maxAng: 0.74, speed: 2.15, phase: 0.6, r: 25 }
-      ],
-      spiders: [],
-      plates: [{ id: 0, x: 1205, yBottom: 64, w: 54, h: 8, latch: false, timed: 3.85 }],
-      gates: [{ id: 0, x: 1715, yBottom: 64, w: 22, h: 112 }],
-      puddles: [{ x: 125, y: 0, w: 100 }, { x: 1110, y: 64, w: 80 }],
-      crows: [{ x: 725, y: 56 }, { x: 1780, y: 64 }],
-      props: [
-        { type: 'gear', x: 365, y: 230, r: 58 },
-        { type: 'gear', x: 545, y: 215, r: 44 },
-        { type: 'gear', x: 1450, y: 295, r: 56 },
-        { type: 'gear', x: 1885, y: 295, r: 48 }
-      ],
-      exit: { x: 2060, y: 64 }
-    },
-    // --- CHAPTER VII ---
-    {
-      roman: 'VII', shortTitle: 'VII · TORRE', num: 'CAPÍTULO VII', name: 'LA TORRE INVERTIDA',
-      story: 'Más arriba de las copas, la niebla se vuelve frío y acero.',
-      weather: 'ash', skyTone: [13, 52, 146, 198], moonSize: 40, worldW: 2060,
-      spawn: { x: 88, y: 2 }, midCheckpoint: { x: 1025, y: 148 },
-      memories: [
-        { x: 185, y: 0, text: '«A veces hay que jalar hacia atrás para abrir el camino.»' },
-        { x: 830, y: 148, text: '«Usa ✋ JALAR (o E) para tirar de la caja hacia la placa.»' }
-      ],
-      solids: [
-        { x: -80,  yBottom: -300, w: 80,  h: 900 },
-        { x: 0,    yBottom: -300, w: 565, h: 300 }, // Base floor (top = 0)
-        { x: 565,  yBottom: 126,  w: 615, h: 22 },  // Mid deck (top = 148)
-        { x: 1290, yBottom: 246,  w: 770, h: 22 },  // High battlement (top = 268)
-        { x: 2060, yBottom: -300, w: 80,  h: 900 }
-      ],
-      crates: [
-        // Tucked right against Gate (x=915) -> MUST use ✋ JALAR to pull left onto Plate (x=710)!
-        { x: 866, yBottom: 148, w: 46, h: 46, minX: 714, maxX: 868, buoyant: false }
-      ],
-      traps: [{ x: 295, yBottom: 0, w: 34, h: 12 }, { x: 1435, yBottom: 268, w: 34, h: 12 }],
-      boulders: [],
-      crushers: [{ x: 1585, w: 52, baseY: 268, liftH: 104, period: 1.9, phase: 0.4 }],
-      waters: [], bridges: [],
-      lifts: [
-        { x: 460,  w: 98, h: 16, minY: 0,   maxY: 148, speed: 64, pauseDur: 1.1 },
-        { x: 1185, w: 98, h: 16, minY: 148, maxY: 268, speed: 62, pauseDur: 1.1 }
-      ],
-      saws: [{ ax: 1765, ay: 546, len: 238, maxAng: 0.72, speed: 2.08, phase: 0.3, r: 25 }],
-      spiders: [],
-      plates: [{ id: 0, x: 710, yBottom: 148, w: 56, h: 8, latch: false, timed: 0 }],
-      gates: [{ id: 0, x: 915, yBottom: 148, w: 22, h: 112 }],
-      puddles: [{ x: 115, y: 0, w: 95 }, { x: 1845, y: 268, w: 80 }],
-      crows: [{ x: 630, y: 148 }, { x: 1360, y: 268 }],
-      props: [{ type: 'ruin', x: 620, y: 148, h: 78 }, { type: 'arch', x: 1875, y: 268, h: 104 }],
-      exit: { x: 1955, y: 268 }
-    },
-    // --- CHAPTER VIII ---
-    {
-      roman: 'VIII', shortTitle: 'VIII · GUARIDA', num: 'CAPÍTULO VIII', name: 'LA GUARIDA',
-      story: 'Algo antiguo teje hilos entre los troncos. No te detengas cuando tiemblen.',
-      weather: 'spider', skyTone: [7, 30, 96, 148], moonSize: 28, worldW: 2240,
-      spawn: { x: 88, y: 2 }, midCheckpoint: { x: 1085, y: 0 },
-      memories: [{ x: 175, y: 0, text: '«Ocho patas vigilan desde arriba. Provócalas y cruza.»' }],
-      albaSighting: { x: 2070, y: 0, triggerX: 1870 },
-      solids: [
-        { x: -80,  yBottom: -300, w: 80,   h: 900 },
-        { x: 0,    yBottom: -300, w: 680,  h: 300 },
-        { x: 1025, yBottom: -300, w: 1215, h: 300 },
-        { x: 2240, yBottom: -300, w: 80,   h: 900 }
-      ],
-      crates: [],
-      traps: [{ x: 1695, yBottom: 0, w: 34, h: 12 }],
-      boulders: [{ x: 1485, y: 265, r: 24, triggerX: 1235, dir: -1, speed: 235, stopX: 1045 }],
-      crushers: [], waters: [],
-      bridges: [
-        { x: 742, yBottom: -18, w: 102, h: 18, delay: 0.42 },
-        { x: 898, yBottom: -18, w: 72,  h: 18, delay: 0.40 }
-      ],
-      lifts: [], saws: [],
-      // Classic Limbo Canopy Spider Spear-Leg Ambushes!
-      spiders: [
-        { x: 345, baseY: 0 },
-        { x: 530, baseY: 0 },
-        { x: 1585, baseY: 0 },
-        { x: 1855, baseY: 0 },
-        { x: 1975, baseY: 0 }
-      ],
-      plates: [], gates: [],
-      puddles: [{ x: 115, y: 0, w: 95 }, { x: 1120, y: 0, w: 95 }],
-      crows: [{ x: 230, y: 0 }, { x: 1360, y: 0 }],
-      props: [{ type: 'ruin', x: 435, y: 0, h: 82 }, { type: 'arch', x: 1180, y: 0, h: 104 }],
-      exit: { x: 2145, y: 0 }
-    },
-    // --- CHAPTER IX ---
-    {
-      roman: 'IX', shortTitle: 'IX · ECLIPSE', num: 'CAPÍTULO IX', name: 'EL PUENTE DEL ECLIPSE',
-      story: 'Ya casi la alcanzas. La luna llena espera detrás de la última compuerta.',
-      weather: 'lunar', skyTone: [14, 58, 158, 210], moonSize: 48, worldW: 2380,
-      spawn: { x: 88, y: 2 }, midCheckpoint: { x: 1135, y: 0 },
-      memories: [{ x: 165, y: 0, text: '«Su luz me llamó desde la cima. No me rendiré ahora.»' }],
-      solids: [
-        { x: -80,  yBottom: -300, w: 80,   h: 900 },
-        { x: 0,    yBottom: -300, w: 280,  h: 300 },
-        { x: 520,  yBottom: -300, w: 1320, h: 300 },
-        { x: 1320, yBottom: 126,  w: 215,  h: 22 }, // Drop-crate balcony top = 148
-        { x: 1840, yBottom: -300, w: 195,  h: 195 },
-        { x: 2035, yBottom: -300, w: 345,  h: 300 },
-        { x: 2380, yBottom: -300, w: 80,   h: 900 }
-      ],
-      crates: [
-        { x: 1385, yBottom: 148, w: 46, h: 46, minX: 1330, maxX: 1554, buoyant: false },
-        { x: 1745, yBottom: 0,   w: 48, h: 48, minX: 1712, maxX: 1985, buoyant: true }
-      ],
-      traps: [], boulders: [],
-      crushers: [{ x: 2145, w: 50, baseY: 0, liftH: 104, period: 1.85, phase: 0.2 }],
-      waters: [{ x: 1840, w: 195, surfaceY: -14, lethalY: -28 }],
-      bridges: [{ x: 342, yBottom: -18, w: 114, h: 18, delay: 0.39 }],
-      lifts: [{ x: 1205, w: 94, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.0 }],
-      saws: [
-        { ax: 690, ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0,       r: 25 },
-        { ax: 830, ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: Math.PI, r: 25 }
-      ],
-      spiders: [{ x: 995, baseY: 0 }],
-      plates: [{ id: 0, x: 1536, yBottom: 0, w: 68, h: 8, latch: false, timed: 0 }],
-      gates: [{ id: 0, x: 1685, yBottom: 0, w: 22, h: 112 }],
-      puddles: [{ x: 115, y: 0, w: 110 }, { x: 2055, y: 0, w: 140 }],
-      crows: [{ x: 585, y: 0 }, { x: 1455, y: 148 }],
-      props: [{ type: 'arch', x: 165, y: 0, h: 102 }, { type: 'ruin', x: 1075, y: 0, h: 90 }, { type: 'arch', x: 2220, y: 0, h: 115 }],
-      exit: { x: 2285, y: 0 }
-    },
-    // --- CHAPTER X (THE FINALE: RESCUE ALBA + PLAYABLE ENDING!) ---
-    {
-      roman: 'X', shortTitle: 'X · FINAL', num: 'CAPÍTULO X · FINAL', name: 'EL ECLIPSE',
-      story: 'En la cima, una jaula de hierro guarda la única luz del bosque.',
-      weather: 'eclipse', skyTone: [16, 66, 172, 224], moonSize: 64, worldW: 2140,
-      spawn: { x: 88, y: 2 }, midCheckpoint: { x: 1055, y: 0 },
-      memories: [
-        { x: 155, y: 0, text: '«Un último salto, Noctis. Aquí arriba estoy.»' },
-        { x: 1290, y: 148, text: '«Empuja el contrapeso sobre la placa para bajar la jaula.»' }
-      ],
-      finaleCage: { x: 1835, topY: 118, groundY: 0 },
-      solids: [
-        { x: -80,  yBottom: -300, w: 80,   h: 900 },
-        { x: 0,    yBottom: -300, w: 310,  h: 300 },
-        { x: 550,  yBottom: -300, w: 1590, h: 300 }, // Summit Hall & Grand Lunar Mirror Pool
-        { x: 1245, yBottom: 126,  w: 245,  h: 22 },  // Eclipse Release Balcony (top = 148)
-        { x: 2140, yBottom: -300, w: 80,   h: 900 }
-      ],
-      crates: [
-        { x: 1298, yBottom: 148, w: 46, h: 46, minX: 1255, maxX: 1426, buoyant: false }
-      ],
-      traps: [], boulders: [],
-      crushers: [{ x: 875, w: 50, baseY: 0, liftH: 104, period: 1.85, phase: 0.3 }],
-      waters: [],
-      bridges: [{ x: 372, yBottom: -18, w: 112, h: 18, delay: 0.40 }],
-      lifts: [{ x: 1138, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.2 }],
-      saws: [{ ax: 710, ay: 278, len: 238, maxAng: 0.72, speed: 2.1, phase: 0.5, r: 25 }],
-      spiders: [{ x: 235, baseY: 0 }],
-      plates: [{ id: 99, x: 1420, yBottom: 148, w: 56, h: 8, latch: true, timed: 0, isCageRelease: true }],
-      gates: [],
-      puddles: [{ x: 110, y: 0, w: 105 }, { x: 1585, y: 0, w: 410 }], // Grand Summit Mirror Pool!
-      crows: [{ x: 605, y: 0 }, { x: 1385, y: 148 }],
-      props: [{ type: 'arch', x: 160, y: 0, h: 104 }, { type: 'arch', x: 1715, y: 0, h: 136 }, { type: 'arch', x: 1945, y: 0, h: 136 }],
-      exit: null // Victory happens via playable reunion with Alba!
-    }
-  ];
-
-  // Deterministic parallax props + stars for the ending sky
+  // Deterministic parallax props + weather particles
   function mulberry32(a) {
     return () => {
       let t = a += 0x6D2B79F5;
@@ -856,20 +1351,22 @@
     };
   }
   const rng = mulberry32(551092);
-  const bgClouds  = Array.from({ length: 5 }, (_, i) => ({ x: i * 195, y: 72 + rng() * 130, w: 220 + rng() * 110, h: 52 + rng() * 34, spd: 5 + rng() * 6 }));
-  const farHills  = Array.from({ length: 18 }, (_, i) => ({ x: i * 155 - 60, h: 72 + rng() * 90 }));
-  const farTrees  = Array.from({ length: 22 }, (_, i) => ({ x: i * 115 + rng() * 45, w: 18 + rng() * 30, lean: (rng() - 0.5) * 28 }));
-  const midTrees  = Array.from({ length: 16 }, (_, i) => ({ x: i * 165 + rng() * 55, w: 28 + rng() * 46, lean: (rng() - 0.5) * 42, br: 2 + Math.floor(rng() * 2) }));
-  const fgTrees   = Array.from({ length: 7 },  (_, i) => ({ x: i * 390 + rng() * 140, w: 58 + rng() * 54 }));
-  const motes     = Array.from({ length: 34 }, () => ({ x: rng() * VW, y: rng() * 620, r: 1.0 + rng() * 1.8, vx: -9 - rng() * 10, vy: -4 + rng() * 8, a: 0.18 + rng() * 0.38 }));
-  const raindrops = Array.from({ length: 58 }, () => ({ x: rng() * VW, y: rng() * 680, len: 11 + rng() * 12, spd: 440 + rng() * 160 }));
-  const stars     = Array.from({ length: 48 }, () => ({ x: rng() * VW, y: rng() * 360, r: 0.8 + rng() * 1.5, ph: rng() * 6.28 }));
+  const bgClouds  = Array.from({ length: 5 },  (_, i) => ({ x: i * 195, y: 72 + rng() * 130, w: 220 + rng() * 110, h: 52 + rng() * 34, spd: 5 + rng() * 6 }));
+  const farHills  = Array.from({ length: 28 }, (_, i) => ({ x: i * 155 - 60, h: 72 + rng() * 90 }));
+  const farTrees  = Array.from({ length: 34 }, (_, i) => ({ x: i * 115 + rng() * 45, w: 18 + rng() * 30, lean: (rng() - 0.5) * 28 }));
+  const midTrees  = Array.from({ length: 30 }, (_, i) => ({ x: i * 165 + rng() * 55, w: 28 + rng() * 46, lean: (rng() - 0.5) * 42, br: 2 + Math.floor(rng() * 2) }));
+  const fgTrees   = Array.from({ length: 18 }, (_, i) => ({ x: i * 390 + rng() * 140, w: 58 + rng() * 54 }));
+  const motes     = Array.from({ length: 36 }, () => ({ x: rng() * VW, y: rng() * 620, r: 1.0 + rng() * 1.8, vx: -9 - rng() * 10, vy: -4 + rng() * 8, a: 0.18 + rng() * 0.38 }));
+  const raindrops = Array.from({ length: 68 }, () => ({ x: rng() * VW, y: rng() * 680, len: 11 + rng() * 13, spd: 460 + rng() * 170 }));
+  const snowflakes= Array.from({ length: 48 }, () => ({ x: rng() * VW, y: rng() * 660, r: 1.1 + rng() * 2.1, vx: -14 - rng() * 18, vy: 32 + rng() * 36, ph: rng() * 6.28 }));
+  const stars     = Array.from({ length: 50 }, () => ({ x: rng() * VW, y: rng() * 360, r: 0.8 + rng() * 1.5, ph: rng() * 6.28 }));
 
-  // Runtime state
+  // Live Runtime State
   const state = {
     started: false, won: false, endingStage: 0, endingTimer: 0,
     dead: false, deathTimer: 0, transitioning: false, transTimer: 0,
-    deaths: 0, chIdx: 0, reachedMid: false,
+    deaths: save.deaths || 0, chIdx: save.chIdx || 0, cpIdx: save.cpIdx || 0,
+    zoneIdx: 0, activeWeather: 'mist', lightning: 0, nextLightning: 4.5,
     time: 0, camX: 0, camY: 0, shake: 0, fade: 0, cueTimer: 0,
     whisperTimer: 0, eclipseClear: 0,
     particles: [], ripples: []
@@ -883,7 +1380,7 @@
     grounded: false, coyote: 0, jumpBuffer: 0,
     pushing: false, grabbing: null, nearCrate: null,
     runPhase: 0, stepTimer: 0, blinkTimer: 2.5, blink: false,
-    earTwitch: 0, squashX: 1, squashY: 1, onLift: null
+    earTwitch: 0, squashX: 1, squashY: 1, onLift: null, onHLift: null
   };
 
   function showCue(num, name, story) {
@@ -891,97 +1388,177 @@
     document.getElementById('cue-name').textContent = name;
     document.getElementById('cue-story').textContent = story || '';
     document.getElementById('chapter-cue').classList.add('show');
-    state.cueTimer = 3.8;
+    state.cueTimer = 3.6;
   }
 
   function showWhisper(text) {
     const el = document.getElementById('whisper-box');
     el.textContent = text;
     el.classList.add('show');
-    state.whisperTimer = 3.4;
+    state.whisperTimer = 3.2;
+  }
+
+  function updateHudCounters() {
+    const ch = CHAPTERS[state.chIdx];
+    const zName = (ch.zones && ch.zones[state.zoneIdx]) ? `Z${state.zoneIdx + 1}` : '';
+    document.getElementById('hud-chapter').textContent = `${ch.roman} · ${ch.shortTitle.replace(/^[IVX]+\s*·\s*/, '')} ${zName}`.trim();
+    document.getElementById('hud-shards').textContent = `✦ ${countChapterShards(state.chIdx)}/3`;
+    document.getElementById('hud-deaths').textContent = `☠ ${state.deaths}`;
+  }
+
+  function updateProgressTicks() {
+    const bar = document.getElementById('prog-bar');
+    if (!bar || !cur) return;
+    bar.querySelectorAll('.prog-cp').forEach(el => el.remove());
+    const maxW = Math.max(1, cur.def.worldW - 140);
+    cur.checkpoints.forEach((cp, i) => {
+      if (i === 0) return;
+      const dot = document.createElement('div');
+      dot.className = 'prog-cp' + (cp.lit ? ' lit' : '');
+      dot.style.left = Math.max(4, Math.min(96, (cp.x / maxW) * 100)) + '%';
+      bar.appendChild(dot);
+    });
+  }
+
+  function refreshStartScreenButtons() {
+    const startBtn = document.getElementById('btn-start');
+    const newBtn = document.getElementById('btn-new-game');
+    if (save.startedBefore && (save.chIdx > 0 || save.cpIdx > 0)) {
+      const ch = CHAPTERS[save.chIdx];
+      startBtn.textContent = `Continuar · Cap. ${ch.roman} (P${save.cpIdx + 1})`;
+      newBtn.style.display = 'inline-block';
+    } else {
+      startBtn.textContent = 'Comenzar historia';
+      newBtn.style.display = 'none';
+    }
   }
 
   function buildChapterUI() {
     const menu = document.getElementById('chapter-menu');
     const pills = document.getElementById('start-chapters');
     menu.innerHTML = ''; pills.innerHTML = '';
+
+    // Drawer header with "Reiniciar capítulo desde inicio" button
+    const head = document.createElement('div');
+    head.className = 'ch-header';
+    head.innerHTML = `<span>✦ ${countTotalShards()}/30 LUZ</span>`;
+    const rbtn = document.createElement('button');
+    rbtn.className = 'ch-reset-btn';
+    rbtn.textContent = 'Reiniciar cap.';
+    rbtn.onclick = () => {
+      Audio.init(); menu.classList.remove('open');
+      save.cpIdx = 0; persistSave();
+      loadChapter(state.chIdx, 0, true);
+    };
+    head.appendChild(rbtn);
+    menu.appendChild(head);
+
     CHAPTERS.forEach((ch, idx) => {
+      const sh = countChapterShards(idx);
+      const done = !!save.completed[idx];
       const btn = document.createElement('button');
       btn.className = 'ch-item' + (idx === state.chIdx ? ' active' : '');
-      btn.innerHTML = `<span>${ch.roman} · ${ch.name}</span><small>${idx === state.chIdx ? 'ACTUAL' : 'IR'}</small>`;
+      btn.innerHTML = `<span>${ch.roman} · ${ch.name}</span><span class="meta">✦${sh}/3 ${done ? '✓' : (idx === state.chIdx ? '●' : '')}</span>`;
       btn.onclick = () => {
         Audio.init(); menu.classList.remove('open');
-        state.started = true; state.won = false; state.endingStage = 0; state.reachedMid = false;
+        state.started = true; state.won = false; state.endingStage = 0;
+        save.startedBefore = true; save.chIdx = idx; save.cpIdx = 0; persistSave();
         document.getElementById('start-overlay').classList.add('hidden');
         document.getElementById('ending-card').classList.remove('show');
         document.getElementById('hud-top').classList.remove('faded');
+        document.getElementById('prog-bar').classList.remove('faded');
         document.getElementById('controls').classList.remove('hidden');
-        loadChapter(idx, false, true);
+        loadChapter(idx, 0, true);
       };
       menu.appendChild(btn);
 
       const p = document.createElement('button');
-      p.className = 'sc-pill'; p.textContent = ch.roman; p.title = ch.name;
+      p.className = 'sc-pill' + (done ? ' done' : '');
+      p.textContent = ch.roman; p.title = ch.name;
       p.onclick = () => {
-        Audio.init(); state.started = true; state.won = false; state.endingStage = 0; state.reachedMid = false;
+        Audio.init(); state.started = true; state.won = false; state.endingStage = 0;
+        save.startedBefore = true; save.chIdx = idx; save.cpIdx = 0; persistSave();
         document.getElementById('start-overlay').classList.add('hidden');
         document.getElementById('ending-card').classList.remove('show');
         document.getElementById('hud-top').classList.remove('faded');
+        document.getElementById('prog-bar').classList.remove('faded');
         document.getElementById('controls').classList.remove('hidden');
-        loadChapter(idx, false, true);
+        loadChapter(idx, 0, true);
       };
       pills.appendChild(p);
     });
+    refreshStartScreenButtons();
   }
 
-  function loadChapter(idx, keepMid = false, announce = true) {
+  function getZoneIndexForX(def, wx) {
+    if (!def.zones || !def.zones.length) return 0;
+    let zi = 0;
+    for (let i = 0; i < def.zones.length; i++) {
+      if (wx >= def.zones[i].startX) zi = i;
+    }
+    return zi;
+  }
+
+  function loadChapter(idx, checkpointIdx = 0, announce = true) {
     state.chIdx = Math.max(0, Math.min(CHAPTERS.length - 1, idx));
-    if (!keepMid) state.reachedMid = false;
-    try { localStorage.setItem('umbra_ch', String(state.chIdx)); } catch {}
     const def = CHAPTERS[state.chIdx];
-    rebuildStaticCaches(def.skyTone);
+    const cps = def.checkpoints && def.checkpoints.length ? def.checkpoints : [def.spawn];
+    state.cpIdx = Math.max(0, Math.min(cps.length - 1, checkpointIdx));
+    save.chIdx = state.chIdx; save.cpIdx = state.cpIdx; save.deaths = state.deaths;
+    persistSave();
+
+    const sp = cps[state.cpIdx];
+    state.zoneIdx = getZoneIndexForX(def, sp.x);
+    const activeZone = (def.zones && def.zones[state.zoneIdx]) || { weather: def.weather, skyTone: def.skyTone, name: def.name };
+    state.activeWeather = activeZone.weather || def.weather;
+    rebuildStaticCaches(activeZone.skyTone || def.skyTone);
 
     cur = {
       def,
+      checkpoints: cps.map((c, i) => ({ ...c, lit: i <= state.cpIdx })),
       solids: def.solids.map(s => ({ ...s })),
-      crates: def.crates.map(c => ({ ...c, vx: 0, vy: 0, floating: false, onLift: null })),
-      traps: def.traps.map(t => ({ ...t, snapped: false, disarmed: false })),
-      boulders: def.boulders.map(b => ({ ...b, state: 'hanging', vx: 0, vy: 0, rot: 0 })),
-      crushers: def.crushers.map(cr => ({ ...cr, yBottom: cr.baseY + cr.liftH, prevY: cr.baseY + cr.liftH, slammed: false })),
-      waters: def.waters.map(w => ({ ...w })),
-      bridges: def.bridges.map(b => ({ ...b, state: 'idle', timer: 0, vy: 0, shake: 0 })),
-      lifts: def.lifts.map(l => ({ ...l, yTop: l.minY, dir: 1, pause: 0.4, dy: 0 })),
-      saws: def.saws.map(s => ({ ...s })),
-      spiders: (def.spiders || []).map(sp => ({ ...sp, state: 'idle', timer: 0, tipY: 220 })),
-      plates: def.plates.map(p => ({ ...p, pressed: false, wasPressed: false, latched: false, timer: 0, tickAcc: 0 })),
-      gates: def.gates.map(g => ({ ...g, openAmt: 0 })),
-      puddles: def.puddles.map(p => ({ ...p })),
-      crows: def.crows.map(c => ({ ...c, flying: false, vx: 0, vy: 0, wing: Math.random() * 6 })),
-      props: def.props.map(p => ({ ...p })),
-      memories: (def.memories || []).map(m => ({ ...m, read: false })),
-      albaSighting: def.albaSighting ? { ...def.albaSighting, fled: false, vx: 0 } : null,
+      crates: (def.crates || []).map(c => ({ ...c, vx: 0, vy: 0, floating: false, onLift: null, onHLift: null })),
+      traps: (def.traps || []).map(t => ({ ...t, snapped: false, disarmed: false })),
+      boulders: (def.boulders || []).map(b => ({ ...b, state: 'hanging', vx: 0, vy: 0, rot: 0 })),
+      crushers: (def.crushers || []).map(cr => ({ ...cr, yBottom: cr.baseY + cr.liftH, prevY: cr.baseY + cr.liftH, slammed: false })),
+      waters: (def.waters || []).map(w => ({ ...w })),
+      bridges: (def.bridges || []).map(b => ({ ...b, state: 'idle', timer: 0, vy: 0, shake: 0 })),
+      lifts: (def.lifts || []).map(l => ({ ...l, yTop: l.minY, dir: 1, pause: 0.4, dy: 0 })),
+      hLifts: (def.hLifts || []).map(l => ({ ...l, x: l.minX, dir: 1, pause: 0.5, dx: 0 })),
+      springs: (def.springs || []).map(spg => ({ ...spg, squash: 0 })),
+      icicles: (def.icicles || []).map(ic => ({ ...ic, y: ic.topY, state: 'hanging', timer: 0, vy: 0 })),
+      saws: (def.saws || []).map(s => ({ ...s })),
+      spiders: (def.spiders || []).map(sp2 => ({ ...sp2, state: 'idle', timer: 0, tipY: sp2.baseY + 200 })),
+      plates: (def.plates || []).map(p => ({ ...p, pressed: false, wasPressed: false, latched: false, timer: 0, tickAcc: 0 })),
+      gates: (def.gates || []).map(g => ({ ...g, openAmt: 0 })),
+      puddles: (def.puddles || []).map(p => ({ ...p })),
+      crows: (def.crows || []).map(c => ({ ...c, flying: false, vx: 0, vy: 0, wing: Math.random() * 6 })),
+      props: (def.props || []).map(p => ({ ...p })),
+      memories: (def.memories || []).map(m => ({ ...m, read: m.x < sp.x - 40 })),
+      shards: (def.shards || []).map((sh, i) => ({ ...sh, idx: i, collected: !!save.shards[`${state.chIdx}_${i}`] })),
+      albaSighting: def.albaSighting ? { ...def.albaSighting, fled: def.albaSighting.triggerX < sp.x - 80, vx: 0 } : null,
       cage: def.finaleCage ? { ...def.finaleCage, y: def.finaleCage.topY, released: false, openAmt: 0, albaX: def.finaleCage.x, albaY: def.finaleCage.topY, albaFree: false } : null
     };
 
-    const sp = (state.reachedMid && def.midCheckpoint) ? def.midCheckpoint : def.spawn;
     cat.x = sp.x; cat.yBottom = sp.y + 2;
     cat.vx = 0; cat.vy = 0; cat.facing = 1;
     cat.grounded = false; cat.coyote = 0; cat.jumpBuffer = 0;
-    cat.onLift = null; cat.grabbing = null; cat.nearCrate = null;
+    cat.onLift = null; cat.onHLift = null; cat.grabbing = null; cat.nearCrate = null;
     state.dead = false; state.deathTimer = 0;
     state.transitioning = false; state.transTimer = 0;
     state.won = false; state.endingStage = 0; state.endingTimer = 0; state.eclipseClear = 0;
-    state.fade = 0.85;
+    state.fade = 0.85; state.lightning = 0;
     state.particles = []; state.ripples = [];
     document.getElementById('whisper-box').classList.remove('show');
     state.camX = Math.max(0, Math.min(def.worldW - VW, cat.x - VW * 0.44));
     state.camY = Math.max(0, cat.yBottom - 45) * 0.65;
-    document.getElementById('hud-chapter').textContent = def.shortTitle;
-    Audio.setWeather(def.weather);
+    Audio.setWeather(state.activeWeather);
+    updateHudCounters();
+    updateProgressTicks();
     buildChapterUI();
     if (announce && state.started) showCue(def.num, def.name, def.story);
   }
-  loadChapter(0, false, false);
+  loadChapter(save.chIdx, save.cpIdx, false);
 
   // =========================================================================
   // iOS SAFARI ZOOM BLOCKERS + NATIVE MULTI-TOUCH + MOUSE/KEYBOARD CONTROLS
@@ -994,7 +1571,6 @@
     if (e.touches.length > 1) e.preventDefault();
   }, { passive: false });
   document.addEventListener('touchmove', e => {
-    // Allow smooth vertical scrolling inside the 10-chapter drawer on iPhone!
     if (e.target.closest('.chapter-menu')) return;
     e.preventDefault();
   }, { passive: false });
@@ -1030,8 +1606,7 @@
   }
 
   movePad.addEventListener('touchstart', e => {
-    e.preventDefault(); e.stopPropagation();
-    lastTouchTs = Date.now(); Audio.init();
+    e.preventDefault(); e.stopPropagation(); lastTouchTs = Date.now(); Audio.init();
     document.getElementById('chapter-menu').classList.remove('open');
     const t = e.changedTouches[0];
     if (t) { activeMoveTouchId = t.identifier; updateMoveX(t.clientX); }
@@ -1064,8 +1639,7 @@
   const jumpTouchIds = new Set();
   function fireJumpVisual(on) { jumpPad.classList.toggle('active', on); }
   jumpPad.addEventListener('touchstart', e => {
-    e.preventDefault(); e.stopPropagation();
-    lastTouchTs = Date.now(); Audio.init();
+    e.preventDefault(); e.stopPropagation(); lastTouchTs = Date.now(); Audio.init();
     document.getElementById('chapter-menu').classList.remove('open');
     for (let i = 0; i < e.changedTouches.length; i++) jumpTouchIds.add(e.changedTouches[i].identifier);
     fireJumpVisual(true); cat.jumpBuffer = 0.16;
@@ -1090,8 +1664,7 @@
 
   const grabTouchIds = new Set();
   grabPad.addEventListener('touchstart', e => {
-    e.preventDefault(); e.stopPropagation();
-    lastTouchTs = Date.now(); Audio.init();
+    e.preventDefault(); e.stopPropagation(); lastTouchTs = Date.now(); Audio.init();
     for (let i = 0; i < e.changedTouches.length; i++) grabTouchIds.add(e.changedTouches[i].identifier);
     input.touchGrab = true; grabPad.classList.add('active');
   }, { passive: false });
@@ -1123,7 +1696,7 @@
     if (e.code === 'ArrowRight' || e.code === 'KeyD') input.keyRight = true;
     if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.keyGrab = true;
     if (!e.repeat && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) cat.jumpBuffer = 0.16;
-    if (!e.repeat && e.code === 'KeyR' && state.started && !state.won) loadChapter(state.chIdx, true, false);
+    if (!e.repeat && e.code === 'KeyR' && state.started && !state.won) loadChapter(state.chIdx, state.cpIdx, false);
   });
   window.addEventListener('keyup', e => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.keyLeft = false;
@@ -1133,20 +1706,29 @@
 
   document.getElementById('btn-chapters').onclick = () => document.getElementById('chapter-menu').classList.toggle('open');
   document.getElementById('btn-mute').onclick = e => { Audio.init(); Audio.setMuted(!Audio.muted); e.target.textContent = Audio.muted ? '🔇' : '🔊'; };
-  document.getElementById('btn-restart').onclick = () => { Audio.init(); if (state.started && !state.won) loadChapter(state.chIdx, true, false); };
+  // Restart respawns at LATEST CHECKPOINT (never back to start of chapter!)
+  document.getElementById('btn-restart').onclick = () => { Audio.init(); if (state.started && !state.won) loadChapter(state.chIdx, state.cpIdx, false); };
   document.getElementById('btn-start').onclick = () => {
-    Audio.init(); state.started = true;
+    Audio.init(); state.started = true; save.startedBefore = true; persistSave();
     document.getElementById('start-overlay').classList.add('hidden');
     document.getElementById('controls').classList.remove('hidden');
     showCue(cur.def.num, cur.def.name, cur.def.story);
   };
+  document.getElementById('btn-new-game').onclick = () => {
+    Audio.init(); state.started = true; state.deaths = 0;
+    save.chIdx = 0; save.cpIdx = 0; save.deaths = 0; save.startedBefore = true; persistSave();
+    document.getElementById('start-overlay').classList.add('hidden');
+    document.getElementById('controls').classList.remove('hidden');
+    loadChapter(0, 0, true);
+  };
   document.getElementById('btn-replay').onclick = () => {
-    Audio.init(); state.won = false; state.deaths = 0; state.reachedMid = false;
-    document.getElementById('hud-deaths').textContent = '☠ 0';
+    Audio.init(); state.won = false; state.deaths = 0;
+    save.chIdx = 0; save.cpIdx = 0; save.deaths = 0; persistSave();
     document.getElementById('ending-card').classList.remove('show');
     document.getElementById('hud-top').classList.remove('faded');
+    document.getElementById('prog-bar').classList.remove('faded');
     document.getElementById('controls').classList.remove('hidden');
-    loadChapter(0, false, true);
+    loadChapter(0, 0, true);
   };
   document.getElementById('btn-end-chapters').onclick = () => {
     document.getElementById('hud-top').classList.remove('faded');
@@ -1166,9 +1748,10 @@
   }
   function killCat(drown = false) {
     if (state.dead || state.won || state.transitioning) return;
-    state.dead = true; state.deathTimer = 0.62;
-    state.deaths++; state.shake = drown ? 6 : 14;
-    document.getElementById('hud-deaths').textContent = `☠ ${state.deaths}`;
+    state.dead = true; state.deathTimer = 0.58;
+    state.deaths++; save.deaths = state.deaths; persistSave();
+    state.shake = drown ? 6 : 14;
+    updateHudCounters();
     if (drown) {
       Audio.splash();
       spawnParticles(cat.x + cat.w/2, cat.yBottom + 12, 16, 'rgba(235,235,235,0.75)', 135, 0.55);
@@ -1194,6 +1777,7 @@
     const arr = cur.solids.slice();
     cur.bridges.forEach(b => { if (b.state !== 'gone') arr.push(b); });
     cur.lifts.forEach(l => arr.push({ x: l.x, yBottom: l.yTop - l.h, w: l.w, h: l.h, isLift: true, ref: l }));
+    cur.hLifts.forEach(l => arr.push({ x: l.x, yBottom: l.yTop - l.h, w: l.w, h: l.h, isHLift: true, ref: l }));
     cur.gates.forEach(g => {
       if (g.openAmt < 0.78) arr.push({ x: g.x, yBottom: g.yBottom + g.openAmt * 98, w: g.w, h: g.h });
     });
@@ -1202,12 +1786,13 @@
   }
 
   // =========================================================================
-  // FIXED-TIMESTEP PHYSICS & STORY ENGINE (1/60s)
+  // FIXED-TIMESTEP PHYSICS, BIOME SWITCHING & STORY ENGINE (1/60s)
   // =========================================================================
   const FIXED_DT = 1 / 60;
   function step(dt) {
     state.time += dt;
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 40);
+    if (state.lightning > 0) state.lightning = Math.max(0, state.lightning - dt * 2.8);
     if (state.fade > 0 && !state.transitioning) state.fade = Math.max(0, state.fade - dt * 1.85);
     if (state.cueTimer > 0) {
       state.cueTimer -= dt;
@@ -1218,24 +1803,41 @@
       if (state.whisperTimer <= 0) document.getElementById('whisper-box').classList.remove('show');
     }
 
+    // Dynamic Biome Weather Particles (Clouds, Rain, Storm Lightning, Snow, Spores)
     bgClouds.forEach(c => { c.x += c.spd * dt; if (c.x > VW + 180) c.x = -180; });
     motes.forEach(m => {
-      const up = (cur.def.weather === 'lunar' || cur.def.weather === 'eclipse' || state.won) ? -26 : m.vy;
+      const up = (state.activeWeather === 'lunar' || state.activeWeather === 'eclipse' || state.won) ? -26 : m.vy;
       m.x += m.vx * dt; m.y += up * dt + Math.sin(state.time * 1.5 + m.x * 0.02) * 4 * dt;
       if (m.x < -10) m.x = VW + 10;
       if (m.y < -10) m.y = GROUND_Y + 20;
       if (m.y > GROUND_Y + 30) m.y = -10;
     });
 
-    if (cur.def.weather === 'rain') {
+    if (state.activeWeather === 'rain' || state.activeWeather === 'storm') {
+      const slant = state.activeWeather === 'storm' ? 0.34 : 0.22;
       raindrops.forEach(r => {
-        r.x -= r.spd * 0.22 * dt; r.y += r.spd * dt;
-        if (r.y > GROUND_Y - 4) { r.y = -20; r.x = Math.random() * (VW + 120); }
+        r.x -= r.spd * slant * dt; r.y += r.spd * dt;
+        if (r.y > GROUND_Y - 4) { r.y = -20; r.x = Math.random() * (VW + 150); }
       });
-      if (Math.random() < 0.22 && cur.puddles.length) {
+      if (Math.random() < 0.24 && cur.puddles.length) {
         const pd = cur.puddles[Math.floor(Math.random() * cur.puddles.length)];
         spawnRipple(pd.x + Math.random() * pd.w, pd.y);
       }
+      if (state.activeWeather === 'storm') {
+        state.nextLightning -= dt;
+        if (state.nextLightning <= 0) {
+          state.lightning = 0.72;
+          state.nextLightning = 4.2 + Math.random() * 5.2;
+          if (state.started) Audio.thunder();
+        }
+      }
+    } else if (state.activeWeather === 'snow') {
+      snowflakes.forEach(s => {
+        s.x += (s.vx + Math.sin(state.time * 1.8 + s.ph) * 14) * dt;
+        s.y += s.vy * dt;
+        if (s.x < -10) s.x = VW + 10;
+        if (s.y > GROUND_Y - 2) { s.y = -12; s.x = Math.random() * VW; }
+      });
     }
 
     for (let i = state.ripples.length - 1; i >= 0; i--) {
@@ -1269,21 +1871,18 @@
 
     if (!state.started) return;
 
-    // PLAYABLE CINEMATIC ENDING SEQUENCE (Chapter X Reunion!)
+    // PLAYABLE CINEMATIC FINALE (Chapter X)
     if (state.won) {
       state.endingTimer += dt;
       state.eclipseClear = Math.min(1, state.eclipseClear + dt * 0.45);
-      // Gently center camera on Noctis & Alba sitting together in the mirror moon pool
       const pairX = cur.cage ? (cat.x + cur.cage.albaX) * 0.5 : cat.x;
       const targetCamX = Math.max(0, Math.min(cur.def.worldW - VW, pairX - VW * 0.5));
       state.camX += (targetCamX - state.camX) * dt * 2.2;
       state.camY += (24 - state.camY) * dt * 1.4;
-      if (Math.random() < 0.25) {
-        spawnParticles(pairX + (Math.random() - 0.5) * 160, 8, 1, 'rgba(255,255,255,0.75)', 45, 1.4);
-      }
+      if (Math.random() < 0.25) spawnParticles(pairX + (Math.random() - 0.5) * 160, 8, 1, 'rgba(255,255,255,0.75)', 45, 1.4);
       if (state.endingStage === 1 && state.endingTimer > 2.2) {
         state.endingStage = 2;
-        document.getElementById('ep-stats').textContent = `10 / 10 CAPÍTULOS · MUERTES: ☠ ${state.deaths}`;
+        document.getElementById('ep-stats').textContent = `10 / 10 CAPÍTULOS · ✦ ${countTotalShards()}/30 · ☠ ${state.deaths}`;
         document.getElementById('ending-card').classList.add('show');
       }
       return;
@@ -1292,26 +1891,57 @@
     if (state.transitioning) {
       state.fade = Math.min(1, state.fade + dt * 2.3);
       state.transTimer -= dt;
-      if (state.transTimer <= 0) loadChapter(state.chIdx + 1, false, true);
+      if (state.transTimer <= 0) loadChapter(state.chIdx + 1, 0, true);
       return;
     }
     if (state.dead) {
       state.deathTimer -= dt;
-      if (state.deathTimer <= 0) loadChapter(state.chIdx, true, false);
+      // ALWAYS respawn at latest lit checkpoint inside this chapter (NEVER start of chapter!)
+      if (state.deathTimer <= 0) loadChapter(state.chIdx, state.cpIdx, false);
       return;
     }
 
-    // Story Memory Stones (quiet poetic whispers as you pass!)
+    // LIVE MULTI-ZONE BIOME TRANSITIONS INSIDE EACH MAP!
+    if (cur.def.zones && cur.def.zones.length > 1) {
+      const newZi = getZoneIndexForX(cur.def, cat.x);
+      if (newZi !== state.zoneIdx) {
+        state.zoneIdx = newZi;
+        const z = cur.def.zones[newZi];
+        state.activeWeather = z.weather || cur.def.weather;
+        rebuildStaticCaches(z.skyTone || cur.def.skyTone);
+        Audio.setWeather(state.activeWeather);
+        updateHudCounters();
+        showWhisper(`— ${z.name} —`);
+      }
+    }
+
+    // Update subtle chapter progress rail
+    const pct = Math.max(0, Math.min(100, (cat.x / Math.max(1, cur.def.worldW - 140)) * 100));
+    document.getElementById('prog-fill').style.width = pct + '%';
+
+    // Memory Stones
     cur.memories.forEach(m => {
       if (!m.read && Math.hypot((cat.x + cat.w/2) - m.x, cat.yBottom - m.y) < 38) {
-        m.read = true;
-        Audio.memory();
+        m.read = true; Audio.memory();
         spawnParticles(m.x, m.y + 22, 12, '#ffffff', 90, 0.7);
         showWhisper(m.text);
       }
     });
 
-    // Live Alba Sightings (Chapters I, V, VIII — darts ahead into the mist!)
+    // Collectible Light Shards (3 per chapter = 30 total!)
+    cur.shards.forEach(sh => {
+      if (!sh.collected && Math.hypot((cat.x + cat.w/2) - sh.x, (cat.yBottom + cat.h/2) - sh.y) < 26) {
+        sh.collected = true;
+        save.shards[`${state.chIdx}_${sh.idx}`] = true;
+        persistSave();
+        Audio.shard();
+        spawnParticles(sh.x, sh.y, 16, '#ffffff', 135, 0.65);
+        updateHudCounters();
+        buildChapterUI();
+      }
+    });
+
+    // Alba Sightings
     if (cur.albaSighting) {
       const a = cur.albaSighting;
       if (!a.fled && cat.x > a.triggerX) {
@@ -1321,7 +1951,7 @@
       if (a.fled) a.x += a.vx * dt;
     }
 
-    // 1. Moving Lifts
+    // 1. Vertical Lifts & Horizontal Cable Gondolas (carry BOTH cat & crates!)
     cur.lifts.forEach(l => {
       l.dy = 0;
       if (l.pause > 0) { l.pause -= dt; return; }
@@ -1331,10 +1961,59 @@
       else if (l.yTop <= l.minY) { l.yTop = l.minY; l.dir = 1; l.pause = l.pauseDur || 1.0; }
       l.dy = l.yTop - prev;
     });
+    cur.hLifts.forEach(l => {
+      l.dx = 0;
+      if (l.pause > 0) { l.pause -= dt; return; }
+      const prev = l.x;
+      l.x += l.dir * l.speed * dt;
+      if (l.x >= l.maxX) { l.x = l.maxX; l.dir = -1; l.pause = l.pauseDur || 0.85; }
+      else if (l.x <= l.minX) { l.x = l.minX; l.dir = 1; l.pause = l.pauseDur || 0.85; }
+      l.dx = l.x - prev;
+    });
     if (cat.onLift) cat.yBottom += cat.onLift.dy;
-    cur.crates.forEach(c => { if (c.onLift) c.yBottom += c.onLift.dy; });
+    if (cat.onHLift) cat.x += cat.onHLift.dx;
+    cur.crates.forEach(c => {
+      if (c.onLift) c.yBottom += c.onLift.dy;
+      if (c.onHLift) c.x += c.onHLift.dx;
+    });
 
-    // 2. Iron Ceiling Crushers
+    // 2. Bouncy Forest Mushrooms (Springs!)
+    cur.springs.forEach(spg => {
+      if (spg.squash > 0) spg.squash = Math.max(0, spg.squash - dt * 5);
+      const sBox = { x: spg.x - 16, yBottom: spg.y, w: 32, h: 16 };
+      if (cat.vy <= 40 && boxOverlap(cat, sBox)) {
+        cat.vy = spg.power || 755;
+        cat.grounded = false; cat.coyote = 0; cat.onLift = null; cat.onHLift = null;
+        cat.squashX = 0.72; cat.squashY = 1.32;
+        spg.squash = 1;
+        Audio.spring();
+        spawnParticles(spg.x, spg.y + 12, 10, '#ffffff', 120, 0.45);
+      }
+    });
+
+    // 3. Falling Cave Stalactites (Icicles!)
+    cur.icicles.forEach(ic => {
+      if (ic.state === 'hanging') {
+        if (Math.abs((cat.x + cat.w/2) - ic.x) < 86 && cat.yBottom < ic.topY) {
+          ic.state = 'tremble'; ic.timer = 0.46; Audio.rumble();
+        }
+      } else if (ic.state === 'tremble') {
+        ic.timer -= dt;
+        if (Math.random() < 0.45) spawnParticles(ic.x + (Math.random()-0.5)*10, ic.y - 26, 1, 'rgba(220,220,220,0.6)', 40, 0.35);
+        if (ic.timer <= 0) { ic.state = 'falling'; ic.vy = -120; }
+      } else if (ic.state === 'falling') {
+        ic.vy -= 1650 * dt; ic.y += ic.vy * dt;
+        const icBox = { x: ic.x - 7, yBottom: ic.y - 28, w: 14, h: 28 };
+        if (boxOverlap(cat, icBox)) { killCat(false); return; }
+        if (ic.y - 28 <= ic.baseY) {
+          ic.state = 'broken'; state.shake = 5; Audio.slam();
+          spawnParticles(ic.x, ic.baseY + 4, 10, 'rgba(215,215,215,0.65)', 120, 0.4);
+        }
+      }
+    });
+    if (state.dead) return;
+
+    // 4. Iron Crushers
     cur.crushers.forEach(cr => {
       cr.prevY = cr.yBottom;
       const cyc = ((state.time + cr.phase) % cr.period) / cr.period;
@@ -1353,19 +2032,15 @@
     });
     if (state.dead) return;
 
-    // 3. Canopy Spider Leg Strikes (Chapter VIII, IX, X!)
+    // 5. Canopy Spider Strikes
     cur.spiders.forEach(sp => {
       const dx = Math.abs((cat.x + cat.w * 0.5) - sp.x);
       if (sp.state === 'idle') {
         sp.tipY = sp.baseY + 195 + Math.sin(state.time * 2.5 + sp.x) * 6;
-        if (dx < 82) {
-          sp.state = 'telegraph'; sp.timer = 0.56;
-          Audio.spider();
-        }
+        if (dx < 82) { sp.state = 'telegraph'; sp.timer = 0.56; Audio.spider(); }
       } else if (sp.state === 'telegraph') {
-        sp.timer -= dt;
-        sp.tipY = sp.baseY + 185 + Math.sin(state.time * 68) * 5;
-        if (sp.timer <= 0) { sp.state = 'strike'; }
+        sp.timer -= dt; sp.tipY = sp.baseY + 185 + Math.sin(state.time * 68) * 5;
+        if (sp.timer <= 0) sp.state = 'strike';
       } else if (sp.state === 'strike') {
         sp.tipY -= 980 * dt;
         if (sp.tipY <= sp.baseY) {
@@ -1374,24 +2049,19 @@
           spawnParticles(sp.x, sp.baseY + 4, 10, 'rgba(220,220,220,0.65)', 125, 0.38);
         }
       } else if (sp.state === 'stuck') {
-        sp.timer -= dt;
-        if (sp.timer <= 0) sp.state = 'retract';
+        sp.timer -= dt; if (sp.timer <= 0) sp.state = 'retract';
       } else if (sp.state === 'retract') {
-        sp.tipY += 290 * dt;
-        if (sp.tipY >= sp.baseY + 195) { sp.state = 'cooldown'; sp.timer = 0.65; }
+        sp.tipY += 290 * dt; if (sp.tipY >= sp.baseY + 195) { sp.state = 'cooldown'; sp.timer = 0.65; }
       } else if (sp.state === 'cooldown') {
-        sp.timer -= dt;
-        if (sp.timer <= 0) sp.state = 'idle';
+        sp.timer -= dt; if (sp.timer <= 0) sp.state = 'idle';
       }
-      // Lethal spear-tip check during strike/stuck!
       if (sp.state === 'strike' || sp.state === 'stuck') {
-        const legBox = { x: sp.x - 7, yBottom: sp.tipY, w: 14, h: 180 };
-        if (boxOverlap(cat, legBox)) { killCat(false); return; }
+        if (boxOverlap(cat, { x: sp.x - 7, yBottom: sp.tipY, w: 14, h: 180 })) { killCat(false); return; }
       }
     });
     if (state.dead) return;
 
-    // 4. Nearby Crate & Grab/Pull
+    // 6. Nearby Crate & Grab/Pull
     cat.nearCrate = null;
     if (cat.grounded) {
       for (const c of cur.crates) {
@@ -1405,10 +2075,9 @@
       }
     }
     grabPad.classList.toggle('near', !!cat.nearCrate);
-    const wantGrab = (input.touchGrab || input.keyGrab) && !!cat.nearCrate;
-    cat.grabbing = wantGrab ? cat.nearCrate : null;
+    cat.grabbing = ((input.touchGrab || input.keyGrab) && !!cat.nearCrate) ? cat.nearCrate : null;
 
-    // 5. Cat Movement & Jump
+    // 7. Cat Movement & Jump
     const dir = input.touchDir !== 0 ? input.touchDir : ((input.keyRight ? 1 : 0) - (input.keyLeft ? 1 : 0));
     if (dir !== 0 && !cat.grabbing) cat.facing = dir;
 
@@ -1423,7 +2092,7 @@
     else if (cat.coyote > 0) cat.coyote -= dt;
 
     if (cat.jumpBuffer > 0 && cat.coyote > 0) {
-      cat.vy = 560; cat.grounded = false; cat.onLift = null; cat.grabbing = null;
+      cat.vy = 560; cat.grounded = false; cat.onLift = null; cat.onHLift = null; cat.grabbing = null;
       cat.coyote = 0; cat.jumpBuffer = 0;
       cat.squashX = 0.82; cat.squashY = 1.22;
       Audio.jump();
@@ -1433,17 +2102,25 @@
 
     cat.vy = Math.max(cat.vy - 1480 * dt, -840);
 
-    // 6. Horizontal Move + Grab/Push Crates
+    // 8. Horizontal Move + Grab/Push Crates
     cat.pushing = false;
+    const resolveCrateWalls = (c, moveDx) => {
+      const walls = cur.solids.slice();
+      cur.gates.forEach(g => { if (g.openAmt < 0.78) walls.push(g); });
+      walls.forEach(s => {
+        if (boxOverlap(c, s)) {
+          const stepDiff = (s.yBottom + s.h) - c.yBottom;
+          if (stepDiff > 0 && stepDiff <= 4) { c.yBottom = s.yBottom + s.h; return; }
+          if (moveDx > 0) c.x = s.x - c.w; else c.x = s.x + s.w;
+        }
+      });
+    };
     if (cat.grabbing && dir !== 0) {
-      const c = cat.grabbing.crate;
-      const dx = dir * 114 * dt;
+      const c = cat.grabbing.crate, dx = dir * 114 * dt;
       c.x += dx;
       if (c.minX !== undefined) c.x = Math.max(c.minX, c.x);
       if (c.maxX !== undefined) c.x = Math.min(c.maxX, c.x);
-      const walls = cur.solids.slice();
-      cur.gates.forEach(g => { if (g.openAmt < 0.78) walls.push(g); });
-      walls.forEach(s => { if (boxOverlap(c, s)) { if (dx > 0) c.x = s.x - c.w; else c.x = s.x + s.w; } });
+      resolveCrateWalls(c, dx);
       cat.x = (cat.grabbing.side === 'left') ? (c.x - cat.w - 1) : (c.x + c.w + 1);
       cat.facing = (cat.grabbing.side === 'left') ? 1 : -1;
       cat.pushing = true;
@@ -1455,15 +2132,12 @@
           const hitLeft  = cat.vx > 0 && (cat.x + cat.w - c.x) < 22 && cat.yBottom < c.yBottom + c.h - 6;
           const hitRight = cat.vx < 0 && (c.x + c.w - cat.x) < 22 && cat.yBottom < c.yBottom + c.h - 6;
           if (hitLeft || hitRight) {
-            c.vx = hitLeft ? 116 : -116;
-            c.x += c.vx * dt;
+            c.vx = hitLeft ? 116 : -116; c.x += c.vx * dt;
             if (c.minX !== undefined) c.x = Math.max(c.minX, c.x);
             if (c.maxX !== undefined) c.x = Math.min(c.maxX, c.x);
             cat.pushing = true;
             if (Math.random() < 0.18) Audio.scrape();
-            const walls = cur.solids.slice();
-            cur.gates.forEach(g => { if (g.openAmt < 0.78) walls.push(g); });
-            walls.forEach(s => { if (boxOverlap(c, s)) { if (c.vx > 0) c.x = s.x - c.w; else c.x = s.x + s.w; } });
+            resolveCrateWalls(c, c.vx);
             if (hitLeft) cat.x = c.x - cat.w; else cat.x = c.x + c.w;
           }
         }
@@ -1473,14 +2147,21 @@
     const solidsNow = getAllSolids();
     solidsNow.forEach(s => {
       if (boxOverlap(cat, s)) {
+        const stepDiff = (s.yBottom + s.h) - cat.yBottom;
+        if ((s.isLift || s.isHLift) && stepDiff > 0 && stepDiff <= 10) {
+          cat.yBottom = s.yBottom + s.h;
+          if (s.isLift) cat.onLift = s.ref;
+          if (s.isHLift) cat.onHLift = s.ref;
+          return;
+        }
         if (cat.vx > 0) cat.x = s.x - cat.w; else if (cat.vx < 0) cat.x = s.x + s.w;
         cat.vx = 0;
       }
     });
 
-    // 7. Vertical Move
+    // 9. Vertical Move
     const wasGrounded = cat.grounded;
-    cat.grounded = false; cat.onLift = null;
+    cat.grounded = false; cat.onLift = null; cat.onHLift = null;
     cat.yBottom += cat.vy * dt;
     solidsNow.forEach(s => {
       if (boxOverlap(cat, s)) {
@@ -1498,15 +2179,27 @@
           }
           cat.vy = 0; cat.grounded = true;
           if (s.isLift) cat.onLift = s.ref;
+          if (s.isHLift) cat.onHLift = s.ref;
           if (s.state === 'idle') { s.state = 'shaking'; s.timer = s.delay || 0.42; Audio.rumble(); }
           if (s.buoyant && s.floating) { s.vy = Math.min(s.vy, -75); spawnRipple(s.x + s.w/2, -14); }
         } else { cat.yBottom = s.yBottom - cat.h; cat.vy = 0; }
       }
     });
+    // Ensure flush lifts/gondolas attach reliably even when level with ground floor
+    if (cat.grounded && !cat.onLift) {
+      cur.lifts.forEach(l => {
+        if (cat.x + cat.w > l.x + 2 && cat.x < l.x + l.w - 2 && Math.abs(cat.yBottom - l.yTop) <= 2) cat.onLift = l;
+      });
+    }
+    if (cat.grounded && !cat.onHLift) {
+      cur.hLifts.forEach(l => {
+        if (cat.x + cat.w > l.x + 2 && cat.x < l.x + l.w - 2 && Math.abs(cat.yBottom - l.yTop) <= 2) cat.onHLift = l;
+      });
+    }
 
-    // 8. Crate Physics (Lifts + Water Buoyancy + Disarm Bear Traps)
+    // 10. Crate Physics (Lifts + Water Buoyancy + Disarm Bear Traps)
     cur.crates.forEach(c => {
-      const prevVy = c.vy; c.onLift = null;
+      const prevVy = c.vy; c.onLift = null; c.onHLift = null;
       const wPool = cur.waters.find(w => (c.x + c.w * 0.5) > w.x + 6 && (c.x + c.w * 0.5) < w.x + w.w - 6);
       if (c.buoyant && wPool && c.yBottom <= wPool.surfaceY - 4) {
         if (!c.floating) {
@@ -1521,15 +2214,27 @@
       } else {
         c.floating = false;
         c.vy = Math.max(c.vy - 1420 * dt, -780); c.yBottom += c.vy * dt;
-        const crateFloors = cur.solids.slice();
+        const crateFloors = [];
         cur.lifts.forEach(l => crateFloors.push({ x: l.x, yBottom: l.yTop - l.h, w: l.w, h: l.h, isLift: true, ref: l }));
+        cur.hLifts.forEach(l => crateFloors.push({ x: l.x, yBottom: l.yTop - l.h, w: l.w, h: l.h, isHLift: true, ref: l }));
+        cur.solids.forEach(s => crateFloors.push(s));
         crateFloors.forEach(s => {
           if (boxOverlap(c, s) && c.vy <= 0) {
             c.yBottom = s.yBottom + s.h;
             if (prevVy < -260) { state.shake = 10; Audio.slam(); spawnParticles(c.x + c.w/2, c.yBottom + 2, 12, 'rgba(225,225,225,0.65)', 130, 0.45); }
-            c.vy = 0; if (s.isLift) c.onLift = s.ref;
+            c.vy = 0; if (s.isLift) c.onLift = s.ref; if (s.isHLift) c.onHLift = s.ref;
           }
         });
+        if (!c.onLift) {
+          cur.lifts.forEach(l => {
+            if (c.x + c.w > l.x + 2 && c.x < l.x + l.w - 2 && Math.abs(c.yBottom - l.yTop) <= 2) c.onLift = l;
+          });
+        }
+        if (!c.onHLift) {
+          cur.hLifts.forEach(l => {
+            if (c.x + c.w > l.x + 2 && c.x < l.x + l.w - 2 && Math.abs(c.yBottom - l.yTop) <= 2) c.onHLift = l;
+          });
+        }
       }
       c.vx = 0;
       cur.traps.forEach(tr => {
@@ -1540,20 +2245,21 @@
       });
     });
 
-    // 9. Rolling Boulders
+    // 11. Rolling Boulders
     cur.boulders.forEach(b => {
       if (b.state === 'hanging') {
         if (cat.x > b.triggerX) { b.state = 'falling'; b.vy = -120; Audio.rumble(); }
       } else if (b.state === 'falling') {
         b.vy -= 1480 * dt; b.y += b.vy * dt;
-        if (b.y <= b.r) {
-          b.y = b.r; b.vy = 0; b.state = 'rolling'; b.vx = b.dir * b.speed;
+        const floorY = b.floorY || 0;
+        if (b.y <= floorY + b.r) {
+          b.y = floorY + b.r; b.vy = 0; b.state = 'rolling'; b.vx = b.dir * b.speed;
           state.shake = 10; Audio.slam();
-          spawnParticles(b.x, 4, 14, 'rgba(225,225,225,0.65)', 140, 0.45);
+          spawnParticles(b.x, floorY + 4, 14, 'rgba(225,225,225,0.65)', 140, 0.45);
         }
       } else if (b.state === 'rolling') {
         b.x += b.vx * dt; b.rot += (b.vx / b.r) * dt;
-        if (Math.random() < 0.3) spawnParticles(b.x, 2, 1, 'rgba(210,210,210,0.45)', 55, 0.28);
+        if (Math.random() < 0.3) spawnParticles(b.x, (b.floorY || 0) + 2, 1, 'rgba(210,210,210,0.45)', 55, 0.28);
         if ((b.dir < 0 && b.x <= b.stopX) || (b.dir > 0 && b.x >= b.stopX)) {
           b.state = 'broken'; state.shake = 8; Audio.slam();
           spawnParticles(b.x, b.y, 18, '#0c0c0c', 180, 0.55);
@@ -1565,7 +2271,7 @@
     });
     if (state.dead) return;
 
-    // 10. Crumbling Bridges
+    // 12. Crumbling Bridges
     cur.bridges.forEach(b => {
       if (b.state === 'shaking') {
         b.timer -= dt; b.shake = Math.sin(state.time * 62) * 2.8;
@@ -1577,7 +2283,7 @@
       }
     });
 
-    // 11. Pressure Plates, Gates, AND Chapter X Finale Cage Release!
+    // 13. Pressure Plates, Gates, & Chapter X Finale Cage Release!
     cur.plates.forEach(pl => {
       const zone = { x: pl.x, yBottom: pl.yBottom, w: pl.w, h: pl.h + 7 };
       const stepped = boxOverlap(cat, zone) || cur.crates.some(c => boxOverlap(c, zone));
@@ -1620,7 +2326,7 @@
     });
     if (state.dead) return;
 
-    // 12. Chapter X Finale Cage Lowering & Reunion with Alba!
+    // 14. Chapter X Finale Cage Lowering & Reunion
     if (cur.cage) {
       const cg = cur.cage;
       if (cg.released) {
@@ -1629,27 +2335,22 @@
           cg.y = Math.max(cg.groundY, cg.y - 68 * dt);
           cg.albaY = cg.y;
           if (cg.y === cg.groundY) {
-            state.shake = 7; Audio.splash();
-            spawnRipple(cg.x, 0);
+            state.shake = 7; Audio.splash(); spawnRipple(cg.x, 0);
             spawnParticles(cg.x, 12, 16, '#ffffff', 130, 0.65);
           }
         } else {
           cg.openAmt = Math.min(1, cg.openAmt + dt * 1.6);
           if (cg.openAmt >= 0.85) {
             cg.albaFree = true;
-            // Alba trots gently leftward to meet Noctis when he lands on the mirror pool!
-            if (cat.yBottom < 30 && cat.x > 1520 && cg.albaX > cat.x + 34) {
-              cg.albaX -= 75 * dt;
-            }
-            // REUNION TRIGGER!
+            if (cat.yBottom < 30 && cat.x > cg.x - 320 && cg.albaX > cat.x + 34) cg.albaX -= 75 * dt;
             if (cat.yBottom < 30 && Math.abs((cat.x + cat.w) - cg.albaX) < 34) {
               state.won = true; state.endingStage = 1; state.endingTimer = 0;
-              cat.vx = 0; cat.facing = 1;
-              stopMoveInput();
-              Audio.meow();
-              Audio.endingTheme();
+              save.completed[state.chIdx] = true; persistSave();
+              cat.vx = 0; cat.facing = 1; stopMoveInput();
+              Audio.meow(); Audio.endingTheme();
               document.getElementById('controls').classList.add('hidden');
               document.getElementById('hud-top').classList.add('faded');
+              document.getElementById('prog-bar').classList.add('faded');
               document.getElementById('whisper-box').classList.remove('show');
               spawnParticles((cat.x + cg.albaX) * 0.5, 18, 24, '#ffffff', 120, 1.2);
               spawnRipple((cat.x + cg.albaX) * 0.5, 0);
@@ -1660,7 +2361,7 @@
       }
     }
 
-    // 13. Bear Traps, Saws, Lethal Water, Abyss
+    // 15. Hazards: Traps, Saws, Deep Water, Abyss
     for (const tr of cur.traps) {
       if (!tr.snapped && !tr.disarmed && boxOverlap(cat, tr)) { tr.snapped = true; killCat(false); return; }
     }
@@ -1676,26 +2377,30 @@
     }
     if (cat.yBottom < -150) { killCat(false); return; }
 
-    // 14. Mid-Chapter Checkpoint Lantern
-    if (!state.reachedMid && cur.def.midCheckpoint) {
-      const mc = cur.def.midCheckpoint;
-      if (cat.x >= mc.x - 16 && Math.abs(cat.yBottom - mc.y) < 42) {
-        state.reachedMid = true; Audio.chime();
-        spawnParticles(mc.x, mc.y + 42, 12, '#ffffff', 90, 0.45);
+    // 16. MULTI-CHECKPOINT LANTERNS (Saves immediately to localStorage!)
+    cur.checkpoints.forEach((cp, idx) => {
+      if (idx > state.cpIdx && cat.x >= cp.x - 20 && Math.abs(cat.yBottom - cp.y) < 55) {
+        state.cpIdx = idx; cp.lit = true;
+        save.cpIdx = idx; persistSave();
+        updateProgressTicks();
+        Audio.chime();
+        spawnParticles(cp.x, cp.y + 42, 14, '#ffffff', 95, 0.55);
+        showWhisper('✦ Punto de control guardado');
       }
-    }
+    });
 
-    // 15. Chapter Exit Lantern (Chapters I–IX)
+    // 17. Chapter Exit Lantern
     if (cur.def.exit) {
       const ex = cur.def.exit;
-      if (Math.abs((cat.x + cat.w/2) - ex.x) < 32 && Math.abs(cat.yBottom - ex.y) < 48) {
+      if (Math.abs((cat.x + cat.w/2) - ex.x) < 34 && Math.abs(cat.yBottom - ex.y) < 52) {
+        save.completed[state.chIdx] = true; persistSave();
         Audio.chime();
         state.transitioning = true; state.transTimer = 0.55;
         return;
       }
     }
 
-    // 16. Squash & Footsteps
+    // 18. Footsteps & Camera
     cat.squashX += (1 - cat.squashX) * Math.min(1, dt * 14);
     cat.squashY += (1 - cat.squashY) * Math.min(1, dt * 14);
     if (cat.grounded && Math.abs(cat.vx) > 20) {
@@ -1708,7 +2413,6 @@
       }
     }
 
-    // 17. Smooth Camera
     const look = cat.facing * 26;
     const targetCamX = Math.max(0, Math.min(cur.def.worldW - VW, cat.x + cat.w * 0.5 + look - VW * 0.48));
     const targetCamY = Math.max(0, cat.yBottom - 45) * 0.68;
@@ -1717,7 +2421,7 @@
   }
 
   // =========================================================================
-  // LOCKED 60FPS RENDERER (ZERO shadowBlur, PRE-BAKED CACHES!)
+  // LOCKED 60FPS RENDERER
   // =========================================================================
   function wxToSx(wx) { return wx - state.camX; }
   function wyToSy(wy) { return GROUND_Y - (wy - state.camY); }
@@ -1799,13 +2503,11 @@
     }
   }
 
-  // Draw Luminous White Kitten ALBA (seen in story sightings & Chapter X finale!)
   function drawAlba(wx, yBottom, facing = -1, moving = false, isReflection = false, reflectY = 0) {
     const cx = wxToSx(wx), feetY = isReflection ? reflectY : wyToSy(yBottom);
     if (cx < -60 || cx > VW + 60) return;
     if (!isReflection) stampGlow(cx, feetY - 12, 34, 0.58);
-    ctx.save();
-    ctx.translate(cx, feetY);
+    ctx.save(); ctx.translate(cx, feetY);
     if (isReflection) { ctx.scale(facing * 0.84, -0.62); ctx.globalAlpha = 0.34; }
     else ctx.scale(facing * 0.84, 0.84);
 
@@ -1813,34 +2515,20 @@
     const bob = moving ? Math.abs(Math.sin(state.time * 13)) * 2 : Math.sin(state.time * 2.6 + 1) * 0.8;
     const tailWag = Math.sin(state.time * (moving ? 10 : 3.4) + 1) * 5;
 
-    ctx.strokeStyle = '#f5f5f5'; ctx.fillStyle = '#f5f5f5'; ctx.lineCap = 'round';
-    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = '#f5f5f5'; ctx.fillStyle = '#f5f5f5'; ctx.lineCap = 'round'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(-10, -10 - bob);
+    ctx.bezierCurveTo(-18, -14 - bob, -20, -24 - bob + tailWag * 0.5, -14 + tailWag * 0.5, -29 - bob); ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(-10, -10 - bob);
-    ctx.bezierCurveTo(-18, -14 - bob, -20, -24 - bob + tailWag * 0.5, -14 + tailWag * 0.5, -29 - bob);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(-7, -8 - bob); ctx.lineTo(-8 - stride, -1);
-    ctx.moveTo(-4, -8 - bob); ctx.lineTo(-4 + stride, -1);
-    ctx.moveTo(5, -8 - bob);  ctx.lineTo(5 + stride, -1);
-    ctx.moveTo(8, -8 - bob);  ctx.lineTo(8 - stride, -1);
-    ctx.stroke();
-
+    ctx.moveTo(-7, -8 - bob); ctx.lineTo(-8 - stride, -1); ctx.moveTo(-4, -8 - bob); ctx.lineTo(-4 + stride, -1);
+    ctx.moveTo(5, -8 - bob); ctx.lineTo(5 + stride, -1); ctx.moveTo(8, -8 - bob); ctx.lineTo(8 - stride, -1); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(-1, -11 - bob, 11.5, 6.4, 0, 0, Math.PI * 2); ctx.fill();
     const hx = 9, hy = -18 - bob;
     ctx.beginPath(); ctx.ellipse(hx, hy, 7.6, 6.8, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath();
     ctx.moveTo(hx - 5, hy - 4); ctx.lineTo(hx - 7, hy - 13.5); ctx.lineTo(hx - 1, hy - 6);
-    ctx.moveTo(hx + 0.5, hy - 6); ctx.lineTo(hx + 3.5, hy - 14); ctx.lineTo(hx + 6, hy - 4);
-    ctx.closePath(); ctx.fill();
-
-    // Soft dark expressive eyes on white Alba
+    ctx.moveTo(hx + 0.5, hy - 6); ctx.lineTo(hx + 3.5, hy - 14); ctx.lineTo(hx + 6, hy - 4); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#181818';
-    ctx.beginPath();
-    ctx.ellipse(hx + 1.8, hy - 0.6, 1.5, 2.0, 0, 0, Math.PI * 2);
-    ctx.ellipse(hx + 5.2, hy - 0.6, 1.4, 1.9, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(hx + 1.8, hy - 0.6, 1.5, 2.0, 0, 0, Math.PI * 2); ctx.ellipse(hx + 5.2, hy - 0.6, 1.4, 1.9, 0, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
 
@@ -1851,39 +2539,29 @@
     const stride = moving ? Math.sin(cat.runPhase) * 7.8 : (!cat.grounded ? 5.5 : 0);
     const bob = moving ? Math.abs(Math.sin(cat.runPhase)) * 2.2 : Math.sin(state.time * 2.2) * 0.8;
 
-    ctx.save();
-    ctx.translate(cx, feetY);
-    if (isReflection) {
-      ctx.scale(cat.facing * cat.squashX, -cat.squashY * 0.72);
-      ctx.globalAlpha = 0.28;
-    } else {
+    // Bonus Silver Starlight Aura unlocked at 15+ collected Light Shards!
+    if (!isReflection && countTotalShards() >= 15) {
+      stampGlow(cx, feetY - 14, 34, 0.24);
+    }
+
+    ctx.save(); ctx.translate(cx, feetY);
+    if (isReflection) { ctx.scale(cat.facing * cat.squashX, -cat.squashY * 0.72); ctx.globalAlpha = 0.28; }
+    else {
       ctx.scale(cat.facing * cat.squashX, cat.squashY);
-      if (cat.grounded) {
-        ctx.fillStyle = 'rgba(0,0,0,0.52)';
-        ctx.beginPath(); ctx.ellipse(0, 0.5, 16, 2.8, 0, 0, Math.PI * 2); ctx.fill();
-      }
+      if (cat.grounded) { ctx.fillStyle = 'rgba(0,0,0,0.52)'; ctx.beginPath(); ctx.ellipse(0, 0.5, 16, 2.8, 0, 0, Math.PI * 2); ctx.fill(); }
     }
 
     const col = isReflection ? '#d0d0d0' : '#030303';
     ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineCap = 'round';
-
     ctx.lineWidth = 3.6;
     const tailWag = Math.sin(state.time * (moving ? 9 : 3.2)) * 5.2;
-    ctx.beginPath();
-    ctx.moveTo(-11, -11 - bob);
-    ctx.bezierCurveTo(-20, -14 - bob, -23, -26 - bob + tailWag * 0.5, -17 + tailWag * 0.6, -32 - bob);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-11, -11 - bob);
+    ctx.bezierCurveTo(-20, -14 - bob, -23, -26 - bob + tailWag * 0.5, -17 + tailWag * 0.6, -32 - bob); ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(-8, -9 - bob); ctx.lineTo(-9 - stride * 0.85, -1);
-    ctx.moveTo(-5, -9 - bob); ctx.lineTo(-5 + stride * 0.7, -1);
-    if (cat.pushing) {
-      ctx.moveTo(8, -10 - bob); ctx.lineTo(15, -13 - bob);
-      ctx.moveTo(6, -9 - bob);  ctx.lineTo(10, -1);
-    } else {
-      ctx.moveTo(6, -9 - bob);  ctx.lineTo(6 + stride * 0.9, -1);
-      ctx.moveTo(9, -9 - bob);  ctx.lineTo(9 - stride * 0.7, -1);
-    }
+    ctx.moveTo(-8, -9 - bob); ctx.lineTo(-9 - stride * 0.85, -1); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-5 + stride * 0.7, -1);
+    if (cat.pushing) { ctx.moveTo(8, -10 - bob); ctx.lineTo(15, -13 - bob); ctx.moveTo(6, -9 - bob); ctx.lineTo(10, -1); }
+    else { ctx.moveTo(6, -9 - bob); ctx.lineTo(6 + stride * 0.9, -1); ctx.moveTo(9, -9 - bob); ctx.lineTo(9 - stride * 0.7, -1); }
     ctx.stroke();
 
     ctx.beginPath(); ctx.ellipse(-1, -12 - bob, 12.8, 7.0, cat.pushing ? -0.15 : 0, 0, Math.PI * 2); ctx.fill();
@@ -1892,98 +2570,91 @@
     const tw = cat.earTwitch * 2.4;
     ctx.beginPath();
     ctx.moveTo(hx - 6, hy - 4); ctx.lineTo(hx - 8 - tw, hy - 14.5); ctx.lineTo(hx - 1, hy - 6);
-    ctx.moveTo(hx + 0.5, hy - 6); ctx.lineTo(hx + 4 + tw * 0.5, hy - 15); ctx.lineTo(hx + 6.5, hy - 4);
-    ctx.closePath(); ctx.fill();
+    ctx.moveTo(hx + 0.5, hy - 6); ctx.lineTo(hx + 4 + tw * 0.5, hy - 15); ctx.lineTo(hx + 6.5, hy - 4); ctx.closePath(); ctx.fill();
 
     if (!isReflection) {
       ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(hx, hy, 8.4, -Math.PI * 0.72, -Math.PI * 0.08); ctx.stroke();
     }
-
     if (!cat.blink) {
       if (!isReflection) ctx.drawImage(glowSprite, hx - 7, hy - 11, 22, 22);
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.ellipse(hx + 1.8, hy - 0.8, 1.8, 2.35, -0.1, 0, Math.PI * 2);
-      ctx.ellipse(hx + 5.7, hy - 0.8, 1.6, 2.25, 0.1, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.ellipse(hx + 1.8, hy - 0.8, 1.8, 2.35, -0.1, 0, Math.PI * 2); ctx.ellipse(hx + 5.7, hy - 0.8, 1.6, 2.25, 0.1, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
 
   function draw() {
     resize();
-    rebuildStaticCaches(cur.def.skyTone);
+    const activeZone = (cur.def.zones && cur.def.zones[state.zoneIdx]) || cur.def;
+    rebuildStaticCaches(activeZone.skyTone || cur.def.skyTone);
 
     const cw = canvas.width, ch = canvas.height;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#040404';
-    ctx.fillRect(0, 0, cw / dpr, ch / dpr);
+    ctx.fillStyle = '#040404'; ctx.fillRect(0, 0, cw / dpr, ch / dpr);
 
     ctx.save();
-    const shX = (Math.random() - 0.5) * state.shake;
-    const shY = (Math.random() - 0.5) * state.shake;
+    const shX = (Math.random() - 0.5) * state.shake, shY = (Math.random() - 0.5) * state.shake;
     ctx.translate(frameOffX + shX, shY);
     ctx.scale(scale, scale);
-
     ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
 
-    // 1. Cached Sky + Horizon Mist
+    // 1. Baked Sky + Horizon Mist
     ctx.drawImage(skyCache, 0, 0);
 
-    // Twinkling stars bloom during Chapter X eclipse release & ending!
-    if (state.eclipseClear > 0.02) {
+    // Storm Lightning Flash illuminates the silhouette sky!
+    if (state.lightning > 0.01) {
+      ctx.fillStyle = `rgba(255,255,255,${state.lightning * 0.58})`;
+      ctx.fillRect(0, 0, VW, GROUND_Y + 20);
+    }
+
+    // Stars (visible in snow/lunar/eclipse clearing)
+    const starVis = state.activeWeather === 'snow' ? 0.45 : state.eclipseClear;
+    if (starVis > 0.02) {
       ctx.fillStyle = '#ffffff';
       for (let i = 0; i < stars.length; i++) {
         const st = stars[i];
-        const a = state.eclipseClear * (0.35 + 0.55 * Math.abs(Math.sin(state.time * 1.8 + st.ph)));
-        ctx.globalAlpha = a;
+        ctx.globalAlpha = starVis * (0.35 + 0.55 * Math.abs(Math.sin(state.time * 1.8 + st.ph)));
         ctx.fillRect(st.x, st.y, st.r, st.r);
       }
       ctx.globalAlpha = 1;
     }
 
-    // 2. Moon Disc (with Eclipse shadow sliding away in Chapter X!) + Clouds
-    const moonX = VW * 0.66 - state.camX * 0.04;
-    const moonY = GROUND_Y * 0.28;
-    stampGlow(moonX, moonY, cur.def.weather === 'eclipse' ? 260 : 215, 0.68 + state.eclipseClear * 0.25);
+    // 2. Moon + Clouds
+    const moonX = VW * 0.66 - state.camX * 0.025, moonY = GROUND_Y * 0.28;
+    stampGlow(moonX, moonY, state.activeWeather === 'eclipse' ? 260 : 215, 0.68 + state.eclipseClear * 0.25);
     ctx.fillStyle = 'rgba(252,252,252,0.88)';
     ctx.beginPath(); ctx.arc(moonX, moonY, cur.def.moonSize, 0, Math.PI * 2); ctx.fill();
-    if (cur.def.weather === 'eclipse' && state.eclipseClear < 0.98) {
-      // Dark eclipse shadow disc slides away as you free Alba!
+    if (state.activeWeather === 'eclipse' && state.eclipseClear < 0.98) {
       const slide = state.eclipseClear * cur.def.moonSize * 2.2;
       ctx.fillStyle = '#141414';
       ctx.beginPath(); ctx.arc(moonX - 10 - slide, moonY, cur.def.moonSize * 0.94, 0, Math.PI * 2); ctx.fill();
     }
-
     for (let i = 0; i < bgClouds.length; i++) {
       const cl = bgClouds[i];
       ctx.drawImage(cloudSprite, cl.x - cl.w * 0.5, cl.y - cl.h * 0.5, cl.w, cl.h);
     }
 
-    // 3. Distant Hills & Far Pines
+    // 3. Distant Hills, Far Pines, God Rays, Mid Trees, Props
     drawDistantHills();
     drawTrees(farTrees, 0.2, 'rgba(38,38,38,0.72)', false);
 
-    // 4. Lightweight Diagonal Moonlight Shafts
     ctx.fillStyle = 'rgba(255,255,255,0.045)';
     ctx.beginPath();
     for (let i = 0; i < 3; i++) {
       const rx = ((i * 255 + 85) - state.camX * 0.3) % 765;
       const dx = rx < -160 ? rx + 765 : rx;
       ctx.moveTo(dx, 0); ctx.lineTo(dx + 64, 0);
-      ctx.lineTo(dx + 180, GROUND_Y + 40); ctx.lineTo(dx + 56, GROUND_Y + 40);
-      ctx.closePath();
+      ctx.lineTo(dx + 180, GROUND_Y + 40); ctx.lineTo(dx + 56, GROUND_Y + 40); ctx.closePath();
     }
     ctx.fill();
 
-    // 5. Mid Trees & Props
     drawTrees(midTrees, 0.45, 'rgba(15,15,15,0.88)', true);
     drawProps();
 
     // --- WORLD GEOMETRY ---
 
-    // Glowing Memory Stones (story lore beacons!)
+    // Memory Stones
     cur.memories.forEach(m => {
       const sx = wxToSx(m.x), sy = wyToSy(m.y);
       if (sx < -40 || sx > VW + 40) return;
@@ -1996,19 +2667,19 @@
       ctx.beginPath(); ctx.arc(sx, sy - 20, 2.3, 0, Math.PI * 2); ctx.fill();
     });
 
-    // Mid-Chapter Checkpoint Lantern
-    if (cur.def.midCheckpoint) {
-      const mc = cur.def.midCheckpoint, sx = wxToSx(mc.x), sy = wyToSy(mc.y);
-      if (sx > -90 && sx < VW + 90) {
-        ctx.strokeStyle = '#060606'; ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 54); ctx.stroke();
-        stampGlow(sx, sy - 54, state.reachedMid ? 64 : 26, state.reachedMid ? 0.92 : 0.42);
-        ctx.fillStyle = state.reachedMid ? '#ffffff' : 'rgba(220,220,220,0.55)';
-        ctx.beginPath(); ctx.arc(sx, sy - 54, 4.2, 0, Math.PI * 2); ctx.fill();
-      }
-    }
+    // Multi-Checkpoint Lanterns (skip index 0 spawn lantern visually or show subtle unlit pole)
+    cur.checkpoints.forEach((cp, i) => {
+      if (i === 0) return;
+      const sx = wxToSx(cp.x), sy = wyToSy(cp.y);
+      if (sx < -90 || sx > VW + 90) return;
+      ctx.strokeStyle = '#060606'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 54); ctx.stroke();
+      stampGlow(sx, sy - 54, cp.lit ? 64 : 24, cp.lit ? 0.92 : 0.42);
+      ctx.fillStyle = cp.lit ? '#ffffff' : 'rgba(220,220,220,0.55)';
+      ctx.beginPath(); ctx.arc(sx, sy - 54, 4.2, 0, Math.PI * 2); ctx.fill();
+    });
 
-    // Chapter Exit Lantern (Chapters I–IX)
+    // Chapter Exit Lantern
     if (cur.def.exit) {
       const ex = cur.def.exit, ax = wxToSx(ex.x), ay = wyToSy(ex.y);
       if (ax > -160 && ax < VW + 160) {
@@ -2016,19 +2687,29 @@
         const sw = Math.sin(state.time * 2.1) * 3;
         ctx.strokeStyle = '#050505'; ctx.lineWidth = 3.2;
         ctx.beginPath(); ctx.moveTo(ax - 16, ay); ctx.lineTo(ax - 16, ay - 76); ctx.lineTo(ax + 4, ay - 76); ctx.stroke();
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(ax + 4, ay - 76); ctx.lineTo(ax + 4 + sw, ay - 56); ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(ax + 4 + sw, ay - 51, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(ax + 4, ay - 76); ctx.lineTo(ax + 4 + sw, ay - 56); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ax + 4 + sw, ay - 51, 6.2, 0, Math.PI * 2); ctx.fill();
       }
     }
 
-    // Lethal Deep Water Pools
+    // Collectible Light Shards (floating glowing white diamonds!)
+    cur.shards.forEach(sh => {
+      if (sh.collected) return;
+      const sx = wxToSx(sh.x), sy = wyToSy(sh.y + Math.sin(state.time * 3.2 + sh.x) * 5);
+      if (sx < -40 || sx > VW + 40) return;
+      stampGlow(sx, sy, 28, 0.78);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - 8); ctx.lineTo(sx + 5.5, sy);
+      ctx.lineTo(sx, sy + 8); ctx.lineTo(sx - 5.5, sy);
+      ctx.closePath(); ctx.fill();
+    });
+
+    // Deep Lethal Water
     cur.waters.forEach(w => {
       const wx = wxToSx(w.x), sy = wyToSy(w.surfaceY);
       if (wx + w.w < -20 || wx > VW + 20) return;
-      ctx.fillStyle = 'rgba(4,4,4,0.88)';
-      ctx.fillRect(wx, sy, w.w, VH - sy + 40);
+      ctx.fillStyle = 'rgba(4,4,4,0.88)'; ctx.fillRect(wx, sy, w.w, VH - sy + 40);
       ctx.strokeStyle = 'rgba(240,240,240,0.58)'; ctx.lineWidth = 1.8;
       ctx.beginPath();
       for (let x = 0; x <= w.w; x += 12) {
@@ -2046,8 +2727,9 @@
       const drawH = isFloating ? s.h : Math.max(s.h, VH - syTop + 140);
       if (sx + s.w < -25 || sx > VW + 25) return;
       ctx.fillStyle = '#050505'; ctx.fillRect(sx, syTop, s.w, drawH);
-      if (s.w >= 54 && s.yBottom + s.h >= -10) {
-        ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(sx, syTop, s.w, 2);
+      if (s.w >= 50 && s.yBottom + s.h >= -10) {
+        ctx.fillStyle = state.activeWeather === 'snow' ? 'rgba(255,255,255,0.52)' : 'rgba(255,255,255,0.22)';
+        ctx.fillRect(sx, syTop, s.w, state.activeWeather === 'snow' ? 3 : 2);
         const startBx = Math.max(s.x + 12, Math.floor((state.camX - 10) / 22) * 22);
         const endBx = Math.min(s.x + s.w - 12, state.camX + VW + 10);
         for (let bx = startBx; bx < endBx; bx += 22) {
@@ -2065,7 +2747,7 @@
       ctx.stroke();
     }
 
-    // Shallow Reflective Puddles (Reflects Noctis AND Alba in Chapter X!)
+    // Reflective Puddles
     cur.puddles.forEach(pd => {
       const px = wxToSx(pd.x), py = wyToSy(pd.y);
       if (px + pd.w < -20 || px > VW + 20) return;
@@ -2089,6 +2771,20 @@
       });
     }
 
+    // Bouncy Forest Mushrooms (Springs)
+    cur.springs.forEach(spg => {
+      const sx = wxToSx(spg.x), sy = wyToSy(spg.y);
+      if (sx < -40 || sx > VW + 40) return;
+      const sq = spg.squash * 5;
+      ctx.fillStyle = '#070707';
+      ctx.fillRect(sx - 5, sy - 11 + sq, 10, 11 - sq);
+      ctx.beginPath();
+      ctx.ellipse(sx, sy - 12 + sq, 17 + sq * 0.8, 7 - sq * 0.4, 0, Math.PI, 0);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.ellipse(sx, sy - 12 + sq, 16 + sq * 0.8, 6.5 - sq * 0.4, 0, Math.PI + 0.15, -0.15); ctx.stroke();
+    });
+
     // Crumbling Bridges
     cur.bridges.forEach(b => {
       if (b.state === 'gone') return;
@@ -2101,17 +2797,48 @@
       ctx.stroke();
     });
 
-    // Moving Lifts
+    // Vertical Lifts
     cur.lifts.forEach(l => {
       const sx = wxToSx(l.x), syTop = wyToSy(l.yTop);
+      if (sx + l.w < -40 || sx > VW + 40) return;
       ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(sx + 10, 0); ctx.lineTo(sx + 10, syTop);
-      ctx.moveTo(sx + l.w - 10, 0); ctx.lineTo(sx + l.w - 10, syTop);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx + 10, 0); ctx.lineTo(sx + 10, syTop); ctx.moveTo(sx + l.w - 10, 0); ctx.lineTo(sx + l.w - 10, syTop); ctx.stroke();
       ctx.fillStyle = '#0a0a0a'; ctx.fillRect(sx, syTop, l.w, l.h);
-      ctx.strokeStyle = 'rgba(255,255,255,0.46)'; ctx.lineWidth = 1.8;
-      ctx.strokeRect(sx + 1, syTop + 1, l.w - 2, l.h - 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.46)'; ctx.lineWidth = 1.8; ctx.strokeRect(sx + 1, syTop + 1, l.w - 2, l.h - 2);
+    });
+
+    // Horizontal Moving Cable Gondolas
+    cur.hLifts.forEach(l => {
+      const sx = wxToSx(l.x), syTop = wyToSy(l.yTop);
+      const railY = syTop - 68;
+      // Overhead cable rail spanning full travel range
+      ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(wxToSx(l.minX), railY); ctx.lineTo(wxToSx(l.maxX + l.w), railY); ctx.stroke();
+      if (sx + l.w < -40 || sx > VW + 40) return;
+      // Hanging gondola rods + deck
+      ctx.beginPath(); ctx.moveTo(sx + 12, railY); ctx.lineTo(sx + 12, syTop); ctx.moveTo(sx + l.w - 12, railY); ctx.lineTo(sx + l.w - 12, syTop); ctx.stroke();
+      ctx.fillStyle = '#0a0a0a'; ctx.fillRect(sx, syTop, l.w, l.h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.52)'; ctx.lineWidth = 1.8; ctx.strokeRect(sx + 1, syTop + 1, l.w - 2, l.h - 2);
+    });
+
+    // Falling Stalactites (Icicles)
+    cur.icicles.forEach(ic => {
+      const topSx = wxToSx(ic.x), topSy = wyToSy(ic.topY);
+      if (topSx >= -36 && topSx <= VW + 36) {
+        // Dark cave overhang anchor so stalactites hang from stone, not thin air
+        ctx.fillStyle = '#050505';
+        ctx.beginPath();
+        ctx.moveTo(topSx - 20, topSy - 16); ctx.lineTo(topSx + 20, topSy - 16);
+        ctx.lineTo(topSx + 13, topSy + 2); ctx.lineTo(topSx - 13, topSy + 2);
+        ctx.closePath(); ctx.fill();
+      }
+      if (ic.state === 'broken') return;
+      const sx = wxToSx(ic.x) + (ic.state === 'tremble' ? Math.sin(state.time * 75) * 2.5 : 0);
+      const sy = wyToSy(ic.y);
+      if (sx < -30 || sx > VW + 30) return;
+      ctx.fillStyle = '#070707'; ctx.strokeStyle = 'rgba(255,255,255,0.44)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(sx - 9, sy); ctx.lineTo(sx + 9, sy); ctx.lineTo(sx, sy + 28); ctx.closePath();
+      ctx.fill(); ctx.stroke();
     });
 
     // Iron Crushers
@@ -2124,36 +2851,28 @@
       ctx.fillStyle = 'rgba(255,255,255,0.58)'; ctx.fillRect(sx + 3, syBot - 3, cr.w - 6, 3);
     });
 
-    // Canopy Spider Leg Strikes (Chapter VIII, IX, X!)
+    // Canopy Spider Leg Strikes
     cur.spiders.forEach(sp => {
       const sx = wxToSx(sp.x), syTip = wyToSy(sp.tipY);
       if (sx < -60 || sx > VW + 60) return;
-      // Shimmering silk warning line
       ctx.strokeStyle = sp.state === 'telegraph' ? 'rgba(255,255,255,0.62)' : 'rgba(255,255,255,0.16)';
       ctx.lineWidth = sp.state === 'telegraph' ? 1.6 : 1;
       ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, wyToSy(sp.baseY)); ctx.stroke();
 
-      // Articulated jagged Limbo spider spear-leg plunging from canopy!
       const kneeX = sx + 24, kneeY = syTip - 95;
-      ctx.strokeStyle = '#030303'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.lineWidth = 8.5;
+      ctx.strokeStyle = '#030303'; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 8.5;
       ctx.beginPath(); ctx.moveTo(sx - 12, -20); ctx.lineTo(kneeX, kneeY); ctx.stroke();
       ctx.fillStyle = '#030303';
-      ctx.beginPath();
-      ctx.moveTo(kneeX - 5, kneeY); ctx.lineTo(kneeX + 5, kneeY); ctx.lineTo(sx, syTip);
-      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(kneeX - 5, kneeY); ctx.lineTo(kneeX + 5, kneeY); ctx.lineTo(sx, syTip); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(kneeX + 3, kneeY); ctx.lineTo(sx, syTip); ctx.stroke();
-
-      // Glowing spider eyes high in the dark canopy when active!
       if (sp.state === 'telegraph' || sp.state === 'strike') {
         const ey = Math.max(24, syTip - 165);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(sx - 8, ey, 3, 3); ctx.fillRect(sx - 2, ey + 2, 3, 3); ctx.fillRect(sx + 4, ey, 3, 3);
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(sx - 8, ey, 3, 3); ctx.fillRect(sx - 2, ey + 2, 3, 3); ctx.fillRect(sx + 4, ey, 3, 3);
       }
     });
 
-    // Wires + Plates + Chapter X Cage Release Chain!
+    // Wires & Plates
     cur.plates.forEach(pl => {
       const px = wxToSx(pl.x + pl.w/2), py = wyToSy(pl.yBottom);
       const gt = cur.gates.find(g => g.id === pl.id);
@@ -2171,48 +2890,38 @@
       const sx = wxToSx(pl.x), sy = wyToSy(pl.yBottom + (pl.pressed ? 3 : 8));
       ctx.fillStyle = pl.pressed ? '#ffffff' : 'rgba(240,240,240,0.72)';
       ctx.fillRect(sx, sy, pl.w, pl.pressed ? 3 : 8);
-      if (pl.timed > 0 && pl.timer > 0) {
-        ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, sy - 9, pl.w * (pl.timer / pl.timed), 3);
-      }
+      if (pl.timed > 0 && pl.timer > 0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(sx, sy - 9, pl.w * (pl.timer / pl.timed), 3); }
     });
 
     // Gates
     cur.gates.forEach(g => {
       const sx = wxToSx(g.x), lift = g.openAmt * 98, syTop = wyToSy(g.yBottom + lift + g.h);
+      if (sx < -40 || sx > VW + 40) return;
       ctx.fillStyle = '#050505'; ctx.fillRect(sx - 7, 0, g.w + 14, wyToSy(g.yBottom + g.h + 14));
       ctx.fillStyle = '#0c0c0c'; ctx.fillRect(sx, syTop, g.w, g.h);
       ctx.strokeStyle = g.openAmt > 0.2 ? 'rgba(255,255,255,0.7)' : 'rgba(255,255,255,0.3)';
       ctx.lineWidth = 1.6; ctx.strokeRect(sx + 1, syTop + 1, g.w - 2, g.h - 2);
     });
 
-    // Chapter X Finale: Alba's Suspended Iron Cage & Alba!
+    // Chapter X Finale Cage & Alba
     if (cur.cage) {
       const cg = cur.cage, cx = wxToSx(cg.x), cy = wyToSy(cg.y);
+      const albaMoving = cg.albaFree && !state.won && cat.yBottom < 30 && cat.x > cg.x - 320 && cg.albaX > cat.x + 34;
+      drawAlba(cg.albaX, cg.albaY, -1, albaMoving, false, 0);
       if (cx > -90 && cx < VW + 90) {
-        // Suspension chain from top pulley
         ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, cy - 58); ctx.stroke();
-        // Draw Alba (inside cage or free trotting to Noctis!)
-        const albaMoving = cg.albaFree && !state.won && cat.yBottom < 30 && cat.x > 1520 && cg.albaX > cat.x + 34;
-        drawAlba(cg.albaX, cg.albaY, -1, albaMoving, false, 0);
-        // Iron Cage bars (lift open smoothly once cage reaches mirror pool!)
         const barLift = cg.openAmt * 56;
         ctx.strokeStyle = 'rgba(235,235,235,0.62)'; ctx.fillStyle = '#090909'; ctx.lineWidth = 2;
-        // Cage roof & floor
-        ctx.fillRect(cx - 28, cy - 60, 56, 6);
-        ctx.fillRect(cx - 28, cy - 3, 56, 4);
-        // Bars
+        ctx.fillRect(cx - 28, cy - 60, 56, 6); ctx.fillRect(cx - 28, cy - 3, 56, 4);
         if (cg.openAmt < 0.95) {
           ctx.beginPath();
-          for (let bx = -24; bx <= 24; bx += 12) {
-            ctx.moveTo(cx + bx, cy - 56); ctx.lineTo(cx + bx, cy - 3 - barLift);
-          }
+          for (let bx = -24; bx <= 24; bx += 12) { ctx.moveTo(cx + bx, cy - 56); ctx.lineTo(cx + bx, cy - 3 - barLift); }
           ctx.stroke();
         }
       }
     }
 
-    // Live Alba Sightings (Chapters I, V, VIII)
     if (cur.albaSighting) {
       const a = cur.albaSighting;
       drawAlba(a.x, a.y, a.fled ? 1 : -1, a.fled, false, 0);
@@ -2225,29 +2934,22 @@
       ctx.fillStyle = '#0e0e0e'; ctx.fillRect(sx, sy, c.w, c.h);
       ctx.strokeStyle = c.buoyant ? 'rgba(255,255,255,0.62)' : 'rgba(245,245,245,0.46)';
       ctx.lineWidth = 1.8; ctx.strokeRect(sx + 1, sy + 1, c.w - 2, c.h - 2);
-      ctx.beginPath();
-      ctx.moveTo(sx + 5, sy + 5); ctx.lineTo(sx + c.w - 5, sy + c.h - 5);
-      ctx.moveTo(sx + c.w - 5, sy + 5); ctx.lineTo(sx + 5, sy + c.h - 5);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx + 5, sy + 5); ctx.lineTo(sx + c.w - 5, sy + c.h - 5); ctx.moveTo(sx + c.w - 5, sy + 5); ctx.lineTo(sx + 5, sy + c.h - 5); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.65)';
       ctx.fillRect(sx + 4, sy + 4, 2.5, 2.5); ctx.fillRect(sx + c.w - 6, sy + 4, 2.5, 2.5);
       ctx.fillRect(sx + 4, sy + c.h - 6, 2.5, 2.5); ctx.fillRect(sx + c.w - 6, sy + c.h - 6, 2.5, 2.5);
     });
 
-    // Rolling Boulders
+    // Boulders
     cur.boulders.forEach(b => {
       if (b.state === 'broken') return;
       const sx = wxToSx(b.x), cy = wyToSy(b.y);
       if (sx < -60 || sx > VW + 60) return;
-      if (b.state === 'hanging') {
-        ctx.strokeStyle = '#070707'; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, cy); ctx.stroke();
-      }
+      if (b.state === 'hanging') { ctx.strokeStyle = '#070707'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, cy); ctx.stroke(); }
       ctx.save(); ctx.translate(sx, cy); ctx.rotate(b.rot);
       ctx.fillStyle = '#080808'; ctx.strokeStyle = 'rgba(255,255,255,0.42)'; ctx.lineWidth = 1.8;
       ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-b.r * 0.6, -4); ctx.lineTo(b.r * 0.5, 6); ctx.stroke();
-      ctx.restore();
+      ctx.beginPath(); ctx.moveTo(-b.r * 0.6, -4); ctx.lineTo(b.r * 0.5, 6); ctx.stroke(); ctx.restore();
     });
 
     // Bear Traps
@@ -2255,22 +2957,20 @@
       const sx = wxToSx(tr.x), sy = wyToSy(tr.yBottom);
       if (sx + tr.w < -20 || sx > VW + 20) return;
       ctx.fillStyle = '#050505'; ctx.fillRect(sx, sy - 4, tr.w, 5);
-      ctx.strokeStyle = tr.disarmed ? 'rgba(180,180,180,0.3)' : 'rgba(255,255,255,0.68)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = tr.disarmed ? 'rgba(180,180,180,0.3)' : 'rgba(255,255,255,0.68)'; ctx.lineWidth = 1.5;
       const jaw = (tr.snapped || tr.disarmed) ? 0.14 : 0.96;
       for (const dir of [-1, 1]) {
         ctx.save(); ctx.translate(sx + tr.w/2 + dir * 12, sy - 3); ctx.rotate(dir * (Math.PI/2 - jaw));
-        ctx.fillStyle = '#050505';
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-3.5, -14); ctx.lineTo(3.5, -14); ctx.closePath();
+        ctx.fillStyle = '#050505'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-3.5, -14); ctx.lineTo(3.5, -14); ctx.closePath();
         ctx.fill(); ctx.stroke(); ctx.restore();
       }
     });
 
-    // Pendulum Saws
+    // Saws
     cur.saws.forEach(s => {
       const bp = getSawPos(s), ax = wxToSx(s.ax), ay = wyToSy(s.ay), bx = wxToSx(bp.x), by = wyToSy(bp.y);
-      ctx.strokeStyle = '#080808'; ctx.lineWidth = 3.4;
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      if (bx < -70 || bx > VW + 70) return;
+      ctx.strokeStyle = '#080808'; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
       ctx.save(); ctx.translate(bx, by); ctx.rotate(state.time * 9);
       ctx.fillStyle = '#050505'; ctx.strokeStyle = 'rgba(255,255,255,0.56)'; ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -2279,8 +2979,7 @@
         if (i === 0) ctx.moveTo(Math.cos(a)*r, Math.sin(a)*r); else ctx.lineTo(Math.cos(a)*r, Math.sin(a)*r);
       }
       ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.38)'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,0.38)'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     });
 
     // Crows
@@ -2293,8 +2992,7 @@
         ctx.beginPath(); ctx.arc(cx + 5, cy - 11, 3.2, 0, Math.PI * 2); ctx.fill();
       } else {
         const fl = Math.sin(cr.wing) * 9;
-        ctx.beginPath(); ctx.moveTo(cx - 10, cy + fl); ctx.quadraticCurveTo(cx - 4, cy - 5, cx, cy);
-        ctx.quadraticCurveTo(cx + 4, cy - 5, cx + 10, cy + fl); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 10, cy + fl); ctx.quadraticCurveTo(cx - 4, cy - 5, cx, cy); ctx.quadraticCurveTo(cx + 4, cy - 5, cx + 10, cy + fl); ctx.stroke();
       }
     });
 
@@ -2310,18 +3008,27 @@
     }
     ctx.globalAlpha = 1;
 
-    // Batched Rain
-    if (cur.def.weather === 'rain') {
-      ctx.strokeStyle = 'rgba(235,235,235,0.28)'; ctx.lineWidth = 1.1;
+    // Batched Weather Overlays (Rain / Storm / Snow / Spores)
+    if (state.activeWeather === 'rain' || state.activeWeather === 'storm') {
+      const slant = state.activeWeather === 'storm' ? 0.34 : 0.22;
+      ctx.strokeStyle = state.activeWeather === 'storm' ? 'rgba(240,240,240,0.36)' : 'rgba(235,235,235,0.28)';
+      ctx.lineWidth = state.activeWeather === 'storm' ? 1.3 : 1.1;
       ctx.beginPath();
       for (let i = 0; i < raindrops.length; i++) {
         const r = raindrops[i];
-        ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - r.len * 0.22, r.y + r.len);
+        ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - r.len * slant, r.y + r.len);
       }
       ctx.stroke();
+    } else if (state.activeWeather === 'snow') {
+      ctx.fillStyle = 'rgba(252,252,252,0.72)';
+      ctx.beginPath();
+      for (let i = 0; i < snowflakes.length; i++) {
+        const s = snowflakes[i];
+        ctx.moveTo(s.x + s.r, s.y); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      }
+      ctx.fill();
     }
 
-    // Batched Spores
     ctx.fillStyle = 'rgba(250,250,250,0.34)';
     ctx.beginPath();
     for (let i = 0; i < motes.length; i++) {
@@ -2330,10 +3037,8 @@
     }
     ctx.fill();
 
-    // Foreground Trunks + Baked Vignette
     drawTrees(fgTrees, 1.38, 'rgba(3,3,3,0.9)', false);
     ctx.drawImage(vigCache, 0, 0);
-
     if (state.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${state.fade})`; ctx.fillRect(0, 0, VW, VH); }
     ctx.restore();
   }
