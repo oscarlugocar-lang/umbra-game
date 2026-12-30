@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#050505" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Cpath d='M16 28 L20 14 L28 24 L36 24 L44 14 L48 28 Q48 46 32 46 Q16 46 16 28Z' fill='%23181818'/%3E%3Ccircle cx='25' cy='32' r='3.5' fill='%23fff'/%3E%3Ccircle cx='39' cy='32' r='3.5' fill='%23fff'/%3E%3C/svg%3E" />
-<title>UMBRA v10 — 10 Niveles · 30 Stages · Dificultad Progresiva</title>
+<title>UMBRA v11 — Edición Play Store · 10 Niveles · 30 Stages</title>
 <style>
   * {
     box-sizing: border-box; margin: 0; padding: 0;
@@ -42,25 +42,29 @@
   .hud-top.faded { opacity: 0; pointer-events: none; }
   .hud-title-btn {
     pointer-events: auto;
-    background: rgba(10,10,10,0.74); border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(10,10,12,0.72); border: 1px solid rgba(255,255,255,0.22);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
     border-radius: 999px; padding: 6px 11px;
     font-size: 10px; letter-spacing: 0.13em; text-transform: uppercase;
     color: rgba(248,248,248,0.94); cursor: pointer;
     display: flex; align-items: center; gap: 5px;
     max-width: 54vw; overflow: hidden; white-space: nowrap;
   }
-  .hud-title-btn:active { background: rgba(255,255,255,0.2); }
+  .hud-title-btn:active { background: rgba(255,255,255,0.22); }
   .hud-btns { display: flex; align-items: center; gap: 5px; pointer-events: auto; }
   .hud-pill {
-    font-size: 10px; letter-spacing: 0.08em; color: rgba(242,242,242,0.78);
-    background: rgba(10,10,10,0.68); border: 1px solid rgba(255,255,255,0.14);
+    font-size: 10px; letter-spacing: 0.08em; color: rgba(242,242,242,0.84);
+    background: rgba(10,10,12,0.68); border: 1px solid rgba(255,255,255,0.16);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     border-radius: 999px; padding: 5px 8px; font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   .hud-btn {
     width: 33px; height: 33px; border-radius: 10px;
-    background: rgba(10,10,10,0.74); border: 1px solid rgba(255,255,255,0.18);
-    color: rgba(245,245,245,0.9); font-size: 14px;
+    background: rgba(10,10,12,0.72); border: 1px solid rgba(255,255,255,0.2);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    color: rgba(245,245,245,0.92); font-size: 14px;
     display: flex; align-items: center; justify-content: center; cursor: pointer;
   }
   .hud-btn:active { background: rgba(255,255,255,0.24); }
@@ -81,14 +85,14 @@
     color: rgba(235,235,235,0.44); text-align: center;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .stage-seg.active .stage-seg-label { color: rgba(255,255,255,0.92); font-weight: 600; }
+  .stage-seg.active .stage-seg-label { color: rgba(255,255,255,0.94); font-weight: 600; text-shadow: 0 0 10px rgba(255,255,255,0.28); }
   .stage-seg.done .stage-seg-label { color: rgba(240,240,240,0.72); }
   .stage-seg-track {
     position: relative; height: 3px; border-radius: 3px;
     background: rgba(255,255,255,0.14); overflow: hidden;
   }
   .stage-seg-fill {
-    height: 100%; width: 0%; background: rgba(255,255,255,0.88);
+    height: 100%; width: 0%; background: rgba(255,255,255,0.92);
     border-radius: 3px;
   }
 
@@ -98,7 +102,8 @@
     left: 14px; right: 14px; max-width: 360px; max-height: 66vh;
     overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
     margin: 0 auto 0 14px;
-    background: rgba(9,9,9,0.97); border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(9,9,11,0.95); border: 1px solid rgba(255,255,255,0.2);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
     border-radius: 14px; padding: 10px; z-index: 45;
     box-shadow: 0 18px 46px rgba(0,0,0,0.94);
     display: none; flex-direction: column; gap: 6px;
@@ -191,16 +196,17 @@
   .move-pad {
     pointer-events: auto;
     width: 178px; height: 76px; border-radius: 18px;
-    background: rgba(255,255,255,0.055); border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12);
     display: grid; grid-template-columns: 1fr 1fr;
     overflow: hidden; touch-action: none;
   }
   .move-half {
     display: flex; align-items: center; justify-content: center;
-    font-size: 20px; color: rgba(240,240,240,0.78); pointer-events: none;
+    font-size: 20px; color: rgba(240,240,240,0.82); pointer-events: none;
   }
-  .move-half:first-child { border-right: 1px solid rgba(255,255,255,0.1); }
-  .move-half.active { background: rgba(255,255,255,0.24); color: #fff; }
+  .move-half:first-child { border-right: 1px solid rgba(255,255,255,0.12); }
+  .move-half.active { background: rgba(255,255,255,0.26); color: #fff; }
 
   .right-pads {
     display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
@@ -209,8 +215,8 @@
   .grab-pad {
     pointer-events: auto;
     padding: 8px 16px; border-radius: 999px;
-    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.38);
-    color: rgba(250,250,250,0.95); font-size: 10px; font-weight: 700;
+    background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.42);
+    color: rgba(250,250,250,0.96); font-size: 10px; font-weight: 700;
     letter-spacing: 0.16em; text-transform: uppercase;
     touch-action: none; opacity: 0; transform: translateY(6px);
     transition: opacity 0.15s, transform 0.15s, background 0.08s;
@@ -221,13 +227,14 @@
   .jump-pad {
     pointer-events: auto;
     width: 122px; height: 76px; border-radius: 18px;
-    background: rgba(255,255,255,0.065); border: 1px solid rgba(255,255,255,0.22);
-    color: rgba(245,245,245,0.9); font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.24);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.14);
+    color: rgba(248,248,248,0.92); font-size: 12px; font-weight: 600;
     letter-spacing: 0.18em; display: flex; align-items: center; justify-content: center;
     touch-action: none;
   }
   .jump-pad.active {
-    background: rgba(255,255,255,0.26); border-color: rgba(255,255,255,0.75); color: #fff;
+    background: rgba(255,255,255,0.28); border-color: rgba(255,255,255,0.82); color: #fff;
   }
 
   /* Start Screen Overlay */
@@ -470,8 +477,8 @@ const CHAPTERS = [
       { x: 4095, yBottom: 112, bridge: { x: 4150, yBottom: 94, w: 230, h: 18 } }
     ],
     swingPlats: [
-      { ax: 4760, ay: 342, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 96, h: 16 },
-      { ax: 4930, ay: 342, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 96, h: 16 }
+      { ax: 4765, ay: 342, len: 230, maxAng: 0.18, speed: 1.25, phase: 0,       w: 96, h: 16 },
+      { ax: 4925, ay: 342, len: 230, maxAng: 0.18, speed: 1.25, phase: Math.PI, w: 96, h: 16 }
     ],
     icicles: [
       { x: 3320, topY: 315, baseY: 112 }
@@ -532,7 +539,8 @@ const CHAPTERS = [
       { x: 3590, yBottom: -300, w: 980, h: 300 }, // Enters Stage 3 Underground Cistern Cave at x=3820!
       // STAGE 3: Underground Cistern Cave (3820..5760)
       { x: 4320, yBottom: 144,  w: 130, h: 20 },  // High cavern shard ledge top=164 (vent at 4205!)
-      // Deep underground lake 4570..4765 (195px) crossed by Buoyant Raft 2!
+      // Deep underground lake 4570..4765 (195px) with underwater floor so buoyant raft never sinks!
+      { x: 4570, yBottom: -300, w: 195, h: 195 },
       { x: 4765, yBottom: -300, w: 995, h: 300 }, // Cave wisps + icicles + Exit Lantern
       { x: 5760, yBottom: -300, w: 80,  h: 900 }
     ],
@@ -633,8 +641,8 @@ const CHAPTERS = [
       { x: 382, yBottom: 68, w: 118, h: 18, delay: 0.84 }
     ],
     swingPlats: [
-      { ax: 995,  ay: 316, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
-      { ax: 1175, ay: 316, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
+      { ax: 1005, ay: 316, len: 230, maxAng: 0.20, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 1165, ay: 316, len: 230, maxAng: 0.20, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
     ],
     springs: [
       { x: 2480, y: 86, power: 785 }
@@ -748,7 +756,7 @@ const CHAPTERS = [
       { minX: 4475, maxX: 4750, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.95 }
     ],
     swingPlats: [
-      { ax: 5280, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0.4, w: 100, h: 16 }
+      { ax: 5280, ay: 230, len: 230, maxAng: 0.24, speed: 1.25, phase: 0.4, w: 100, h: 16 }
     ],
     crushers: [
       { x: 380,  w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 0.0 },
@@ -767,8 +775,8 @@ const CHAPTERS = [
       { x: 3205, y: 58, ampX: 0,  ampY: 38, speed: 1.3, phase: 0.2, r: 12 }
     ],
     saws: [
-      { ax: 1255, ay: 278, len: 236, maxAng: 0.65, speed: 1.45, phase: 0.0, r: 24 },
-      { ax: 5560, ay: 278, len: 236, maxAng: 0.68, speed: 1.48, phase: 0.3, r: 24 }
+      { ax: 1235, ay: 278, len: 236, maxAng: 0.48, speed: 1.45, phase: 0.0, r: 24 },
+      { ax: 5560, ay: 278, len: 236, maxAng: 0.50, speed: 1.48, phase: 0.3, r: 24 }
     ],
     traps: [
       { x: 2945, yBottom: 0, w: 34, h: 12 },
@@ -832,7 +840,7 @@ const CHAPTERS = [
       // STAGE 3: Frozen Snow Glacier (3920..5860)
       { x: 4660, yBottom: 152,  w: 130, h: 20 },  // High snow perch top=172 (mushroom at 4575!)
       // Glacial chasm 5120..5225 (105px)
-      { x: 5225, yBottom: -300, w: 635, h: 300 }, // Crusher + twin saws + Exit
+      { x: 5225, yBottom: -300, w: 635, h: 300 }, // Crusher + saw + trap + Exit
       { x: 5860, yBottom: -300, w: 80,  h: 900 }
     ],
     crates: [
@@ -844,8 +852,8 @@ const CHAPTERS = [
       { x: 2530, w: 200, surfaceY: -14, lethalY: -28 }
     ],
     swingPlats: [
-      { ax: 1315, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 96, h: 16 },
-      { ax: 1485, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 96, h: 16 }
+      { ax: 1320, ay: 230, len: 230, maxAng: 0.17, speed: 1.25, phase: 0,       w: 96, h: 16 },
+      { ax: 1480, ay: 230, len: 230, maxAng: 0.17, speed: 1.25, phase: Math.PI, w: 96, h: 16 }
     ],
     levers: [
       { x: 3365, yBottom: 0, bridge: { x: 3420, yBottom: -18, w: 230, h: 18 } }
@@ -871,7 +879,7 @@ const CHAPTERS = [
     ],
     crushers: [
       { x: 2835, w: 50, baseY: 0, liftH: 104, period: 2.8,  phase: 0.2 },
-      { x: 5320, w: 48, baseY: 0, liftH: 104, period: 2.75, phase: 0.8 }
+      { x: 5285, w: 48, baseY: 0, liftH: 104, period: 2.75, phase: 0.8 }
     ],
     wisps: [
       { x: 1745, y: 50, ampX: 60, ampY: 14, speed: 1.25, phase: 0,   r: 12 },
@@ -879,12 +887,12 @@ const CHAPTERS = [
       { x: 4885, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 1.0, r: 12 }
     ],
     saws: [
-      { ax: 5460, ay: 278, len: 236, maxAng: 0.68, speed: 1.5, phase: 0.5,     r: 24 },
-      { ax: 5605, ay: 278, len: 236, maxAng: 0.68, speed: 1.5, phase: Math.PI, r: 24 }
+      { ax: 5495, ay: 278, len: 236, maxAng: 0.46, speed: 1.5, phase: 0.5, r: 24 }
     ],
     traps: [
       { x: 1110, yBottom: 0, w: 34, h: 12 },
-      { x: 3255, yBottom: 0, w: 34, h: 12 }
+      { x: 3255, yBottom: 0, w: 34, h: 12 },
+      { x: 5655, yBottom: 0, w: 34, h: 12 }
     ],
     boulders: [], bridges: [], lifts: [], hLifts: [], plates: [], gates: [],
     puddles: [{ x: 125, y: 0, w: 110 }, { x: 2045, y: 0, w: 110 }, { x: 5600, y: 0, w: 105 }],
@@ -947,13 +955,13 @@ const CHAPTERS = [
       { x: 5165, yBottom: 64, bridge: { x: 5220, yBottom: 46, w: 230, h: 18 } }
     ],
     saws: [
-      { ax: 385,  ay: 278, len: 236, maxAng: 0.68, speed: 1.4,  phase: 0,       r: 24 },
-      { ax: 560,  ay: 278, len: 236, maxAng: 0.68, speed: 1.4,  phase: Math.PI, r: 24 },
-      { ax: 1845, ay: 342, len: 236, maxAng: 0.66, speed: 1.46, phase: 0.6,     r: 24 },
-      { ax: 5645, ay: 342, len: 236, maxAng: 0.66, speed: 1.5,  phase: 0.2,     r: 24 }
+      { ax: 305,  ay: 278, len: 236, maxAng: 0.40, speed: 1.4,  phase: 0,       r: 24 },
+      { ax: 595,  ay: 278, len: 236, maxAng: 0.40, speed: 1.4,  phase: Math.PI, r: 24 },
+      { ax: 1875, ay: 342, len: 236, maxAng: 0.40, speed: 1.46, phase: 0.6,     r: 24 },
+      { ax: 5645, ay: 342, len: 236, maxAng: 0.44, speed: 1.5,  phase: 0.2,     r: 24 }
     ],
     crushers: [
-      { x: 1605, w: 48, baseY: 64, liftH: 104, period: 2.8,  phase: 0.5 },
+      { x: 1585, w: 48, baseY: 64, liftH: 104, period: 2.8,  phase: 0.5 },
       { x: 2310, w: 50, baseY: 64, liftH: 104, period: 2.85, phase: 0.0 },
       { x: 2445, w: 48, baseY: 64, liftH: 104, period: 2.8,  phase: 1.4 },
       { x: 4645, w: 50, baseY: 64, liftH: 104, period: 2.85, phase: 0.6 }
@@ -962,21 +970,20 @@ const CHAPTERS = [
       { x: 3680, y: 315, r: 24, triggerX: 3390, dir: -1, speed: 162, stopX: 3040, floorY: 64 }
     ],
     spikes: [
-      { x: 1715, yBottom: 64, w: 54, period: 3.4, phase: 0.3 },
+      { x: 1680, yBottom: 64, w: 54, period: 3.4, phase: 0.3 },
       { x: 2175, yBottom: 64, w: 54, period: 3.4, phase: 1.1 },
-      { x: 4465, yBottom: 64, w: 54, period: 3.4, phase: 0.9 },
-      { x: 4760, yBottom: 64, w: 54, period: 3.4, phase: 0.1 }
+      { x: 4465, yBottom: 64, w: 54, period: 3.4, phase: 0.9 }
     ],
     wisps: [
-      { x: 3790, y: 126, ampX: 55, ampY: 16, speed: 1.3,  phase: 0.2, r: 12 },
+      { x: 3825, y: 126, ampX: 55, ampY: 16, speed: 1.3,  phase: 0.2, r: 12 },
       { x: 5015, y: 122, ampX: 55, ampY: 16, speed: 1.25, phase: 0.4, r: 12 },
-      { x: 5560, y: 126, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.8, r: 12 }
+      { x: 5510, y: 126, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.8, r: 12 }
     ],
-    plates: [{ id: 0, x: 4265, yBottom: 64, w: 56, h: 8, latch: false, timed: 5.3 }],
+    plates: [{ id: 0, x: 4265, yBottom: 64, w: 56, h: 8, latch: false, timed: 5.8 }],
     gates: [{ id: 0, x: 4865, yBottom: 64, w: 22, h: 112 }],
     traps: [
       { x: 1365, yBottom: 0,  w: 34, h: 12 },
-      { x: 3495, yBottom: 64, w: 34, h: 12 }
+      { x: 3745, yBottom: 64, w: 34, h: 12 }
     ],
     crates: [], waters: [], bridges: [], lifts: [], vents: [], springs: [], icicles: [], spiders: [],
     puddles: [{ x: 125, y: 0, w: 100 }, { x: 2055, y: 64, w: 90 }, { x: 5510, y: 64, w: 90 }],
@@ -1048,12 +1055,12 @@ const CHAPTERS = [
     plates: [{ id: 0, x: 2235, yBottom: 148, w: 58, h: 8, latch: false, timed: 0 }],
     gates: [{ id: 0, x: 2442, yBottom: 148, w: 22, h: 112 }],
     swingPlats: [
-      { ax: 4775, ay: 498, len: 230, maxAng: 0.28, speed: 1.22, phase: 0,       w: 98, h: 16 },
-      { ax: 4965, ay: 498, len: 230, maxAng: 0.28, speed: 1.22, phase: Math.PI, w: 98, h: 16 }
+      { ax: 4785, ay: 498, len: 230, maxAng: 0.21, speed: 1.22, phase: 0,       w: 98, h: 16 },
+      { ax: 4955, ay: 498, len: 230, maxAng: 0.21, speed: 1.22, phase: Math.PI, w: 98, h: 16 }
     ],
     spiders: [
       { x: 840,  baseY: 0 },
-      { x: 1525, baseY: 0 }
+      { x: 1450, baseY: 0 }
     ],
     icicles: [
       { x: 4185, topY: 465, baseY: 268 },
@@ -1073,12 +1080,12 @@ const CHAPTERS = [
       { x: 3565, w: 50, baseY: 148, liftH: 104, period: 2.8,  phase: 1.5 }
     ],
     saws: [
-      { ax: 1625, ay: 278, len: 236, maxAng: 0.66, speed: 1.48, phase: 0.0, r: 24 },
-      { ax: 5475, ay: 546, len: 236, maxAng: 0.66, speed: 1.5,  phase: 0.5, r: 24 }
+      { ax: 1625, ay: 278, len: 236, maxAng: 0.42, speed: 1.48, phase: 0.0, r: 24 },
+      { ax: 5445, ay: 546, len: 236, maxAng: 0.44, speed: 1.5,  phase: 0.5, r: 24 }
     ],
     wisps: [
       { x: 2610, y: 210, ampX: 55, ampY: 16, speed: 1.3,  phase: 0.6, r: 12 },
-      { x: 5340, y: 318, ampX: 65, ampY: 16, speed: 1.25, phase: 0.3, r: 12 }
+      { x: 5305, y: 318, ampX: 50, ampY: 16, speed: 1.25, phase: 0.3, r: 12 }
     ],
     traps: [
       { x: 375,  yBottom: 0,   w: 34, h: 12 },
@@ -1151,50 +1158,50 @@ const CHAPTERS = [
       { x: 3350, y: 0, w: 68, h: 180, always: true }
     ],
     swingPlats: [
-      { ax: 4675, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
-      { ax: 4865, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
+      { ax: 4685, ay: 230, len: 230, maxAng: 0.21, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 4855, ay: 230, len: 230, maxAng: 0.21, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
     ],
     spiders: [
       { x: 395,  baseY: 0 },
-      { x: 515,  baseY: 0 },
-      { x: 645,  baseY: 0 },
-      { x: 2480, baseY: 0 },
+      { x: 525,  baseY: 0 },
+      { x: 655,  baseY: 0 },
       { x: 2820, baseY: 0 },
+      { x: 2945, baseY: 0 },
       { x: 4285, baseY: 0 },
-      { x: 5195, baseY: 0 },
-      { x: 5455, baseY: 0 }
+      { x: 5305, baseY: 0 },
+      { x: 5510, baseY: 0 }
     ],
     icicles: [
-      { x: 2235, topY: 205, baseY: 0 },
-      { x: 2925, topY: 205, baseY: 0 },
-      { x: 3610, topY: 205, baseY: 0 }
+      { x: 2740, topY: 205, baseY: 0 },
+      { x: 3255, topY: 205, baseY: 0 },
+      { x: 3625, topY: 205, baseY: 0 }
     ],
     crushers: [
       { x: 1825, w: 48, baseY: 0, liftH: 104, period: 2.75, phase: 0.2 },
       { x: 4140, w: 48, baseY: 0, liftH: 104, period: 2.75, phase: 0.9 }
     ],
     saws: [
-      { ax: 3825, ay: 278, len: 236, maxAng: 0.65, speed: 1.48, phase: 0.0, r: 24 },
-      { ax: 5085, ay: 278, len: 236, maxAng: 0.65, speed: 1.5,  phase: 0.6, r: 24 }
+      { ax: 3805, ay: 278, len: 236, maxAng: 0.44, speed: 1.48, phase: 0.0, r: 24 },
+      { ax: 5120, ay: 278, len: 236, maxAng: 0.42, speed: 1.5,  phase: 0.6, r: 24 }
     ],
     boulders: [
       { x: 2630, y: 265, r: 24, triggerX: 2345, dir: -1, speed: 165, stopX: 1995, floorY: 0 }
     ],
     wisps: [
       { x: 255,  y: 56, ampX: 48, ampY: 16, speed: 1.25, phase: 0.3, r: 12 },
-      { x: 3205, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.2, r: 12 },
-      { x: 3735, y: 46, ampX: 65, ampY: 12, speed: 1.25, phase: 0.8, r: 12 },
-      { x: 5295, y: 58, ampX: 0,  ampY: 42, speed: 1.32, phase: 1.2, r: 12 }
+      { x: 3180, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.2, r: 12 },
+      { x: 3695, y: 48, ampX: 48, ampY: 12, speed: 1.25, phase: 0.8, r: 12 },
+      { x: 5280, y: 62, ampX: 0,  ampY: 42, speed: 1.32, phase: 1.2, r: 12 }
     ],
     spikes: [
-      { x: 1285, yBottom: 0, w: 54, period: 3.4, phase: 0.4 },
-      { x: 2150, yBottom: 0, w: 54, period: 3.4, phase: 0.8 },
-      { x: 3535, yBottom: 0, w: 54, period: 3.4, phase: 0.1 },
+      { x: 1255, yBottom: 0, w: 54, period: 3.4, phase: 0.4 },
+      { x: 2675, yBottom: 0, w: 54, period: 3.4, phase: 0.8 },
+      { x: 3515, yBottom: 0, w: 54, period: 3.4, phase: 0.1 },
       { x: 4420, yBottom: 0, w: 54, period: 3.4, phase: 1.0 }
     ],
     traps: [
-      { x: 1370, yBottom: 0, w: 34, h: 12 },
-      { x: 5365, yBottom: 0, w: 34, h: 12 }
+      { x: 1365, yBottom: 0, w: 34, h: 12 },
+      { x: 5395, yBottom: 0, w: 34, h: 12 }
     ],
     crates: [], waters: [], lifts: [], hLifts: [], springs: [], plates: [], gates: [],
     puddles: [{ x: 120, y: 0, w: 95 }, { x: 4035, y: 0, w: 105 }, { x: 5440, y: 0, w: 105 }],
@@ -1236,20 +1243,20 @@ const CHAPTERS = [
     solids: [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
       // STAGE 1: Lunar Causeway (0..1980)
-      { x: 0,    yBottom: -300, w: 920,  h: 300 }, // Crusher + trap + wisp + twin saws + spider
+      { x: 0,    yBottom: -300, w: 920,  h: 300 }, // Crusher + trap + twin spaced saws
       // Lunar chasm 920..1340 (420px) crossed by Twin Swinging Decks!
-      { x: 1340, yBottom: -300, w: 1960, h: 300 }, // Crusher + boulder + Stage 2 Iron Bastion at 1980 -> Drop-crate -> CP2 at 3150!
+      { x: 1340, yBottom: -300, w: 1960, h: 300 }, // Clean fast boulder -> Stage 2 Iron Bastion at 1980 -> Drop-crate -> CP2 at 3150!
       { x: 2475, yBottom: 126,  w: 225,  h: 22 },  // Drop-crate balcony top=148 (ends at 2700 right over plate!)
       // Bastion chasm 3300..3740 (440px) crossed by Horizontal Cable Gondola!
       { x: 3740, yBottom: -300, w: 955,  h: 300 }, // Spider + Enters Stage 3 Frozen Lunar Sea at 3980!
       // STAGE 3: Frozen Lunar Deep Water (4695..4895) + Final Gauntlet + Exit
       { x: 4695, yBottom: -300, w: 200,  h: 195 },
-      { x: 4895, yBottom: -300, w: 1045, h: 300 }, // Spider + spikes + crusher + twin saws + Exit!
+      { x: 4895, yBottom: -300, w: 1045, h: 300 }, // Spider + spikes + crusher + twin spaced saws + Exit!
       { x: 5940, yBottom: -300, w: 80,   h: 900 }
     ],
     swingPlats: [
-      { ax: 1035, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
-      { ax: 1225, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
+      { ax: 1045, ay: 230, len: 230, maxAng: 0.21, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 1215, ay: 230, len: 230, maxAng: 0.21, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
     ],
     lifts: [{ x: 2365, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.3 }],
     hLifts: [{ minX: 3325, maxX: 3620, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.95 }],
@@ -1262,24 +1269,24 @@ const CHAPTERS = [
     gates: [{ id: 0, x: 2885, yBottom: 0, w: 22, h: 112 }],
     vents: [{ x: 5510, y: 0, w: 68, h: 160, always: true }],
     spiders: [
-      { x: 825,  baseY: 0 },
+      { x: 3240, baseY: 0 },
       { x: 3860, baseY: 0 },
       { x: 4980, baseY: 0 }
     ],
     boulders: [
-      { x: 1910, y: 265, r: 24, triggerX: 1560, dir: -1, speed: 165, stopX: 1365, floorY: 0 }
+      { x: 1910, y: 265, r: 24, triggerX: 1580, dir: -1, speed: 165, stopX: 1365, floorY: 0 }
     ],
     saws: [
-      { ax: 515,  ay: 278, len: 236, maxAng: 0.66, speed: 1.46, phase: Math.PI, r: 24 },
-      { ax: 675,  ay: 278, len: 236, maxAng: 0.66, speed: 1.48, phase: 0.2,     r: 24 },
-      { ax: 5340, ay: 278, len: 236, maxAng: 0.66, speed: 1.5,  phase: 0.6,     r: 24 },
-      { ax: 5635, ay: 278, len: 236, maxAng: 0.66, speed: 1.52, phase: 0.1,     r: 24 }
+      { ax: 525,  ay: 278, len: 236, maxAng: 0.42, speed: 1.46, phase: Math.PI, r: 24 },
+      { ax: 795,  ay: 278, len: 236, maxAng: 0.40, speed: 1.48, phase: 0.2,     r: 24 },
+      { ax: 5375, ay: 278, len: 236, maxAng: 0.42, speed: 1.5,  phase: 0.6,     r: 24 },
+      { ax: 5655, ay: 278, len: 236, maxAng: 0.40, speed: 1.52, phase: 0.1,     r: 24 }
     ],
     wisps: [
-      { x: 435,  y: 52, ampX: 60, ampY: 14, speed: 1.25, phase: 0,   r: 12 },
-      { x: 1625, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.8, r: 12 },
+      { x: 425,  y: 52, ampX: 52, ampY: 14, speed: 1.25, phase: 0,   r: 12 },
+      { x: 1625, y: 74, ampX: 0,  ampY: 36, speed: 1.3,  phase: 0.8, r: 12 },
       { x: 2945, y: 62, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.3, r: 12 },
-      { x: 5265, y: 58, ampX: 52, ampY: 16, speed: 1.3,  phase: 1.1, r: 12 }
+      { x: 5265, y: 62, ampX: 48, ampY: 16, speed: 1.3,  phase: 1.1, r: 12 }
     ],
     icicles: [
       { x: 4195, topY: 205, baseY: 0 },
@@ -1288,27 +1295,25 @@ const CHAPTERS = [
       { x: 4490, topY: 205, baseY: 0 }
     ],
     spikes: [
-      { x: 1710, yBottom: 0, w: 54, period: 3.4, phase: 0.6 },
+      { x: 2115, yBottom: 0, w: 54, period: 3.4, phase: 0.6 },
       { x: 3025, yBottom: 0, w: 54, period: 3.4, phase: 0.3 },
-      { x: 5065, yBottom: 0, w: 54, period: 3.4, phase: 0.9 },
-      { x: 5440, yBottom: 0, w: 54, period: 3.4, phase: 0.1 }
+      { x: 5060, yBottom: 0, w: 54, period: 3.4, phase: 0.9 }
     ],
     crushers: [
-      { x: 275,  w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.0 },
-      { x: 1475, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.7 },
-      { x: 2215, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 1.2 },
-      { x: 5190, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.4 }
+      { x: 240,  w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.0 },
+      { x: 2205, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 1.2 },
+      { x: 5175, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.4 }
     ],
     traps: [
-      { x: 355,  yBottom: 0, w: 34, h: 12 },
-      { x: 1810, yBottom: 0, w: 34, h: 12 },
-      { x: 5725, yBottom: 0, w: 34, h: 12 }
+      { x: 335,  yBottom: 0, w: 34, h: 12 },
+      { x: 2295, yBottom: 0, w: 34, h: 12 },
+      { x: 4340, yBottom: 0, w: 34, h: 12 }
     ],
     bridges: [], levers: [], springs: [],
     puddles: [{ x: 120, y: 0, w: 110 }, { x: 4090, y: 0, w: 95 }, { x: 5680, y: 0, w: 105 }],
     crows: [{ x: 825, y: 0 }, { x: 2610, y: 148 }, { x: 4950, y: 0 }],
     props: [{ type: 'arch', x: 175, y: 0, h: 104 }, { type: 'ruin', x: 1490, y: 0, h: 90 }, { type: 'arch', x: 5720, y: 0, h: 118 }],
-    exit: { x: 5820, y: 0 }
+    exit: { x: 5845, y: 0 }
   },
 
   // =======================================================================
@@ -1346,12 +1351,12 @@ const CHAPTERS = [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
       // STAGE 1: Shadow Path (0..1960)
       { x: 0,    yBottom: -300, w: 720,  h: 300 }, // 3 spiders + spikes + wisp
-      // Chasm 720..1020 bridged by rapid crumbling bridge (0.38s effective!)
-      { x: 1020, yBottom: -300, w: 500,  h: 300 }, // Trap + spikes + saw + fast boulder + Drawbridge Lever at 1465!
+      // Chasm 720..1020 bridged by rapid crumbling bridge (0.50s effective!)
+      { x: 1020, yBottom: -300, w: 500,  h: 300 }, // Clean fast boulder + high wisp + Drawbridge Lever at 1465!
       // Ravine 1520..1750 bridged by Drawbridge Lever at 1465!
-      { x: 1750, yBottom: -300, w: 670,  h: 300 }, // Trap + spider -> Stage 2 Summit Storm at x=1960 -> Spiders + spikes + saw!
+      { x: 1750, yBottom: -300, w: 670,  h: 300 }, // Trap + spider -> Stage 2 Summit Storm at x=1960 -> Spider + saw!
       // STAGE 2: Summit Storm Gondola (2420..2860) + Swinging Decks (3340..3740)
-      { x: 2860, yBottom: -300, w: 480,  h: 300 }, // Saw + spikes + CP2 at 3120 + twin crushers
+      { x: 2860, yBottom: -300, w: 480,  h: 300 }, // Spikes + trap + CP2 at 3120 + twin spaced crushers
       { x: 3740, yBottom: -300, w: 2140, h: 300 }, // Crusher -> Stage 3 Eclipse Sanctuary at 3920 -> Final Gauntlet -> Lift -> Alba!
       { x: 4630, yBottom: 126,  w: 280,  h: 22 },  // Eclipse Release Balcony top=148
       { x: 5880, yBottom: -300, w: 80,   h: 900 }
@@ -1360,8 +1365,8 @@ const CHAPTERS = [
     levers: [{ x: 1465, yBottom: 0, bridge: { x: 1520, yBottom: -18, w: 230, h: 18 } }],
     hLifts: [{ minX: 2445, maxX: 2740, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.95 }],
     swingPlats: [
-      { ax: 3450, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
-      { ax: 3630, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
+      { ax: 3455, ay: 230, len: 230, maxAng: 0.19, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 3625, ay: 230, len: 230, maxAng: 0.19, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
     ],
     lifts: [{ x: 4520, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.3 }],
     crates: [
@@ -1372,48 +1377,47 @@ const CHAPTERS = [
     ],
     spiders: [
       { x: 270,  baseY: 0 },
-      { x: 455,  baseY: 0 },
+      { x: 475,  baseY: 0 },
       { x: 645,  baseY: 0 },
-      { x: 1845, baseY: 0 },
-      { x: 2155, baseY: 0 },
-      { x: 2345, baseY: 0 },
-      { x: 4455, baseY: 0 }
+      { x: 1875, baseY: 0 },
+      { x: 2130, baseY: 0 },
+      { x: 5060, baseY: 0 }
     ],
     saws: [
-      { ax: 1335, ay: 278, len: 236, maxAng: 0.66, speed: 1.48, phase: 0.2,     r: 24 },
-      { ax: 2245, ay: 278, len: 236, maxAng: 0.66, speed: 1.5,  phase: 0.0,     r: 24 },
-      { ax: 2925, ay: 278, len: 236, maxAng: 0.66, speed: 1.52, phase: Math.PI, r: 24 },
-      { ax: 4315, ay: 278, len: 236, maxAng: 0.66, speed: 1.5,  phase: 0.4,     r: 24 }
+      { ax: 2295, ay: 278, len: 236, maxAng: 0.42, speed: 1.5,  phase: 0.0, r: 24 },
+      { ax: 4385, ay: 278, len: 236, maxAng: 0.42, speed: 1.52, phase: 0.4, r: 24 }
     ],
     wisps: [
-      { x: 555,  y: 54, ampX: 58, ampY: 16, speed: 1.25, phase: 0,   r: 12 },
-      { x: 1275, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.4, r: 12 },
+      { x: 555,  y: 54, ampX: 50, ampY: 16, speed: 1.25, phase: 0,   r: 12 },
+      { x: 1275, y: 78, ampX: 0,  ampY: 34, speed: 1.3,  phase: 0.4, r: 12 },
       { x: 2640, y: 76, ampX: 60, ampY: 18, speed: 1.25, phase: 0.8, r: 12 },
       { x: 3540, y: 72, ampX: 0,  ampY: 44, speed: 1.3,  phase: 1.1, r: 12 },
-      { x: 4255, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.6, r: 12 }
+      { x: 4960, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.6, r: 12 }
     ],
     boulders: [
-      { x: 1420, y: 265, r: 24, triggerX: 1140, dir: -1, speed: 162, stopX: 1035, floorY: 0 }
+      { x: 1410, y: 265, r: 24, triggerX: 1140, dir: -1, speed: 162, stopX: 1035, floorY: 0 }
+    ],
+    icicles: [
+      { x: 2910, topY: 205, baseY: 0 },
+      { x: 4995, topY: 205, baseY: 0 },
+      { x: 5135, topY: 205, baseY: 0 }
     ],
     spikes: [
       { x: 350,  yBottom: 0, w: 54, period: 3.4, phase: 0.1 },
-      { x: 1170, yBottom: 0, w: 54, period: 3.4, phase: 0.7 },
-      { x: 2215, yBottom: 0, w: 54, period: 3.4, phase: 0.3 },
-      { x: 2995, yBottom: 0, w: 54, period: 3.4, phase: 0.4 },
-      { x: 4100, yBottom: 0, w: 54, period: 3.4, phase: 0.9 }
+      { x: 2955, yBottom: 0, w: 54, period: 3.4, phase: 0.4 },
+      { x: 4075, yBottom: 0, w: 54, period: 3.4, phase: 0.9 }
     ],
     crushers: [
-      { x: 3215, w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 0.0 },
-      { x: 3280, w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 1.1 },
+      { x: 3190, w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 0.0 },
+      { x: 3275, w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 1.1 },
       { x: 3810, w: 48, baseY: 0, liftH: 104, period: 2.8,  phase: 0.5 },
-      { x: 4195, w: 48, baseY: 0, liftH: 104, period: 2.8,  phase: 0.2 }
+      { x: 4185, w: 48, baseY: 0, liftH: 104, period: 2.8,  phase: 0.2 }
     ],
     traps: [
-      { x: 1095, yBottom: 0, w: 34, h: 12 },
-      { x: 1790, yBottom: 0, w: 34, h: 12 },
-      { x: 4390, yBottom: 0, w: 34, h: 12 }
+      { x: 1785, yBottom: 0, w: 34, h: 12 },
+      { x: 3045, yBottom: 0, w: 34, h: 12 }
     ],
-    waters: [], vents: [], springs: [], icicles: [], gates: [],
+    waters: [], vents: [], springs: [], gates: [],
     puddles: [{ x: 115, y: 0, w: 105 }, { x: 5185, y: 0, w: 520 }],
     crows: [{ x: 1085, y: 0 }, { x: 4780, y: 148 }],
     props: [
@@ -1473,7 +1477,7 @@ const CHAPTERS = [
     const D = Math.max(0, Math.min(1, Number(dVal) || 0));
     return {
       D,
-      bridgeDelayMul:   lerp(1.00, 0.45, D), // 0.85s -> 0.38s
+      bridgeDelayMul:   lerp(1.00, 0.60, D), // 0.85s -> 0.50s (fair Limbo sprint!)
       spiderTelegraph:  lerp(0.95, 0.48, D), // 0.95s -> 0.48s
       spiderStrikeSpd:  lerp(740,  1080, D), // 740 -> 1080 px/s
       spiderStuck:      lerp(0.72, 0.46, D), // 0.72s -> 0.46s
@@ -1492,24 +1496,24 @@ const CHAPTERS = [
       crusherSlamEnd:   lerp(0.78, 0.68, D),
       crusherInset:     lerp(7.0,  2.5,  D),
       sawSpeedMul:      lerp(1.00, 1.48, D),
-      sawAngMul:        lerp(1.00, 1.14, D),
-      sawHitPad:        lerp(2.0,  6.0,  D),
+      sawAngMul:        lerp(1.00, 1.04, D),
+      sawHitPad:        lerp(2.0,  5.5,  D),
       boulderSpeedMul:  lerp(1.00, 1.50, D), // 162 -> 243 px/s
-      boulderHitPad:    lerp(2.0,  5.5,  D),
+      boulderHitPad:    lerp(2.0,  5.0,  D),
       spikePeriodMul:   lerp(1.00, 0.65, D), // 3.4s -> 2.21s
       spikeSafeEnd:     lerp(0.54, 0.42, D),
       spikeWarnEnd:     lerp(0.70, 0.56, D),
       spikeInset:       lerp(5.0,  2.0,  D),
       wispSpeedMul:     lerp(1.00, 1.62, D),
       wispAmpMul:       lerp(1.00, 1.22, D),
-      wispHitPad:       lerp(2.0,  5.5,  D),
-      swingSpeedMul:    lerp(1.00, 1.42, D),
+      wispHitPad:       lerp(2.0,  5.0,  D),
+      swingSpeedMul:    lerp(1.00, 1.38, D),
       hLiftSpeedMul:    lerp(1.00, 1.38, D),
       liftSpeedMul:     lerp(1.00, 1.28, D),
       pauseMul:         lerp(1.00, 0.62, D),
-      timedMul:         lerp(1.00, 0.78, D),
+      timedMul:         lerp(1.00, 0.80, D),
       trapInset:        lerp(5.0,  1.5,  D),
-      coyoteTime:       lerp(0.16, 0.10, D),
+      coyoteTime:       lerp(0.16, 0.11, D),
       jumpBufferTime:   lerp(0.20, 0.15, D)
     };
   }
@@ -1543,6 +1547,44 @@ const CHAPTERS = [
     [0.55, 'rgba(195,195,195,0.06)'],
     [1, 'rgba(195,195,195,0)']
   ]);
+  const fogSprite = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 96;
+    const x = c.getContext('2d');
+    x.save(); x.scale(2.0, 0.75);
+    const g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0, 'rgba(235,235,240,0.20)');
+    g.addColorStop(0.55, 'rgba(220,220,225,0.09)');
+    g.addColorStop(1, 'rgba(220,220,225,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    x.restore();
+    return c;
+  })();
+  const beamSprite = (() => {
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 256;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.10)');
+    g.addColorStop(1, 'rgba(255,255,255,0.24)');
+    x.fillStyle = g;
+    x.beginPath(); x.moveTo(32, 0); x.lineTo(64, 0); x.lineTo(96, 256); x.lineTo(0, 256); x.closePath(); x.fill();
+    return c;
+  })();
+  const grainSprite = (() => {
+    const c = document.createElement('canvas');
+    c.width = 180; c.height = 180;
+    const x = c.getContext('2d');
+    let s = 41337;
+    const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < 650; i++) {
+      const bright = r() > 0.5;
+      x.fillStyle = bright ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.09)';
+      x.fillRect(Math.floor(r() * 180), Math.floor(r() * 180), 2, 2);
+    }
+    return c;
+  })();
 
   const skyCache = document.createElement('canvas');
   const vigCache = document.createElement('canvas');
@@ -1721,6 +1763,10 @@ const CHAPTERS = [
   const raindrops  = Array.from({ length: 70 }, () => ({ x: rng() * VW, y: rng() * 680, len: 12 + rng() * 13, spd: 460 + rng() * 170 }));
   const snowflakes = Array.from({ length: 56 }, () => ({ x: rng() * VW, y: rng() * 660, r: 1.3 + rng() * 2.3, vx: -15 - rng() * 20, vy: 34 + rng() * 38, ph: rng() * 6.28 }));
   const stars      = Array.from({ length: 54 }, () => ({ x: rng() * VW, y: rng() * 360, r: 0.9 + rng() * 1.6, ph: rng() * 6.28 }));
+  const fogBanks   = Array.from({ length: 7 },  (_, i) => ({ x: i * 115 - 60, yOff: -28 + (i % 3) * 16, w: 230 + rng() * 110, h: 64 + rng() * 28, spd: 11 + rng() * 10 }));
+  const fireflies  = Array.from({ length: 16 }, () => ({ x: rng() * VW, y: 180 + rng() * 340, ph: rng() * 6.28, spd: 0.9 + rng() * 1.2, vx: -6 + rng() * 12, vy: -5 + rng() * 10 }));
+  const sanctuarySpires = Array.from({ length: 24 }, (_, i) => ({ x: i * 240 + rng() * 65, w: 32 + rng() * 26, h: 120 + rng() * 110 }));
+  const factoryStacks   = Array.from({ length: 20 }, (_, i) => ({ x: i * 280 + 40 + rng() * 60, w: 18 + rng() * 14, h: 140 + rng() * 85 }));
 
   // Live Runtime State
   const state = {
@@ -1729,8 +1775,8 @@ const CHAPTERS = [
     deaths: save.deaths || 0, chIdx: save.chIdx || 0, cpIdx: save.cpIdx || 0,
     stageIdx: 0, activeTheme: 'forest', lightning: 0, boltX: 230, nextLightning: 3.8,
     time: 0, camX: 0, camY: 0, shake: 0, fade: 0, cueTimer: 0,
-    whisperTimer: 0, eclipseClear: 0, ventSfxCd: 0,
-    particles: [], ripples: []
+    whisperTimer: 0, eclipseClear: 0, ventSfxCd: 0, deathFlash: 0,
+    particles: [], ripples: [], shockwaves: [], catTrail: []
   };
 
   let cur = null;
@@ -1950,8 +1996,8 @@ const CHAPTERS = [
     state.dead = false; state.deathTimer = 0;
     state.transitioning = false; state.transTimer = 0;
     state.won = false; state.endingStage = 0; state.endingTimer = 0; state.eclipseClear = 0;
-    state.fade = 0.85; state.lightning = 0;
-    state.particles = []; state.ripples = [];
+    state.fade = 0.85; state.lightning = 0; state.deathFlash = 0;
+    state.particles = []; state.ripples = []; state.shockwaves = []; state.catTrail = [];
     document.getElementById('whisper-box').classList.remove('show');
     state.camX = Math.max(0, Math.min(def.worldW - VW, cat.x - VW * 0.44));
     state.camY = Math.max(0, cat.yBottom - 45) * 0.65;
@@ -2150,20 +2196,25 @@ const CHAPTERS = [
     if (state.ripples.length > 14) state.ripples.shift();
     state.ripples.push({ wx, y, r: 2, maxR: 22 + Math.random() * 12, a: 0.7 });
   }
+  function spawnShockwave(wx, y, maxR = 46, a = 0.65) {
+    if (state.shockwaves.length > 10) state.shockwaves.shift();
+    state.shockwaves.push({ wx, y, r: 4, maxR, a, maxA: a });
+  }
   function killCat(drown = false) {
     if (state.dead || state.won || state.transitioning) return;
-    state.dead = true; state.deathTimer = 0.52;
+    state.dead = true; state.deathTimer = 0.52; state.deathFlash = 0.65;
     state.deaths++; save.deaths = state.deaths; persistSave();
-    state.shake = drown ? 5 : 11;
+    state.shake = drown ? 6 : 13;
     updateHudCounters();
+    spawnShockwave(cat.x + cat.w/2, cat.yBottom + cat.h/2, drown ? 38 : 64, 0.78);
     if (drown) {
       Audio.splash();
       spawnParticles(cat.x + cat.w/2, cat.yBottom + 12, 16, 'rgba(235,235,235,0.75)', 135, 0.52);
       spawnRipple(cat.x + cat.w/2, cat.yBottom + 8);
     } else {
       Audio.snap();
-      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 18, '#050505', 180, 0.6);
-      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 9, '#ffffff', 150, 0.36);
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 22, '#050505', 195, 0.62);
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 12, '#ffffff', 165, 0.38);
     }
   }
 
@@ -2201,6 +2252,7 @@ const CHAPTERS = [
     state.time += dt;
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 40);
     if (state.lightning > 0) state.lightning = Math.max(0, state.lightning - dt * 2.5);
+    if (state.deathFlash > 0) state.deathFlash = Math.max(0, state.deathFlash - dt * 2.8);
     if (state.fade > 0 && !state.transitioning) state.fade = Math.max(0, state.fade - dt * 1.9);
     if (state.ventSfxCd > 0) state.ventSfxCd -= dt;
     if (state.cueTimer > 0) {
@@ -2212,8 +2264,17 @@ const CHAPTERS = [
       if (state.whisperTimer <= 0) document.getElementById('whisper-box').classList.remove('show');
     }
 
-    // Dynamic Stage Biome Weather Particles
+    // Dynamic Stage Biome Weather Particles & Ground Fog
     bgClouds.forEach(c => { c.x += c.spd * dt; if (c.x > VW + 180) c.x = -180; });
+    fogBanks.forEach(f => { f.x -= f.spd * dt; if (f.x < -f.w) f.x = VW + 140; });
+    if (state.activeTheme === 'forest' || state.activeTheme === 'cave' || state.activeTheme === 'sanctuary') {
+      fireflies.forEach(ff => {
+        ff.x += (ff.vx + Math.sin(state.time * 1.3 + ff.ph) * 8) * dt;
+        ff.y += (ff.vy + Math.cos(state.time * 1.1 + ff.ph) * 6) * dt;
+        if (ff.x < -20) ff.x = VW + 20; else if (ff.x > VW + 20) ff.x = -20;
+        if (ff.y < 100) ff.y = GROUND_Y - 12; else if (ff.y > GROUND_Y) ff.y = 110;
+      });
+    }
     motes.forEach(m => {
       const up = (state.activeTheme === 'sanctuary' || state.activeTheme === 'cave' || state.won) ? -22 : m.vy;
       m.x += m.vx * dt; m.y += up * dt + Math.sin(state.time * 1.5 + m.x * 0.02) * 4 * dt;
@@ -2254,6 +2315,18 @@ const CHAPTERS = [
       const rp = state.ripples[i];
       rp.r += 28 * dt; rp.a -= 1.35 * dt;
       if (rp.a <= 0 || rp.r > rp.maxR) state.ripples.splice(i, 1);
+    }
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 8.5) + 45 * dt;
+      sw.a = sw.maxA * Math.max(0, 1 - sw.r / sw.maxR);
+      if (sw.r >= sw.maxR || sw.a <= 0.01) state.shockwaves.splice(i, 1);
+    }
+    for (let i = state.catTrail.length - 1; i >= 0; i--) {
+      const tr = state.catTrail[i];
+      tr.life -= dt;
+      tr.y += 10 * dt;
+      if (tr.life <= 0) state.catTrail.splice(i, 1);
     }
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
@@ -2346,7 +2419,8 @@ const CHAPTERS = [
         save.shards[`${state.chIdx}_${sh.idx}`] = true;
         persistSave();
         Audio.shard();
-        spawnParticles(sh.x, sh.y, 16, '#ffffff', 135, 0.65);
+        spawnShockwave(sh.x, sh.y, 44, 0.72);
+        spawnParticles(sh.x, sh.y, 18, '#ffffff', 145, 0.65);
         updateHudCounters();
         buildChapterUI();
       }
@@ -2506,8 +2580,8 @@ const CHAPTERS = [
         cr.yBottom = cr.baseY;
         if (!cr.slammed) {
           cr.slammed = true;
-          if (Math.abs(cat.x - cr.x) < 280) { state.shake = 6; Audio.slam(); }
-          spawnParticles(cr.x + cr.w * 0.5, cr.baseY + 3, 8, 'rgba(225,225,225,0.6)', 115, 0.35);
+          if (Math.abs(cat.x - cr.x) < 280) { state.shake = 6; Audio.slam(); spawnShockwave(cr.x + cr.w * 0.5, cr.baseY + 4, 48, 0.52); }
+          spawnParticles(cr.x + cr.w * 0.5, cr.baseY + 3, 10, 'rgba(225,225,225,0.65)', 125, 0.38);
         }
       } else {
         const t = (cyc - P.crusherSlamEnd) / Math.max(0.02, 1 - P.crusherSlamEnd);
@@ -2877,7 +2951,8 @@ const CHAPTERS = [
         save.cpIdx = idx; save.startedBefore = true; persistSave();
         refreshStartScreenButtons();
         Audio.chime();
-        spawnParticles(cp.x, cp.y + 42, 14, '#ffffff', 95, 0.55);
+        spawnShockwave(cp.x, cp.y + 44, 56, 0.72);
+        spawnParticles(cp.x, cp.y + 42, 16, '#ffffff', 105, 0.6);
         showWhisper('✦ Punto de control guardado');
       }
     });
@@ -2893,9 +2968,18 @@ const CHAPTERS = [
       }
     }
 
-    // 18. Footsteps & Camera
+    // 18. Footsteps, Noctis Shadow-Wisp Trail & Camera
     cat.squashX += (1 - cat.squashX) * Math.min(1, dt * 14);
     cat.squashY += (1 - cat.squashY) * Math.min(1, dt * 14);
+    if ((Math.abs(cat.vx) > 90 || Math.abs(cat.vy) > 140) && Math.random() < 0.36) {
+      if (state.catTrail.length > 10) state.catTrail.shift();
+      state.catTrail.push({
+        wx: cat.x + cat.w * 0.5 - cat.facing * 8 + (Math.random() - 0.5) * 6,
+        y: cat.yBottom + 10 + (Math.random() - 0.5) * 6,
+        r: 3.5 + Math.random() * 3.5,
+        life: 0.28, maxLife: 0.28
+      });
+    }
     if (cat.grounded && Math.abs(cat.vx) > 20) {
       cat.runPhase += dt * Math.abs(cat.vx) * 0.068;
       cat.stepTimer -= dt;
@@ -3212,23 +3296,31 @@ const CHAPTERS = [
     // 1. Baked Sky + Horizon Mist
     ctx.drawImage(skyCache, 0, 0);
 
-    // Storm Lightning Flash + REAL Jagged Sky Bolt!
+    // Storm Lightning Flash + REAL Branched Sky Bolt!
     if (state.lightning > 0.01) {
-      ctx.fillStyle = `rgba(255,255,255,${state.lightning * 0.48})`;
+      ctx.fillStyle = `rgba(255,255,255,${state.lightning * 0.45})`;
       ctx.fillRect(0, 0, VW, GROUND_Y + 20);
-      if (state.lightning > 0.25) {
+      if (state.lightning > 0.22) {
         const bx = state.boltX;
-        ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, state.lightning * 1.15)})`;
-        ctx.lineWidth = 2.6;
+        const a = Math.min(1, state.lightning * 1.15);
+        ctx.strokeStyle = `rgba(255,255,255,${a})`;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.moveTo(bx, 0); ctx.lineTo(bx - 16, 82); ctx.lineTo(bx + 12, 145);
-        ctx.lineTo(bx - 22, 238); ctx.lineTo(bx + 8, 310);
+        ctx.lineTo(bx - 22, 238); ctx.lineTo(bx + 8, 315);
+        ctx.stroke();
+        // Secondary lightning forks
+        ctx.strokeStyle = `rgba(235,242,255,${a * 0.65})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(bx - 16, 82); ctx.lineTo(bx - 48, 134); ctx.lineTo(bx - 36, 178);
+        ctx.moveTo(bx + 12, 145); ctx.lineTo(bx + 44, 198); ctx.lineTo(bx + 62, 240);
         ctx.stroke();
       }
     }
 
     // Twinkling Stars (visible in snow, sanctuary, or eclipse clearing)
-    const starVis = th === 'snow' ? 0.65 : (th === 'sanctuary' ? Math.max(0.45, state.eclipseClear) : state.eclipseClear);
+    const starVis = th === 'snow' ? 0.72 : (th === 'sanctuary' ? Math.max(0.52, state.eclipseClear) : state.eclipseClear);
     if (starVis > 0.02 && th !== 'cave') {
       ctx.fillStyle = '#ffffff';
       for (let i = 0; i < stars.length; i++) {
@@ -3239,16 +3331,37 @@ const CHAPTERS = [
       ctx.globalAlpha = 1;
     }
 
-    // 2. Moon + Clouds (hidden underground in 'cave' stages!)
+    // 2. Moon + Eclipse Corona + Craters + Clouds (hidden underground in 'cave' stages!)
     if (th !== 'cave') {
       const moonX = VW * 0.66 - state.camX * 0.022, moonY = GROUND_Y * 0.28;
-      stampGlow(moonX, moonY, th === 'sanctuary' ? 260 : 215, 0.68 + state.eclipseClear * 0.25);
-      ctx.fillStyle = 'rgba(252,252,252,0.88)';
-      ctx.beginPath(); ctx.arc(moonX, moonY, cur.def.moonSize, 0, Math.PI * 2); ctx.fill();
+      const mR = cur.def.moonSize;
+      stampGlow(moonX, moonY, th === 'sanctuary' ? 275 : 225, 0.72 + state.eclipseClear * 0.24);
+      // Subtle rotating corona rays in Sanctuary / high levels
+      if (th === 'sanctuary' || cur.def.diff >= 0.75) {
+        ctx.save(); ctx.translate(moonX, moonY); ctx.rotate(state.time * 0.06);
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = 0; k < 12; k++) {
+          const a = (k * Math.PI) / 6;
+          const len = mR + 24 + (k % 2) * 18;
+          ctx.moveTo(Math.cos(a) * (mR + 4), Math.sin(a) * (mR + 4));
+          ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+        }
+        ctx.stroke(); ctx.restore();
+      }
+      ctx.fillStyle = 'rgba(252,252,252,0.90)';
+      ctx.beginPath(); ctx.arc(moonX, moonY, mR, 0, Math.PI * 2); ctx.fill();
+      // Subtle lunar maria craters
+      ctx.fillStyle = 'rgba(185,188,195,0.22)';
+      ctx.beginPath();
+      ctx.arc(moonX - mR * 0.28, moonY - mR * 0.16, mR * 0.22, 0, Math.PI * 2);
+      ctx.arc(moonX + mR * 0.22, moonY + mR * 0.20, mR * 0.16, 0, Math.PI * 2);
+      ctx.arc(moonX + mR * 0.08, moonY - mR * 0.32, mR * 0.11, 0, Math.PI * 2);
+      ctx.fill();
       if (th === 'sanctuary' && cur.cage && state.eclipseClear < 0.98) {
-        const slide = state.eclipseClear * cur.def.moonSize * 2.2;
+        const slide = state.eclipseClear * mR * 2.2;
         ctx.fillStyle = '#141414';
-        ctx.beginPath(); ctx.arc(moonX - 10 - slide, moonY, cur.def.moonSize * 0.94, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(moonX - 10 - slide, moonY, mR * 0.94, 0, Math.PI * 2); ctx.fill();
       }
       for (let i = 0; i < bgClouds.length; i++) {
         const cl = bgClouds[i];
@@ -3259,16 +3372,50 @@ const CHAPTERS = [
     // 3. DISTINCT BIOME ARCHITECTURE PER STAGE!
     if (th === 'cave') {
       drawCaveBackdrop();
+      // Subtle glowing cave crystal accents on distant pillars
+      ctx.fillStyle = 'rgba(230,238,255,0.24)';
+      for (let i = 0; i < cavePillars.length; i += 2) {
+        const pl = cavePillars[i], sx = pl.x - state.camX * 0.28;
+        if (sx < -40 || sx > VW + 40) continue;
+        const cy = 115 + (i * 37) % 190;
+        ctx.beginPath();
+        ctx.moveTo(sx - 5, cy); ctx.lineTo(sx, cy - 14); ctx.lineTo(sx + 5, cy); ctx.lineTo(sx, cy + 8);
+        ctx.closePath(); ctx.fill();
+      }
     } else if (th === 'snow') {
       drawSnowPeaks();
       drawTrees(farTrees, 0.24, 'rgba(32,36,42,0.55)', false);
     } else if (th === 'factory') {
       drawDistantHills();
+      // Distant industrial smokestacks
+      ctx.fillStyle = 'rgba(14,14,16,0.72)';
+      for (let i = 0; i < factoryStacks.length; i++) {
+        const fs2 = factoryStacks[i], sx = fs2.x - state.camX * 0.16;
+        if (sx < -40 || sx > VW + 40) continue;
+        ctx.fillRect(sx - fs2.w * 0.5, GROUND_Y - fs2.h, fs2.w, fs2.h + 40);
+        ctx.fillRect(sx - fs2.w * 0.72, GROUND_Y - fs2.h, fs2.w * 1.44, 7);
+      }
       drawFactoryBackdrop();
     } else {
       drawDistantHills();
+      // Distant ruined gothic spires in Sanctuary biome!
+      if (th === 'sanctuary') {
+        ctx.fillStyle = 'rgba(20,20,24,0.68)';
+        for (let i = 0; i < sanctuarySpires.length; i++) {
+          const sp2 = sanctuarySpires[i], sx = sp2.x - state.camX * 0.15;
+          if (sx < -60 || sx > VW + 60) continue;
+          const topY = GROUND_Y - sp2.h;
+          ctx.beginPath();
+          ctx.moveTo(sx - sp2.w * 0.5, GROUND_Y + 40);
+          ctx.lineTo(sx - sp2.w * 0.35, topY + 28);
+          ctx.lineTo(sx, topY);
+          ctx.lineTo(sx + sp2.w * 0.35, topY + 28);
+          ctx.lineTo(sx + sp2.w * 0.5, GROUND_Y + 40);
+          ctx.closePath(); ctx.fill();
+        }
+      }
       drawTrees(farTrees, 0.2, 'rgba(38,38,38,0.72)', false);
-      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
       ctx.beginPath();
       for (let i = 0; i < 3; i++) {
         const rx = ((i * 255 + 85) - state.camX * 0.3) % 765;
@@ -3280,6 +3427,17 @@ const CHAPTERS = [
       drawTrees(midTrees, 0.45, 'rgba(15,15,15,0.88)', true);
       if (th === 'spider') drawSpiderWebs();
     }
+
+    // Volumetric Rolling Ground Fog Layer (behind world geometry)
+    if (th !== 'factory') {
+      ctx.globalAlpha = th === 'cave' ? 0.34 : 0.62;
+      for (let i = 0; i < fogBanks.length; i++) {
+        const fb = fogBanks[i];
+        ctx.drawImage(fogSprite, fb.x, GROUND_Y - fb.h * 0.72 + fb.yOff, fb.w, fb.h);
+      }
+      ctx.globalAlpha = 1;
+    }
+
     drawProps();
     drawStageGates();
 
@@ -3298,14 +3456,19 @@ const CHAPTERS = [
       ctx.beginPath(); ctx.arc(sx, sy - 20, 2.3, 0, Math.PI * 2); ctx.fill();
     });
 
-    // Multi-Checkpoint Lanterns
+    // Multi-Checkpoint Lanterns (with volumetric light beam when lit!)
     cur.checkpoints.forEach((cp, i) => {
       if (i === 0) return;
       const sx = wxToSx(cp.x), sy = wyToSy(cp.y);
       if (sx < -90 || sx > VW + 90) return;
+      if (cp.lit) {
+        ctx.globalAlpha = 0.38 + Math.sin(state.time * 2.5 + i) * 0.08;
+        ctx.drawImage(beamSprite, sx - 32, sy - 240, 64, 240);
+        ctx.globalAlpha = 1;
+      }
       ctx.strokeStyle = '#060606'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 54); ctx.stroke();
-      stampGlow(sx, sy - 54, cp.lit ? 64 : 24, cp.lit ? 0.92 : 0.42);
+      stampGlow(sx, sy - 54, cp.lit ? 68 : 24, cp.lit ? 0.94 : 0.42);
       ctx.fillStyle = cp.lit ? '#ffffff' : 'rgba(220,220,220,0.55)';
       ctx.beginPath(); ctx.arc(sx, sy - 54, 4.2, 0, Math.PI * 2); ctx.fill();
     });
@@ -3362,35 +3525,63 @@ const CHAPTERS = [
       }
     });
 
-    // Deep Lethal Water
+    // Deep Lethal Water (double crest + subtle underwater caustic shimmer!)
     cur.waters.forEach(w => {
       const wx = wxToSx(w.x), sy = wyToSy(w.surfaceY);
       if (wx + w.w < -20 || wx > VW + 20) return;
       ctx.fillStyle = 'rgba(4,4,4,0.88)'; ctx.fillRect(wx, sy, w.w, VH - sy + 40);
-      ctx.strokeStyle = 'rgba(240,240,240,0.58)'; ctx.lineWidth = 1.8;
+      // Shimmering underwater caustic streaks
+      ctx.fillStyle = 'rgba(235,240,255,0.08)';
+      for (let k = 0; k < 4; k++) {
+        const cx = wx + ((k * 52 + state.time * 18) % Math.max(24, w.w - 28));
+        ctx.fillRect(cx, sy + 9 + (k % 2) * 8, 22, 2);
+      }
+      ctx.strokeStyle = 'rgba(245,248,255,0.68)'; ctx.lineWidth = 1.9;
       ctx.beginPath();
       for (let x = 0; x <= w.w; x += 12) {
         const wy = sy + Math.sin(state.time * 3.2 + (w.x + x) * 0.08) * 1.6;
         if (x === 0) ctx.moveTo(wx + x, wy); else ctx.lineTo(wx + x, wy);
       }
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(220,225,235,0.22)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= w.w; x += 16) {
+        const wy = sy + 5 + Math.cos(state.time * 2.5 + (w.x + x) * 0.09) * 1.2;
+        if (x === 0) ctx.moveTo(wx + x, wy); else ctx.lineTo(wx + x, wy);
+      }
+      ctx.stroke();
     });
 
-    // Solid Terrain + SINGLE BATCHED Grass/Snow Path
+    // Solid Terrain + SINGLE BATCHED Grass/Snow + Hanging Roots under Floating Ledges!
     const grassSegs = [];
+    const rootSegs = [];
     cur.solids.forEach(s => {
       const sx = wxToSx(s.x), syTop = wyToSy(s.yBottom + s.h);
       const isFloating = s.h < 60;
       const drawH = isFloating ? s.h : Math.max(s.h, VH - syTop + 140);
       if (sx + s.w < -25 || sx > VW + 25) return;
       ctx.fillStyle = '#050505'; ctx.fillRect(sx, syTop, s.w, drawH);
+      // Subtle underground strata line on deep terrain
+      if (!isFloating && s.w >= 120) {
+        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+        ctx.fillRect(sx + 6, syTop + 26, s.w - 12, 2);
+      }
+      // Organic hanging roots/vines under floating shelves
+      if (isFloating && s.w >= 80) {
+        for (let rx = s.x + 18; rx < s.x + s.w - 14; rx += 32) {
+          const rLen = 10 + ((rx * 17) % 18);
+          rootSegs.push(wxToSx(rx), syTop + s.h, rLen, Math.sin(state.time * 1.6 + rx * 0.05) * 2.2);
+        }
+      }
       if (s.w >= 50 && s.yBottom + s.h >= -10) {
         if (th === 'snow') {
-          ctx.fillStyle = 'rgba(248,250,255,0.78)';
+          ctx.fillStyle = 'rgba(248,250,255,0.84)';
           ctx.fillRect(sx, syTop, s.w, 4.5);
+          ctx.fillStyle = 'rgba(210,222,240,0.28)';
+          ctx.fillRect(sx, syTop + 4.5, s.w, 2.5);
         } else {
-          ctx.fillStyle = th === 'cave' ? 'rgba(220,220,225,0.28)' : 'rgba(255,255,255,0.22)';
-          ctx.fillRect(sx, syTop, s.w, 2);
+          ctx.fillStyle = th === 'cave' ? 'rgba(220,225,235,0.32)' : 'rgba(255,255,255,0.26)';
+          ctx.fillRect(sx, syTop, s.w, 2.2);
           if (th !== 'cave' && th !== 'factory') {
             const startBx = Math.max(s.x + 12, Math.floor((state.camX - 10) / 22) * 22);
             const endBx = Math.min(s.x + s.w - 12, state.camX + VW + 10);
@@ -3407,6 +3598,15 @@ const CHAPTERS = [
       for (let i = 0; i < grassSegs.length; i += 4) {
         ctx.moveTo(grassSegs[i], grassSegs[i+1] + 1);
         ctx.lineTo(grassSegs[i] + grassSegs[i+3], grassSegs[i+1] - grassSegs[i+2]);
+      }
+      ctx.stroke();
+    }
+    if (rootSegs.length) {
+      ctx.strokeStyle = 'rgba(8,8,10,0.92)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < rootSegs.length; i += 4) {
+        ctx.moveTo(rootSegs[i], rootSegs[i+1] - 1);
+        ctx.quadraticCurveTo(rootSegs[i] + rootSegs[i+3], rootSegs[i+1] + rootSegs[i+2] * 0.5, rootSegs[i] + rootSegs[i+3] * 0.6, rootSegs[i+1] + rootSegs[i+2]);
       }
       ctx.stroke();
     }
@@ -3735,8 +3935,30 @@ const CHAPTERS = [
       }
     });
 
+    // Noctis Shadow-Wisp Motion Trail
+    if (state.catTrail.length) {
+      ctx.fillStyle = '#050505';
+      for (let i = 0; i < state.catTrail.length; i++) {
+        const tr = state.catTrail[i];
+        const frac = Math.max(0, tr.life / tr.maxLife);
+        ctx.globalAlpha = frac * 0.42;
+        ctx.beginPath(); ctx.arc(wxToSx(tr.wx), wyToSy(tr.y), tr.r * frac, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
     // Shadow Cat Noctis!
     if (!state.dead) drawShadowCat(false, 0);
+
+    // Impact & Activation Shockwave Rings
+    if (state.shockwaves.length) {
+      ctx.lineWidth = 2;
+      for (let i = 0; i < state.shockwaves.length; i++) {
+        const sw = state.shockwaves[i];
+        ctx.strokeStyle = `rgba(255,255,255,${sw.a})`;
+        ctx.beginPath(); ctx.arc(wxToSx(sw.wx), wyToSy(sw.y), sw.r, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
 
     // Particles
     for (let i = 0; i < state.particles.length; i++) {
@@ -3747,10 +3969,21 @@ const CHAPTERS = [
     }
     ctx.globalAlpha = 1;
 
+    // Bioluminescent Fireflies / Spores (Forest, Cave & Sanctuary)
+    if (th === 'forest' || th === 'cave' || th === 'sanctuary') {
+      for (let i = 0; i < fireflies.length; i++) {
+        const ff = fireflies[i];
+        const pulse = 0.25 + 0.65 * Math.abs(Math.sin(state.time * ff.spd + ff.ph));
+        stampGlow(ff.x, ff.y, 12, pulse * 0.55);
+        ctx.fillStyle = `rgba(255,255,255,${pulse * 0.85})`;
+        ctx.fillRect(ff.x - 1, ff.y - 1, 2, 2);
+      }
+    }
+
     // Batched Weather Overlays
     if (th === 'rain' || th === 'storm') {
       const slant = th === 'storm' ? 0.34 : 0.22;
-      ctx.strokeStyle = th === 'storm' ? 'rgba(242,242,248,0.38)' : 'rgba(235,235,240,0.28)';
+      ctx.strokeStyle = th === 'storm' ? 'rgba(242,242,248,0.40)' : 'rgba(235,235,240,0.30)';
       ctx.lineWidth = th === 'storm' ? 1.35 : 1.1;
       ctx.beginPath();
       for (let i = 0; i < raindrops.length; i++) {
@@ -3759,7 +3992,7 @@ const CHAPTERS = [
       }
       ctx.stroke();
     } else if (th === 'snow') {
-      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.fillStyle = 'rgba(255,255,255,0.84)';
       ctx.beginPath();
       for (let i = 0; i < snowflakes.length; i++) {
         const s = snowflakes[i];
@@ -3780,6 +4013,22 @@ const CHAPTERS = [
       drawTrees(fgTrees, 1.38, 'rgba(3,3,3,0.88)', false);
     }
     ctx.drawImage(vigCache, 0, 0);
+
+    // Subtle Limbo Cinema Film Grain (pre-rendered sprite, zero per-frame allocations!)
+    const gx = -((Math.floor(state.time * 18) * 37) % 90);
+    const gy = -((Math.floor(state.time * 18) * 53) % 90);
+    ctx.globalAlpha = 0.55;
+    for (let tx = gx; tx < VW; tx += 180) {
+      for (let ty = gy; ty < VH; ty += 180) {
+        ctx.drawImage(grainSprite, tx, ty);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    if (state.deathFlash > 0.01) {
+      ctx.fillStyle = `rgba(255,255,255,${state.deathFlash * 0.24})`;
+      ctx.fillRect(0, 0, VW, VH);
+    }
     if (state.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${state.fade})`; ctx.fillRect(0, 0, VW, VH); }
     ctx.restore();
   }

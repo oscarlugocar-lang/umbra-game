@@ -47,7 +47,7 @@
     const D = Math.max(0, Math.min(1, Number(dVal) || 0));
     return {
       D,
-      bridgeDelayMul:   lerp(1.00, 0.45, D), // 0.85s -> 0.38s
+      bridgeDelayMul:   lerp(1.00, 0.60, D), // 0.85s -> 0.50s (fair Limbo sprint!)
       spiderTelegraph:  lerp(0.95, 0.48, D), // 0.95s -> 0.48s
       spiderStrikeSpd:  lerp(740,  1080, D), // 740 -> 1080 px/s
       spiderStuck:      lerp(0.72, 0.46, D), // 0.72s -> 0.46s
@@ -66,24 +66,24 @@
       crusherSlamEnd:   lerp(0.78, 0.68, D),
       crusherInset:     lerp(7.0,  2.5,  D),
       sawSpeedMul:      lerp(1.00, 1.48, D),
-      sawAngMul:        lerp(1.00, 1.14, D),
-      sawHitPad:        lerp(2.0,  6.0,  D),
+      sawAngMul:        lerp(1.00, 1.04, D),
+      sawHitPad:        lerp(2.0,  5.5,  D),
       boulderSpeedMul:  lerp(1.00, 1.50, D), // 162 -> 243 px/s
-      boulderHitPad:    lerp(2.0,  5.5,  D),
+      boulderHitPad:    lerp(2.0,  5.0,  D),
       spikePeriodMul:   lerp(1.00, 0.65, D), // 3.4s -> 2.21s
       spikeSafeEnd:     lerp(0.54, 0.42, D),
       spikeWarnEnd:     lerp(0.70, 0.56, D),
       spikeInset:       lerp(5.0,  2.0,  D),
       wispSpeedMul:     lerp(1.00, 1.62, D),
       wispAmpMul:       lerp(1.00, 1.22, D),
-      wispHitPad:       lerp(2.0,  5.5,  D),
-      swingSpeedMul:    lerp(1.00, 1.42, D),
+      wispHitPad:       lerp(2.0,  5.0,  D),
+      swingSpeedMul:    lerp(1.00, 1.38, D),
       hLiftSpeedMul:    lerp(1.00, 1.38, D),
       liftSpeedMul:     lerp(1.00, 1.28, D),
       pauseMul:         lerp(1.00, 0.62, D),
-      timedMul:         lerp(1.00, 0.78, D),
+      timedMul:         lerp(1.00, 0.80, D),
       trapInset:        lerp(5.0,  1.5,  D),
-      coyoteTime:       lerp(0.16, 0.10, D),
+      coyoteTime:       lerp(0.16, 0.11, D),
       jumpBufferTime:   lerp(0.20, 0.15, D)
     };
   }
@@ -117,6 +117,44 @@
     [0.55, 'rgba(195,195,195,0.06)'],
     [1, 'rgba(195,195,195,0)']
   ]);
+  const fogSprite = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 96;
+    const x = c.getContext('2d');
+    x.save(); x.scale(2.0, 0.75);
+    const g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
+    g.addColorStop(0, 'rgba(235,235,240,0.20)');
+    g.addColorStop(0.55, 'rgba(220,220,225,0.09)');
+    g.addColorStop(1, 'rgba(220,220,225,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+    x.restore();
+    return c;
+  })();
+  const beamSprite = (() => {
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 256;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, 0, 256);
+    g.addColorStop(0, 'rgba(255,255,255,0)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.10)');
+    g.addColorStop(1, 'rgba(255,255,255,0.24)');
+    x.fillStyle = g;
+    x.beginPath(); x.moveTo(32, 0); x.lineTo(64, 0); x.lineTo(96, 256); x.lineTo(0, 256); x.closePath(); x.fill();
+    return c;
+  })();
+  const grainSprite = (() => {
+    const c = document.createElement('canvas');
+    c.width = 180; c.height = 180;
+    const x = c.getContext('2d');
+    let s = 41337;
+    const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+    for (let i = 0; i < 650; i++) {
+      const bright = r() > 0.5;
+      x.fillStyle = bright ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.09)';
+      x.fillRect(Math.floor(r() * 180), Math.floor(r() * 180), 2, 2);
+    }
+    return c;
+  })();
 
   const skyCache = document.createElement('canvas');
   const vigCache = document.createElement('canvas');
@@ -295,6 +333,10 @@
   const raindrops  = Array.from({ length: 70 }, () => ({ x: rng() * VW, y: rng() * 680, len: 12 + rng() * 13, spd: 460 + rng() * 170 }));
   const snowflakes = Array.from({ length: 56 }, () => ({ x: rng() * VW, y: rng() * 660, r: 1.3 + rng() * 2.3, vx: -15 - rng() * 20, vy: 34 + rng() * 38, ph: rng() * 6.28 }));
   const stars      = Array.from({ length: 54 }, () => ({ x: rng() * VW, y: rng() * 360, r: 0.9 + rng() * 1.6, ph: rng() * 6.28 }));
+  const fogBanks   = Array.from({ length: 7 },  (_, i) => ({ x: i * 115 - 60, yOff: -28 + (i % 3) * 16, w: 230 + rng() * 110, h: 64 + rng() * 28, spd: 11 + rng() * 10 }));
+  const fireflies  = Array.from({ length: 16 }, () => ({ x: rng() * VW, y: 180 + rng() * 340, ph: rng() * 6.28, spd: 0.9 + rng() * 1.2, vx: -6 + rng() * 12, vy: -5 + rng() * 10 }));
+  const sanctuarySpires = Array.from({ length: 24 }, (_, i) => ({ x: i * 240 + rng() * 65, w: 32 + rng() * 26, h: 120 + rng() * 110 }));
+  const factoryStacks   = Array.from({ length: 20 }, (_, i) => ({ x: i * 280 + 40 + rng() * 60, w: 18 + rng() * 14, h: 140 + rng() * 85 }));
 
   // Live Runtime State
   const state = {
@@ -303,8 +345,8 @@
     deaths: save.deaths || 0, chIdx: save.chIdx || 0, cpIdx: save.cpIdx || 0,
     stageIdx: 0, activeTheme: 'forest', lightning: 0, boltX: 230, nextLightning: 3.8,
     time: 0, camX: 0, camY: 0, shake: 0, fade: 0, cueTimer: 0,
-    whisperTimer: 0, eclipseClear: 0, ventSfxCd: 0,
-    particles: [], ripples: []
+    whisperTimer: 0, eclipseClear: 0, ventSfxCd: 0, deathFlash: 0,
+    particles: [], ripples: [], shockwaves: [], catTrail: []
   };
 
   let cur = null;
@@ -524,8 +566,8 @@
     state.dead = false; state.deathTimer = 0;
     state.transitioning = false; state.transTimer = 0;
     state.won = false; state.endingStage = 0; state.endingTimer = 0; state.eclipseClear = 0;
-    state.fade = 0.85; state.lightning = 0;
-    state.particles = []; state.ripples = [];
+    state.fade = 0.85; state.lightning = 0; state.deathFlash = 0;
+    state.particles = []; state.ripples = []; state.shockwaves = []; state.catTrail = [];
     document.getElementById('whisper-box').classList.remove('show');
     state.camX = Math.max(0, Math.min(def.worldW - VW, cat.x - VW * 0.44));
     state.camY = Math.max(0, cat.yBottom - 45) * 0.65;
@@ -724,20 +766,25 @@
     if (state.ripples.length > 14) state.ripples.shift();
     state.ripples.push({ wx, y, r: 2, maxR: 22 + Math.random() * 12, a: 0.7 });
   }
+  function spawnShockwave(wx, y, maxR = 46, a = 0.65) {
+    if (state.shockwaves.length > 10) state.shockwaves.shift();
+    state.shockwaves.push({ wx, y, r: 4, maxR, a, maxA: a });
+  }
   function killCat(drown = false) {
     if (state.dead || state.won || state.transitioning) return;
-    state.dead = true; state.deathTimer = 0.52;
+    state.dead = true; state.deathTimer = 0.52; state.deathFlash = 0.65;
     state.deaths++; save.deaths = state.deaths; persistSave();
-    state.shake = drown ? 5 : 11;
+    state.shake = drown ? 6 : 13;
     updateHudCounters();
+    spawnShockwave(cat.x + cat.w/2, cat.yBottom + cat.h/2, drown ? 38 : 64, 0.78);
     if (drown) {
       Audio.splash();
       spawnParticles(cat.x + cat.w/2, cat.yBottom + 12, 16, 'rgba(235,235,235,0.75)', 135, 0.52);
       spawnRipple(cat.x + cat.w/2, cat.yBottom + 8);
     } else {
       Audio.snap();
-      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 18, '#050505', 180, 0.6);
-      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 9, '#ffffff', 150, 0.36);
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 22, '#050505', 195, 0.62);
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 12, '#ffffff', 165, 0.38);
     }
   }
 
@@ -775,6 +822,7 @@
     state.time += dt;
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 40);
     if (state.lightning > 0) state.lightning = Math.max(0, state.lightning - dt * 2.5);
+    if (state.deathFlash > 0) state.deathFlash = Math.max(0, state.deathFlash - dt * 2.8);
     if (state.fade > 0 && !state.transitioning) state.fade = Math.max(0, state.fade - dt * 1.9);
     if (state.ventSfxCd > 0) state.ventSfxCd -= dt;
     if (state.cueTimer > 0) {
@@ -786,8 +834,17 @@
       if (state.whisperTimer <= 0) document.getElementById('whisper-box').classList.remove('show');
     }
 
-    // Dynamic Stage Biome Weather Particles
+    // Dynamic Stage Biome Weather Particles & Ground Fog
     bgClouds.forEach(c => { c.x += c.spd * dt; if (c.x > VW + 180) c.x = -180; });
+    fogBanks.forEach(f => { f.x -= f.spd * dt; if (f.x < -f.w) f.x = VW + 140; });
+    if (state.activeTheme === 'forest' || state.activeTheme === 'cave' || state.activeTheme === 'sanctuary') {
+      fireflies.forEach(ff => {
+        ff.x += (ff.vx + Math.sin(state.time * 1.3 + ff.ph) * 8) * dt;
+        ff.y += (ff.vy + Math.cos(state.time * 1.1 + ff.ph) * 6) * dt;
+        if (ff.x < -20) ff.x = VW + 20; else if (ff.x > VW + 20) ff.x = -20;
+        if (ff.y < 100) ff.y = GROUND_Y - 12; else if (ff.y > GROUND_Y) ff.y = 110;
+      });
+    }
     motes.forEach(m => {
       const up = (state.activeTheme === 'sanctuary' || state.activeTheme === 'cave' || state.won) ? -22 : m.vy;
       m.x += m.vx * dt; m.y += up * dt + Math.sin(state.time * 1.5 + m.x * 0.02) * 4 * dt;
@@ -828,6 +885,18 @@
       const rp = state.ripples[i];
       rp.r += 28 * dt; rp.a -= 1.35 * dt;
       if (rp.a <= 0 || rp.r > rp.maxR) state.ripples.splice(i, 1);
+    }
+    for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+      const sw = state.shockwaves[i];
+      sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 8.5) + 45 * dt;
+      sw.a = sw.maxA * Math.max(0, 1 - sw.r / sw.maxR);
+      if (sw.r >= sw.maxR || sw.a <= 0.01) state.shockwaves.splice(i, 1);
+    }
+    for (let i = state.catTrail.length - 1; i >= 0; i--) {
+      const tr = state.catTrail[i];
+      tr.life -= dt;
+      tr.y += 10 * dt;
+      if (tr.life <= 0) state.catTrail.splice(i, 1);
     }
     for (let i = state.particles.length - 1; i >= 0; i--) {
       const p = state.particles[i];
@@ -920,7 +989,8 @@
         save.shards[`${state.chIdx}_${sh.idx}`] = true;
         persistSave();
         Audio.shard();
-        spawnParticles(sh.x, sh.y, 16, '#ffffff', 135, 0.65);
+        spawnShockwave(sh.x, sh.y, 44, 0.72);
+        spawnParticles(sh.x, sh.y, 18, '#ffffff', 145, 0.65);
         updateHudCounters();
         buildChapterUI();
       }
@@ -1080,8 +1150,8 @@
         cr.yBottom = cr.baseY;
         if (!cr.slammed) {
           cr.slammed = true;
-          if (Math.abs(cat.x - cr.x) < 280) { state.shake = 6; Audio.slam(); }
-          spawnParticles(cr.x + cr.w * 0.5, cr.baseY + 3, 8, 'rgba(225,225,225,0.6)', 115, 0.35);
+          if (Math.abs(cat.x - cr.x) < 280) { state.shake = 6; Audio.slam(); spawnShockwave(cr.x + cr.w * 0.5, cr.baseY + 4, 48, 0.52); }
+          spawnParticles(cr.x + cr.w * 0.5, cr.baseY + 3, 10, 'rgba(225,225,225,0.65)', 125, 0.38);
         }
       } else {
         const t = (cyc - P.crusherSlamEnd) / Math.max(0.02, 1 - P.crusherSlamEnd);
@@ -1451,7 +1521,8 @@
         save.cpIdx = idx; save.startedBefore = true; persistSave();
         refreshStartScreenButtons();
         Audio.chime();
-        spawnParticles(cp.x, cp.y + 42, 14, '#ffffff', 95, 0.55);
+        spawnShockwave(cp.x, cp.y + 44, 56, 0.72);
+        spawnParticles(cp.x, cp.y + 42, 16, '#ffffff', 105, 0.6);
         showWhisper('✦ Punto de control guardado');
       }
     });
@@ -1467,9 +1538,18 @@
       }
     }
 
-    // 18. Footsteps & Camera
+    // 18. Footsteps, Noctis Shadow-Wisp Trail & Camera
     cat.squashX += (1 - cat.squashX) * Math.min(1, dt * 14);
     cat.squashY += (1 - cat.squashY) * Math.min(1, dt * 14);
+    if ((Math.abs(cat.vx) > 90 || Math.abs(cat.vy) > 140) && Math.random() < 0.36) {
+      if (state.catTrail.length > 10) state.catTrail.shift();
+      state.catTrail.push({
+        wx: cat.x + cat.w * 0.5 - cat.facing * 8 + (Math.random() - 0.5) * 6,
+        y: cat.yBottom + 10 + (Math.random() - 0.5) * 6,
+        r: 3.5 + Math.random() * 3.5,
+        life: 0.28, maxLife: 0.28
+      });
+    }
     if (cat.grounded && Math.abs(cat.vx) > 20) {
       cat.runPhase += dt * Math.abs(cat.vx) * 0.068;
       cat.stepTimer -= dt;
@@ -1786,23 +1866,31 @@
     // 1. Baked Sky + Horizon Mist
     ctx.drawImage(skyCache, 0, 0);
 
-    // Storm Lightning Flash + REAL Jagged Sky Bolt!
+    // Storm Lightning Flash + REAL Branched Sky Bolt!
     if (state.lightning > 0.01) {
-      ctx.fillStyle = `rgba(255,255,255,${state.lightning * 0.48})`;
+      ctx.fillStyle = `rgba(255,255,255,${state.lightning * 0.45})`;
       ctx.fillRect(0, 0, VW, GROUND_Y + 20);
-      if (state.lightning > 0.25) {
+      if (state.lightning > 0.22) {
         const bx = state.boltX;
-        ctx.strokeStyle = `rgba(255,255,255,${Math.min(1, state.lightning * 1.15)})`;
-        ctx.lineWidth = 2.6;
+        const a = Math.min(1, state.lightning * 1.15);
+        ctx.strokeStyle = `rgba(255,255,255,${a})`;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.moveTo(bx, 0); ctx.lineTo(bx - 16, 82); ctx.lineTo(bx + 12, 145);
-        ctx.lineTo(bx - 22, 238); ctx.lineTo(bx + 8, 310);
+        ctx.lineTo(bx - 22, 238); ctx.lineTo(bx + 8, 315);
+        ctx.stroke();
+        // Secondary lightning forks
+        ctx.strokeStyle = `rgba(235,242,255,${a * 0.65})`;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(bx - 16, 82); ctx.lineTo(bx - 48, 134); ctx.lineTo(bx - 36, 178);
+        ctx.moveTo(bx + 12, 145); ctx.lineTo(bx + 44, 198); ctx.lineTo(bx + 62, 240);
         ctx.stroke();
       }
     }
 
     // Twinkling Stars (visible in snow, sanctuary, or eclipse clearing)
-    const starVis = th === 'snow' ? 0.65 : (th === 'sanctuary' ? Math.max(0.45, state.eclipseClear) : state.eclipseClear);
+    const starVis = th === 'snow' ? 0.72 : (th === 'sanctuary' ? Math.max(0.52, state.eclipseClear) : state.eclipseClear);
     if (starVis > 0.02 && th !== 'cave') {
       ctx.fillStyle = '#ffffff';
       for (let i = 0; i < stars.length; i++) {
@@ -1813,16 +1901,37 @@
       ctx.globalAlpha = 1;
     }
 
-    // 2. Moon + Clouds (hidden underground in 'cave' stages!)
+    // 2. Moon + Eclipse Corona + Craters + Clouds (hidden underground in 'cave' stages!)
     if (th !== 'cave') {
       const moonX = VW * 0.66 - state.camX * 0.022, moonY = GROUND_Y * 0.28;
-      stampGlow(moonX, moonY, th === 'sanctuary' ? 260 : 215, 0.68 + state.eclipseClear * 0.25);
-      ctx.fillStyle = 'rgba(252,252,252,0.88)';
-      ctx.beginPath(); ctx.arc(moonX, moonY, cur.def.moonSize, 0, Math.PI * 2); ctx.fill();
+      const mR = cur.def.moonSize;
+      stampGlow(moonX, moonY, th === 'sanctuary' ? 275 : 225, 0.72 + state.eclipseClear * 0.24);
+      // Subtle rotating corona rays in Sanctuary / high levels
+      if (th === 'sanctuary' || cur.def.diff >= 0.75) {
+        ctx.save(); ctx.translate(moonX, moonY); ctx.rotate(state.time * 0.06);
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let k = 0; k < 12; k++) {
+          const a = (k * Math.PI) / 6;
+          const len = mR + 24 + (k % 2) * 18;
+          ctx.moveTo(Math.cos(a) * (mR + 4), Math.sin(a) * (mR + 4));
+          ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+        }
+        ctx.stroke(); ctx.restore();
+      }
+      ctx.fillStyle = 'rgba(252,252,252,0.90)';
+      ctx.beginPath(); ctx.arc(moonX, moonY, mR, 0, Math.PI * 2); ctx.fill();
+      // Subtle lunar maria craters
+      ctx.fillStyle = 'rgba(185,188,195,0.22)';
+      ctx.beginPath();
+      ctx.arc(moonX - mR * 0.28, moonY - mR * 0.16, mR * 0.22, 0, Math.PI * 2);
+      ctx.arc(moonX + mR * 0.22, moonY + mR * 0.20, mR * 0.16, 0, Math.PI * 2);
+      ctx.arc(moonX + mR * 0.08, moonY - mR * 0.32, mR * 0.11, 0, Math.PI * 2);
+      ctx.fill();
       if (th === 'sanctuary' && cur.cage && state.eclipseClear < 0.98) {
-        const slide = state.eclipseClear * cur.def.moonSize * 2.2;
+        const slide = state.eclipseClear * mR * 2.2;
         ctx.fillStyle = '#141414';
-        ctx.beginPath(); ctx.arc(moonX - 10 - slide, moonY, cur.def.moonSize * 0.94, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(moonX - 10 - slide, moonY, mR * 0.94, 0, Math.PI * 2); ctx.fill();
       }
       for (let i = 0; i < bgClouds.length; i++) {
         const cl = bgClouds[i];
@@ -1833,16 +1942,50 @@
     // 3. DISTINCT BIOME ARCHITECTURE PER STAGE!
     if (th === 'cave') {
       drawCaveBackdrop();
+      // Subtle glowing cave crystal accents on distant pillars
+      ctx.fillStyle = 'rgba(230,238,255,0.24)';
+      for (let i = 0; i < cavePillars.length; i += 2) {
+        const pl = cavePillars[i], sx = pl.x - state.camX * 0.28;
+        if (sx < -40 || sx > VW + 40) continue;
+        const cy = 115 + (i * 37) % 190;
+        ctx.beginPath();
+        ctx.moveTo(sx - 5, cy); ctx.lineTo(sx, cy - 14); ctx.lineTo(sx + 5, cy); ctx.lineTo(sx, cy + 8);
+        ctx.closePath(); ctx.fill();
+      }
     } else if (th === 'snow') {
       drawSnowPeaks();
       drawTrees(farTrees, 0.24, 'rgba(32,36,42,0.55)', false);
     } else if (th === 'factory') {
       drawDistantHills();
+      // Distant industrial smokestacks
+      ctx.fillStyle = 'rgba(14,14,16,0.72)';
+      for (let i = 0; i < factoryStacks.length; i++) {
+        const fs2 = factoryStacks[i], sx = fs2.x - state.camX * 0.16;
+        if (sx < -40 || sx > VW + 40) continue;
+        ctx.fillRect(sx - fs2.w * 0.5, GROUND_Y - fs2.h, fs2.w, fs2.h + 40);
+        ctx.fillRect(sx - fs2.w * 0.72, GROUND_Y - fs2.h, fs2.w * 1.44, 7);
+      }
       drawFactoryBackdrop();
     } else {
       drawDistantHills();
+      // Distant ruined gothic spires in Sanctuary biome!
+      if (th === 'sanctuary') {
+        ctx.fillStyle = 'rgba(20,20,24,0.68)';
+        for (let i = 0; i < sanctuarySpires.length; i++) {
+          const sp2 = sanctuarySpires[i], sx = sp2.x - state.camX * 0.15;
+          if (sx < -60 || sx > VW + 60) continue;
+          const topY = GROUND_Y - sp2.h;
+          ctx.beginPath();
+          ctx.moveTo(sx - sp2.w * 0.5, GROUND_Y + 40);
+          ctx.lineTo(sx - sp2.w * 0.35, topY + 28);
+          ctx.lineTo(sx, topY);
+          ctx.lineTo(sx + sp2.w * 0.35, topY + 28);
+          ctx.lineTo(sx + sp2.w * 0.5, GROUND_Y + 40);
+          ctx.closePath(); ctx.fill();
+        }
+      }
       drawTrees(farTrees, 0.2, 'rgba(38,38,38,0.72)', false);
-      ctx.fillStyle = 'rgba(255,255,255,0.045)';
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
       ctx.beginPath();
       for (let i = 0; i < 3; i++) {
         const rx = ((i * 255 + 85) - state.camX * 0.3) % 765;
@@ -1854,6 +1997,17 @@
       drawTrees(midTrees, 0.45, 'rgba(15,15,15,0.88)', true);
       if (th === 'spider') drawSpiderWebs();
     }
+
+    // Volumetric Rolling Ground Fog Layer (behind world geometry)
+    if (th !== 'factory') {
+      ctx.globalAlpha = th === 'cave' ? 0.34 : 0.62;
+      for (let i = 0; i < fogBanks.length; i++) {
+        const fb = fogBanks[i];
+        ctx.drawImage(fogSprite, fb.x, GROUND_Y - fb.h * 0.72 + fb.yOff, fb.w, fb.h);
+      }
+      ctx.globalAlpha = 1;
+    }
+
     drawProps();
     drawStageGates();
 
@@ -1872,14 +2026,19 @@
       ctx.beginPath(); ctx.arc(sx, sy - 20, 2.3, 0, Math.PI * 2); ctx.fill();
     });
 
-    // Multi-Checkpoint Lanterns
+    // Multi-Checkpoint Lanterns (with volumetric light beam when lit!)
     cur.checkpoints.forEach((cp, i) => {
       if (i === 0) return;
       const sx = wxToSx(cp.x), sy = wyToSy(cp.y);
       if (sx < -90 || sx > VW + 90) return;
+      if (cp.lit) {
+        ctx.globalAlpha = 0.38 + Math.sin(state.time * 2.5 + i) * 0.08;
+        ctx.drawImage(beamSprite, sx - 32, sy - 240, 64, 240);
+        ctx.globalAlpha = 1;
+      }
       ctx.strokeStyle = '#060606'; ctx.lineWidth = 2.6;
       ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 54); ctx.stroke();
-      stampGlow(sx, sy - 54, cp.lit ? 64 : 24, cp.lit ? 0.92 : 0.42);
+      stampGlow(sx, sy - 54, cp.lit ? 68 : 24, cp.lit ? 0.94 : 0.42);
       ctx.fillStyle = cp.lit ? '#ffffff' : 'rgba(220,220,220,0.55)';
       ctx.beginPath(); ctx.arc(sx, sy - 54, 4.2, 0, Math.PI * 2); ctx.fill();
     });
@@ -1936,35 +2095,63 @@
       }
     });
 
-    // Deep Lethal Water
+    // Deep Lethal Water (double crest + subtle underwater caustic shimmer!)
     cur.waters.forEach(w => {
       const wx = wxToSx(w.x), sy = wyToSy(w.surfaceY);
       if (wx + w.w < -20 || wx > VW + 20) return;
       ctx.fillStyle = 'rgba(4,4,4,0.88)'; ctx.fillRect(wx, sy, w.w, VH - sy + 40);
-      ctx.strokeStyle = 'rgba(240,240,240,0.58)'; ctx.lineWidth = 1.8;
+      // Shimmering underwater caustic streaks
+      ctx.fillStyle = 'rgba(235,240,255,0.08)';
+      for (let k = 0; k < 4; k++) {
+        const cx = wx + ((k * 52 + state.time * 18) % Math.max(24, w.w - 28));
+        ctx.fillRect(cx, sy + 9 + (k % 2) * 8, 22, 2);
+      }
+      ctx.strokeStyle = 'rgba(245,248,255,0.68)'; ctx.lineWidth = 1.9;
       ctx.beginPath();
       for (let x = 0; x <= w.w; x += 12) {
         const wy = sy + Math.sin(state.time * 3.2 + (w.x + x) * 0.08) * 1.6;
         if (x === 0) ctx.moveTo(wx + x, wy); else ctx.lineTo(wx + x, wy);
       }
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(220,225,235,0.22)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= w.w; x += 16) {
+        const wy = sy + 5 + Math.cos(state.time * 2.5 + (w.x + x) * 0.09) * 1.2;
+        if (x === 0) ctx.moveTo(wx + x, wy); else ctx.lineTo(wx + x, wy);
+      }
+      ctx.stroke();
     });
 
-    // Solid Terrain + SINGLE BATCHED Grass/Snow Path
+    // Solid Terrain + SINGLE BATCHED Grass/Snow + Hanging Roots under Floating Ledges!
     const grassSegs = [];
+    const rootSegs = [];
     cur.solids.forEach(s => {
       const sx = wxToSx(s.x), syTop = wyToSy(s.yBottom + s.h);
       const isFloating = s.h < 60;
       const drawH = isFloating ? s.h : Math.max(s.h, VH - syTop + 140);
       if (sx + s.w < -25 || sx > VW + 25) return;
       ctx.fillStyle = '#050505'; ctx.fillRect(sx, syTop, s.w, drawH);
+      // Subtle underground strata line on deep terrain
+      if (!isFloating && s.w >= 120) {
+        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+        ctx.fillRect(sx + 6, syTop + 26, s.w - 12, 2);
+      }
+      // Organic hanging roots/vines under floating shelves
+      if (isFloating && s.w >= 80) {
+        for (let rx = s.x + 18; rx < s.x + s.w - 14; rx += 32) {
+          const rLen = 10 + ((rx * 17) % 18);
+          rootSegs.push(wxToSx(rx), syTop + s.h, rLen, Math.sin(state.time * 1.6 + rx * 0.05) * 2.2);
+        }
+      }
       if (s.w >= 50 && s.yBottom + s.h >= -10) {
         if (th === 'snow') {
-          ctx.fillStyle = 'rgba(248,250,255,0.78)';
+          ctx.fillStyle = 'rgba(248,250,255,0.84)';
           ctx.fillRect(sx, syTop, s.w, 4.5);
+          ctx.fillStyle = 'rgba(210,222,240,0.28)';
+          ctx.fillRect(sx, syTop + 4.5, s.w, 2.5);
         } else {
-          ctx.fillStyle = th === 'cave' ? 'rgba(220,220,225,0.28)' : 'rgba(255,255,255,0.22)';
-          ctx.fillRect(sx, syTop, s.w, 2);
+          ctx.fillStyle = th === 'cave' ? 'rgba(220,225,235,0.32)' : 'rgba(255,255,255,0.26)';
+          ctx.fillRect(sx, syTop, s.w, 2.2);
           if (th !== 'cave' && th !== 'factory') {
             const startBx = Math.max(s.x + 12, Math.floor((state.camX - 10) / 22) * 22);
             const endBx = Math.min(s.x + s.w - 12, state.camX + VW + 10);
@@ -1981,6 +2168,15 @@
       for (let i = 0; i < grassSegs.length; i += 4) {
         ctx.moveTo(grassSegs[i], grassSegs[i+1] + 1);
         ctx.lineTo(grassSegs[i] + grassSegs[i+3], grassSegs[i+1] - grassSegs[i+2]);
+      }
+      ctx.stroke();
+    }
+    if (rootSegs.length) {
+      ctx.strokeStyle = 'rgba(8,8,10,0.92)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let i = 0; i < rootSegs.length; i += 4) {
+        ctx.moveTo(rootSegs[i], rootSegs[i+1] - 1);
+        ctx.quadraticCurveTo(rootSegs[i] + rootSegs[i+3], rootSegs[i+1] + rootSegs[i+2] * 0.5, rootSegs[i] + rootSegs[i+3] * 0.6, rootSegs[i+1] + rootSegs[i+2]);
       }
       ctx.stroke();
     }
@@ -2309,8 +2505,30 @@
       }
     });
 
+    // Noctis Shadow-Wisp Motion Trail
+    if (state.catTrail.length) {
+      ctx.fillStyle = '#050505';
+      for (let i = 0; i < state.catTrail.length; i++) {
+        const tr = state.catTrail[i];
+        const frac = Math.max(0, tr.life / tr.maxLife);
+        ctx.globalAlpha = frac * 0.42;
+        ctx.beginPath(); ctx.arc(wxToSx(tr.wx), wyToSy(tr.y), tr.r * frac, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
     // Shadow Cat Noctis!
     if (!state.dead) drawShadowCat(false, 0);
+
+    // Impact & Activation Shockwave Rings
+    if (state.shockwaves.length) {
+      ctx.lineWidth = 2;
+      for (let i = 0; i < state.shockwaves.length; i++) {
+        const sw = state.shockwaves[i];
+        ctx.strokeStyle = `rgba(255,255,255,${sw.a})`;
+        ctx.beginPath(); ctx.arc(wxToSx(sw.wx), wyToSy(sw.y), sw.r, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
 
     // Particles
     for (let i = 0; i < state.particles.length; i++) {
@@ -2321,10 +2539,21 @@
     }
     ctx.globalAlpha = 1;
 
+    // Bioluminescent Fireflies / Spores (Forest, Cave & Sanctuary)
+    if (th === 'forest' || th === 'cave' || th === 'sanctuary') {
+      for (let i = 0; i < fireflies.length; i++) {
+        const ff = fireflies[i];
+        const pulse = 0.25 + 0.65 * Math.abs(Math.sin(state.time * ff.spd + ff.ph));
+        stampGlow(ff.x, ff.y, 12, pulse * 0.55);
+        ctx.fillStyle = `rgba(255,255,255,${pulse * 0.85})`;
+        ctx.fillRect(ff.x - 1, ff.y - 1, 2, 2);
+      }
+    }
+
     // Batched Weather Overlays
     if (th === 'rain' || th === 'storm') {
       const slant = th === 'storm' ? 0.34 : 0.22;
-      ctx.strokeStyle = th === 'storm' ? 'rgba(242,242,248,0.38)' : 'rgba(235,235,240,0.28)';
+      ctx.strokeStyle = th === 'storm' ? 'rgba(242,242,248,0.40)' : 'rgba(235,235,240,0.30)';
       ctx.lineWidth = th === 'storm' ? 1.35 : 1.1;
       ctx.beginPath();
       for (let i = 0; i < raindrops.length; i++) {
@@ -2333,7 +2562,7 @@
       }
       ctx.stroke();
     } else if (th === 'snow') {
-      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.fillStyle = 'rgba(255,255,255,0.84)';
       ctx.beginPath();
       for (let i = 0; i < snowflakes.length; i++) {
         const s = snowflakes[i];
@@ -2354,6 +2583,22 @@
       drawTrees(fgTrees, 1.38, 'rgba(3,3,3,0.88)', false);
     }
     ctx.drawImage(vigCache, 0, 0);
+
+    // Subtle Limbo Cinema Film Grain (pre-rendered sprite, zero per-frame allocations!)
+    const gx = -((Math.floor(state.time * 18) * 37) % 90);
+    const gy = -((Math.floor(state.time * 18) * 53) % 90);
+    ctx.globalAlpha = 0.55;
+    for (let tx = gx; tx < VW; tx += 180) {
+      for (let ty = gy; ty < VH; ty += 180) {
+        ctx.drawImage(grainSprite, tx, ty);
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    if (state.deathFlash > 0.01) {
+      ctx.fillStyle = `rgba(255,255,255,${state.deathFlash * 0.24})`;
+      ctx.fillRect(0, 0, VW, VH);
+    }
     if (state.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${state.fade})`; ctx.fillRect(0, 0, VW, VH); }
     ctx.restore();
   }

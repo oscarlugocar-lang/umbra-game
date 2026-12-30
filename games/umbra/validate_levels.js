@@ -294,7 +294,7 @@ CHAPTERS.forEach((ch, idx) => {
   }
 
   // Timed gate sprint check (using difficulty-scaled timer!)
-  const timedMul = lerp(1.0, 0.78, ch.diff || 0);
+  const timedMul = lerp(1.0, 0.80, ch.diff || 0);
   (ch.plates || []).forEach(pl => {
     if (pl.timed > 0) {
       const gt = (ch.gates || []).find(g => g.id === pl.id);
@@ -303,10 +303,70 @@ CHAPTERS.forEach((ch, idx) => {
         const effTimed = +(pl.timed * timedMul).toFixed(2);
         const dist = Math.abs(gt.x - (pl.x + pl.w));
         const sprintSec = dist / 200;
-        if (sprintSec > effTimed - 1.2) {
+        if (sprintSec > effTimed - 1.5) {
           fail(`${tag}: timed gate id=${pl.id} too tight (${sprintSec.toFixed(2)}s sprint vs ${effTimed}s scaled timer)`);
         }
       }
+    }
+  });
+
+  // Strict passability audit: underwater floors, bridge crossing time, swingPlat clipping, hazard overlaps, boulder paths!
+  const D = ch.diff || 0;
+  (ch.waters || []).forEach((w, wi) => {
+    const hasFloor = ch.solids.some(s => s.x <= w.x + 10 && s.x + s.w >= w.x + w.w - 10 && solidTop(s) < 0);
+    if (!hasFloor) fail(`${tag} Water${wi} (${w.x}..${w.x + w.w}): missing underwater floor solid`);
+  });
+  (ch.bridges || []).forEach((b, bi) => {
+    const effDelay = (b.delay || 0.84) * lerp(1.0, 0.60, D);
+    const crossTime = b.w / 200;
+    if (effDelay < crossTime * 0.72) {
+      fail(`${tag} Bridge${bi} (x=${b.x}, w=${b.w}): effDelay=${effDelay.toFixed(2)}s too short vs crossTime=${crossTime.toFixed(2)}s`);
+    }
+  });
+  (ch.swingPlats || []).forEach((sp, si) => {
+    const lowestY = sp.ay - sp.len;
+    const maxSwingX = Math.sin(sp.maxAng) * sp.len;
+    const leftMin = sp.ax - maxSwingX - sp.w * 0.5;
+    const rightMax = sp.ax + maxSwingX + sp.w * 0.5;
+    ch.solids.forEach(s => {
+      if (s.x < 0 || s.x >= ch.worldW) return;
+      if (s.x < rightMax && s.x + s.w > leftMin && solidTop(s) > lowestY - 15 && s.yBottom < lowestY + 5) {
+        fail(`${tag} SwingPlat${si} (ax=${sp.ax}): clips solid ${s.x}..${s.x + s.w}`);
+      }
+    });
+  });
+  const hz = [];
+  (ch.traps || []).forEach((t, i) => hz.push({ type: 'trap', i, x1: t.x, x2: t.x + t.w, y: t.yBottom }));
+  (ch.spikes || []).forEach((s, i) => hz.push({ type: 'spike', i, x1: s.x, x2: s.x + s.w, y: s.yBottom }));
+  (ch.crushers || []).forEach((c, i) => hz.push({ type: 'crusher', i, x1: c.x, x2: c.x + c.w, y: c.baseY }));
+  (ch.spiders || []).forEach((s, i) => hz.push({ type: 'spider', i, x1: s.x - 16, x2: s.x + 16, y: s.baseY }));
+  (ch.saws || []).forEach((s, i) => {
+    const effAng = s.maxAng * lerp(1, 1.04, D);
+    const reach = Math.sin(effAng) * s.len + s.r;
+    hz.push({ type: 'saw', i, x1: s.ax - reach, x2: s.ax + reach, y: s.ay - s.len - s.r });
+  });
+  for (let i = 0; i < hz.length; i++) {
+    for (let j = i + 1; j < hz.length; j++) {
+      const a = hz[i], b = hz[j];
+      if (Math.abs(a.y - b.y) > 65) continue;
+      const overlap = Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1);
+      if (overlap > -18) {
+        fail(`${tag}: unfair hazard overlap ${a.type}${a.i} & ${b.type}${b.i} (gap=${Math.round(-overlap)}px)`);
+      }
+    }
+  }
+  (ch.levers || []).forEach((lv, i) => {
+    hz.forEach(h => {
+      if (Math.abs(h.y - lv.yBottom) < 60 && lv.x >= h.x1 - 25 && lv.x <= h.x2 + 25) {
+        fail(`${tag} Lever${i} (x=${lv.x}): blocked by ${h.type}${h.i}`);
+      }
+    });
+  });
+  (ch.boulders || []).forEach((b, bi) => {
+    const xMin = Math.min(b.x, b.stopX), xMax = Math.max(b.x, b.stopX);
+    const inPath = hz.filter(h => Math.abs(h.y - (b.floorY || 0)) < 65 && h.x2 > xMin && h.x1 < xMax);
+    if (inPath.length > 0) {
+      fail(`${tag} Boulder${bi}: rolls directly through ${inPath.map(h => h.type + h.i).join(', ')}`);
     }
   });
 
@@ -335,10 +395,10 @@ for (let i = 1; i < diffReport.length; i++) {
   }
 }
 
-console.log(`UMBRA v10 Validation Summary:`);
+console.log(`UMBRA v11 Validation Summary:`);
 console.log(`  Levels: ${CHAPTERS.length} | Stages: ${totalStages} | Checkpoints: ${totalCps} | Shards: ${totalShards}`);
 console.log(`  Total World Length: ${totalWorldW.toLocaleString()}px (~${(totalWorldW / 200).toFixed(0)}s pure sprint, ~25–45 min real gameplay)`);
-console.log(`  Progressive Difficulty Curve:`);
+console.log(`  Progressive Difficulty Curve (100% Passable):`);
 diffReport.forEach(r => {
   console.log(`    Lv.${r.roman.padEnd(4)} | diff=${r.diff.toFixed(2)} ${r.stars} | hazards=${String(r.hazards).padStart(2)} | threatIndex=${r.threatScore}`);
 });
@@ -480,7 +540,7 @@ function runEngineSimulation() {
   if (!(d1.D === 0 && d5.D > d1.D && d10.D === 1)) {
     fail(`Runtime diff scalar invalid: Lv.I=${d1.D}, Lv.V=${d5.D}, Lv.X=${d10.D}`);
   }
-  if (!(br1 > 0.80 && br10 < 0.42)) {
+  if (!(br1 > 0.80 && br10 < 0.54)) {
     fail(`Bridge delay scaling failed: Lv.I=${br1.toFixed(2)}s, Lv.X=${br10.toFixed(2)}s`);
   }
   if (!(d1.spiderTelegraph > 0.90 && d10.spiderTelegraph < 0.52 && bld10 > 235)) {

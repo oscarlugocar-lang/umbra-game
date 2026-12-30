@@ -80,8 +80,8 @@ const CHAPTERS = [
       { x: 4095, yBottom: 112, bridge: { x: 4150, yBottom: 94, w: 230, h: 18 } }
     ],
     swingPlats: [
-      { ax: 4760, ay: 342, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 96, h: 16 },
-      { ax: 4930, ay: 342, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 96, h: 16 }
+      { ax: 4765, ay: 342, len: 230, maxAng: 0.18, speed: 1.25, phase: 0,       w: 96, h: 16 },
+      { ax: 4925, ay: 342, len: 230, maxAng: 0.18, speed: 1.25, phase: Math.PI, w: 96, h: 16 }
     ],
     icicles: [
       { x: 3320, topY: 315, baseY: 112 }
@@ -142,7 +142,8 @@ const CHAPTERS = [
       { x: 3590, yBottom: -300, w: 980, h: 300 }, // Enters Stage 3 Underground Cistern Cave at x=3820!
       // STAGE 3: Underground Cistern Cave (3820..5760)
       { x: 4320, yBottom: 144,  w: 130, h: 20 },  // High cavern shard ledge top=164 (vent at 4205!)
-      // Deep underground lake 4570..4765 (195px) crossed by Buoyant Raft 2!
+      // Deep underground lake 4570..4765 (195px) with underwater floor so buoyant raft never sinks!
+      { x: 4570, yBottom: -300, w: 195, h: 195 },
       { x: 4765, yBottom: -300, w: 995, h: 300 }, // Cave wisps + icicles + Exit Lantern
       { x: 5760, yBottom: -300, w: 80,  h: 900 }
     ],
@@ -243,8 +244,8 @@ const CHAPTERS = [
       { x: 382, yBottom: 68, w: 118, h: 18, delay: 0.84 }
     ],
     swingPlats: [
-      { ax: 995,  ay: 316, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
-      { ax: 1175, ay: 316, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
+      { ax: 1005, ay: 316, len: 230, maxAng: 0.20, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 1165, ay: 316, len: 230, maxAng: 0.20, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
     ],
     springs: [
       { x: 2480, y: 86, power: 785 }
@@ -358,7 +359,7 @@ const CHAPTERS = [
       { minX: 4475, maxX: 4750, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.95 }
     ],
     swingPlats: [
-      { ax: 5280, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0.4, w: 100, h: 16 }
+      { ax: 5280, ay: 230, len: 230, maxAng: 0.24, speed: 1.25, phase: 0.4, w: 100, h: 16 }
     ],
     crushers: [
       { x: 380,  w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 0.0 },
@@ -377,8 +378,8 @@ const CHAPTERS = [
       { x: 3205, y: 58, ampX: 0,  ampY: 38, speed: 1.3, phase: 0.2, r: 12 }
     ],
     saws: [
-      { ax: 1255, ay: 278, len: 236, maxAng: 0.65, speed: 1.45, phase: 0.0, r: 24 },
-      { ax: 5560, ay: 278, len: 236, maxAng: 0.68, speed: 1.48, phase: 0.3, r: 24 }
+      { ax: 1235, ay: 278, len: 236, maxAng: 0.48, speed: 1.45, phase: 0.0, r: 24 },
+      { ax: 5560, ay: 278, len: 236, maxAng: 0.50, speed: 1.48, phase: 0.3, r: 24 }
     ],
     traps: [
       { x: 2945, yBottom: 0, w: 34, h: 12 },
@@ -442,7 +443,7 @@ const CHAPTERS = [
       // STAGE 3: Frozen Snow Glacier (3920..5860)
       { x: 4660, yBottom: 152,  w: 130, h: 20 },  // High snow perch top=172 (mushroom at 4575!)
       // Glacial chasm 5120..5225 (105px)
-      { x: 5225, yBottom: -300, w: 635, h: 300 }, // Crusher + twin saws + Exit
+      { x: 5225, yBottom: -300, w: 635, h: 300 }, // Crusher + saw + trap + Exit
       { x: 5860, yBottom: -300, w: 80,  h: 900 }
     ],
     crates: [
@@ -454,8 +455,8 @@ const CHAPTERS = [
       { x: 2530, w: 200, surfaceY: -14, lethalY: -28 }
     ],
     swingPlats: [
-      { ax: 1315, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 96, h: 16 },
-      { ax: 1485, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 96, h: 16 }
+      { ax: 1320, ay: 230, len: 230, maxAng: 0.17, speed: 1.25, phase: 0,       w: 96, h: 16 },
+      { ax: 1480, ay: 230, len: 230, maxAng: 0.17, speed: 1.25, phase: Math.PI, w: 96, h: 16 }
     ],
     levers: [
       { x: 3365, yBottom: 0, bridge: { x: 3420, yBottom: -18, w: 230, h: 18 } }
@@ -481,7 +482,7 @@ const CHAPTERS = [
     ],
     crushers: [
       { x: 2835, w: 50, baseY: 0, liftH: 104, period: 2.8,  phase: 0.2 },
-      { x: 5320, w: 48, baseY: 0, liftH: 104, period: 2.75, phase: 0.8 }
+      { x: 5285, w: 48, baseY: 0, liftH: 104, period: 2.75, phase: 0.8 }
     ],
     wisps: [
       { x: 1745, y: 50, ampX: 60, ampY: 14, speed: 1.25, phase: 0,   r: 12 },
@@ -489,12 +490,12 @@ const CHAPTERS = [
       { x: 4885, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 1.0, r: 12 }
     ],
     saws: [
-      { ax: 5460, ay: 278, len: 236, maxAng: 0.68, speed: 1.5, phase: 0.5,     r: 24 },
-      { ax: 5605, ay: 278, len: 236, maxAng: 0.68, speed: 1.5, phase: Math.PI, r: 24 }
+      { ax: 5495, ay: 278, len: 236, maxAng: 0.46, speed: 1.5, phase: 0.5, r: 24 }
     ],
     traps: [
       { x: 1110, yBottom: 0, w: 34, h: 12 },
-      { x: 3255, yBottom: 0, w: 34, h: 12 }
+      { x: 3255, yBottom: 0, w: 34, h: 12 },
+      { x: 5655, yBottom: 0, w: 34, h: 12 }
     ],
     boulders: [], bridges: [], lifts: [], hLifts: [], plates: [], gates: [],
     puddles: [{ x: 125, y: 0, w: 110 }, { x: 2045, y: 0, w: 110 }, { x: 5600, y: 0, w: 105 }],
@@ -557,13 +558,13 @@ const CHAPTERS = [
       { x: 5165, yBottom: 64, bridge: { x: 5220, yBottom: 46, w: 230, h: 18 } }
     ],
     saws: [
-      { ax: 385,  ay: 278, len: 236, maxAng: 0.68, speed: 1.4,  phase: 0,       r: 24 },
-      { ax: 560,  ay: 278, len: 236, maxAng: 0.68, speed: 1.4,  phase: Math.PI, r: 24 },
-      { ax: 1845, ay: 342, len: 236, maxAng: 0.66, speed: 1.46, phase: 0.6,     r: 24 },
-      { ax: 5645, ay: 342, len: 236, maxAng: 0.66, speed: 1.5,  phase: 0.2,     r: 24 }
+      { ax: 305,  ay: 278, len: 236, maxAng: 0.40, speed: 1.4,  phase: 0,       r: 24 },
+      { ax: 595,  ay: 278, len: 236, maxAng: 0.40, speed: 1.4,  phase: Math.PI, r: 24 },
+      { ax: 1875, ay: 342, len: 236, maxAng: 0.40, speed: 1.46, phase: 0.6,     r: 24 },
+      { ax: 5645, ay: 342, len: 236, maxAng: 0.44, speed: 1.5,  phase: 0.2,     r: 24 }
     ],
     crushers: [
-      { x: 1605, w: 48, baseY: 64, liftH: 104, period: 2.8,  phase: 0.5 },
+      { x: 1585, w: 48, baseY: 64, liftH: 104, period: 2.8,  phase: 0.5 },
       { x: 2310, w: 50, baseY: 64, liftH: 104, period: 2.85, phase: 0.0 },
       { x: 2445, w: 48, baseY: 64, liftH: 104, period: 2.8,  phase: 1.4 },
       { x: 4645, w: 50, baseY: 64, liftH: 104, period: 2.85, phase: 0.6 }
@@ -572,21 +573,20 @@ const CHAPTERS = [
       { x: 3680, y: 315, r: 24, triggerX: 3390, dir: -1, speed: 162, stopX: 3040, floorY: 64 }
     ],
     spikes: [
-      { x: 1715, yBottom: 64, w: 54, period: 3.4, phase: 0.3 },
+      { x: 1680, yBottom: 64, w: 54, period: 3.4, phase: 0.3 },
       { x: 2175, yBottom: 64, w: 54, period: 3.4, phase: 1.1 },
-      { x: 4465, yBottom: 64, w: 54, period: 3.4, phase: 0.9 },
-      { x: 4760, yBottom: 64, w: 54, period: 3.4, phase: 0.1 }
+      { x: 4465, yBottom: 64, w: 54, period: 3.4, phase: 0.9 }
     ],
     wisps: [
-      { x: 3790, y: 126, ampX: 55, ampY: 16, speed: 1.3,  phase: 0.2, r: 12 },
+      { x: 3825, y: 126, ampX: 55, ampY: 16, speed: 1.3,  phase: 0.2, r: 12 },
       { x: 5015, y: 122, ampX: 55, ampY: 16, speed: 1.25, phase: 0.4, r: 12 },
-      { x: 5560, y: 126, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.8, r: 12 }
+      { x: 5510, y: 126, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.8, r: 12 }
     ],
-    plates: [{ id: 0, x: 4265, yBottom: 64, w: 56, h: 8, latch: false, timed: 5.3 }],
+    plates: [{ id: 0, x: 4265, yBottom: 64, w: 56, h: 8, latch: false, timed: 5.8 }],
     gates: [{ id: 0, x: 4865, yBottom: 64, w: 22, h: 112 }],
     traps: [
       { x: 1365, yBottom: 0,  w: 34, h: 12 },
-      { x: 3495, yBottom: 64, w: 34, h: 12 }
+      { x: 3745, yBottom: 64, w: 34, h: 12 }
     ],
     crates: [], waters: [], bridges: [], lifts: [], vents: [], springs: [], icicles: [], spiders: [],
     puddles: [{ x: 125, y: 0, w: 100 }, { x: 2055, y: 64, w: 90 }, { x: 5510, y: 64, w: 90 }],
@@ -658,12 +658,12 @@ const CHAPTERS = [
     plates: [{ id: 0, x: 2235, yBottom: 148, w: 58, h: 8, latch: false, timed: 0 }],
     gates: [{ id: 0, x: 2442, yBottom: 148, w: 22, h: 112 }],
     swingPlats: [
-      { ax: 4775, ay: 498, len: 230, maxAng: 0.28, speed: 1.22, phase: 0,       w: 98, h: 16 },
-      { ax: 4965, ay: 498, len: 230, maxAng: 0.28, speed: 1.22, phase: Math.PI, w: 98, h: 16 }
+      { ax: 4785, ay: 498, len: 230, maxAng: 0.21, speed: 1.22, phase: 0,       w: 98, h: 16 },
+      { ax: 4955, ay: 498, len: 230, maxAng: 0.21, speed: 1.22, phase: Math.PI, w: 98, h: 16 }
     ],
     spiders: [
       { x: 840,  baseY: 0 },
-      { x: 1525, baseY: 0 }
+      { x: 1450, baseY: 0 }
     ],
     icicles: [
       { x: 4185, topY: 465, baseY: 268 },
@@ -683,12 +683,12 @@ const CHAPTERS = [
       { x: 3565, w: 50, baseY: 148, liftH: 104, period: 2.8,  phase: 1.5 }
     ],
     saws: [
-      { ax: 1625, ay: 278, len: 236, maxAng: 0.66, speed: 1.48, phase: 0.0, r: 24 },
-      { ax: 5475, ay: 546, len: 236, maxAng: 0.66, speed: 1.5,  phase: 0.5, r: 24 }
+      { ax: 1625, ay: 278, len: 236, maxAng: 0.42, speed: 1.48, phase: 0.0, r: 24 },
+      { ax: 5445, ay: 546, len: 236, maxAng: 0.44, speed: 1.5,  phase: 0.5, r: 24 }
     ],
     wisps: [
       { x: 2610, y: 210, ampX: 55, ampY: 16, speed: 1.3,  phase: 0.6, r: 12 },
-      { x: 5340, y: 318, ampX: 65, ampY: 16, speed: 1.25, phase: 0.3, r: 12 }
+      { x: 5305, y: 318, ampX: 50, ampY: 16, speed: 1.25, phase: 0.3, r: 12 }
     ],
     traps: [
       { x: 375,  yBottom: 0,   w: 34, h: 12 },
@@ -761,50 +761,50 @@ const CHAPTERS = [
       { x: 3350, y: 0, w: 68, h: 180, always: true }
     ],
     swingPlats: [
-      { ax: 4675, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
-      { ax: 4865, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
+      { ax: 4685, ay: 230, len: 230, maxAng: 0.21, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 4855, ay: 230, len: 230, maxAng: 0.21, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
     ],
     spiders: [
       { x: 395,  baseY: 0 },
-      { x: 515,  baseY: 0 },
-      { x: 645,  baseY: 0 },
-      { x: 2480, baseY: 0 },
+      { x: 525,  baseY: 0 },
+      { x: 655,  baseY: 0 },
       { x: 2820, baseY: 0 },
+      { x: 2945, baseY: 0 },
       { x: 4285, baseY: 0 },
-      { x: 5195, baseY: 0 },
-      { x: 5455, baseY: 0 }
+      { x: 5305, baseY: 0 },
+      { x: 5510, baseY: 0 }
     ],
     icicles: [
-      { x: 2235, topY: 205, baseY: 0 },
-      { x: 2925, topY: 205, baseY: 0 },
-      { x: 3610, topY: 205, baseY: 0 }
+      { x: 2740, topY: 205, baseY: 0 },
+      { x: 3255, topY: 205, baseY: 0 },
+      { x: 3625, topY: 205, baseY: 0 }
     ],
     crushers: [
       { x: 1825, w: 48, baseY: 0, liftH: 104, period: 2.75, phase: 0.2 },
       { x: 4140, w: 48, baseY: 0, liftH: 104, period: 2.75, phase: 0.9 }
     ],
     saws: [
-      { ax: 3825, ay: 278, len: 236, maxAng: 0.65, speed: 1.48, phase: 0.0, r: 24 },
-      { ax: 5085, ay: 278, len: 236, maxAng: 0.65, speed: 1.5,  phase: 0.6, r: 24 }
+      { ax: 3805, ay: 278, len: 236, maxAng: 0.44, speed: 1.48, phase: 0.0, r: 24 },
+      { ax: 5120, ay: 278, len: 236, maxAng: 0.42, speed: 1.5,  phase: 0.6, r: 24 }
     ],
     boulders: [
       { x: 2630, y: 265, r: 24, triggerX: 2345, dir: -1, speed: 165, stopX: 1995, floorY: 0 }
     ],
     wisps: [
       { x: 255,  y: 56, ampX: 48, ampY: 16, speed: 1.25, phase: 0.3, r: 12 },
-      { x: 3205, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.2, r: 12 },
-      { x: 3735, y: 46, ampX: 65, ampY: 12, speed: 1.25, phase: 0.8, r: 12 },
-      { x: 5295, y: 58, ampX: 0,  ampY: 42, speed: 1.32, phase: 1.2, r: 12 }
+      { x: 3180, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.2, r: 12 },
+      { x: 3695, y: 48, ampX: 48, ampY: 12, speed: 1.25, phase: 0.8, r: 12 },
+      { x: 5280, y: 62, ampX: 0,  ampY: 42, speed: 1.32, phase: 1.2, r: 12 }
     ],
     spikes: [
-      { x: 1285, yBottom: 0, w: 54, period: 3.4, phase: 0.4 },
-      { x: 2150, yBottom: 0, w: 54, period: 3.4, phase: 0.8 },
-      { x: 3535, yBottom: 0, w: 54, period: 3.4, phase: 0.1 },
+      { x: 1255, yBottom: 0, w: 54, period: 3.4, phase: 0.4 },
+      { x: 2675, yBottom: 0, w: 54, period: 3.4, phase: 0.8 },
+      { x: 3515, yBottom: 0, w: 54, period: 3.4, phase: 0.1 },
       { x: 4420, yBottom: 0, w: 54, period: 3.4, phase: 1.0 }
     ],
     traps: [
-      { x: 1370, yBottom: 0, w: 34, h: 12 },
-      { x: 5365, yBottom: 0, w: 34, h: 12 }
+      { x: 1365, yBottom: 0, w: 34, h: 12 },
+      { x: 5395, yBottom: 0, w: 34, h: 12 }
     ],
     crates: [], waters: [], lifts: [], hLifts: [], springs: [], plates: [], gates: [],
     puddles: [{ x: 120, y: 0, w: 95 }, { x: 4035, y: 0, w: 105 }, { x: 5440, y: 0, w: 105 }],
@@ -846,20 +846,20 @@ const CHAPTERS = [
     solids: [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
       // STAGE 1: Lunar Causeway (0..1980)
-      { x: 0,    yBottom: -300, w: 920,  h: 300 }, // Crusher + trap + wisp + twin saws + spider
+      { x: 0,    yBottom: -300, w: 920,  h: 300 }, // Crusher + trap + twin spaced saws
       // Lunar chasm 920..1340 (420px) crossed by Twin Swinging Decks!
-      { x: 1340, yBottom: -300, w: 1960, h: 300 }, // Crusher + boulder + Stage 2 Iron Bastion at 1980 -> Drop-crate -> CP2 at 3150!
+      { x: 1340, yBottom: -300, w: 1960, h: 300 }, // Clean fast boulder -> Stage 2 Iron Bastion at 1980 -> Drop-crate -> CP2 at 3150!
       { x: 2475, yBottom: 126,  w: 225,  h: 22 },  // Drop-crate balcony top=148 (ends at 2700 right over plate!)
       // Bastion chasm 3300..3740 (440px) crossed by Horizontal Cable Gondola!
       { x: 3740, yBottom: -300, w: 955,  h: 300 }, // Spider + Enters Stage 3 Frozen Lunar Sea at 3980!
       // STAGE 3: Frozen Lunar Deep Water (4695..4895) + Final Gauntlet + Exit
       { x: 4695, yBottom: -300, w: 200,  h: 195 },
-      { x: 4895, yBottom: -300, w: 1045, h: 300 }, // Spider + spikes + crusher + twin saws + Exit!
+      { x: 4895, yBottom: -300, w: 1045, h: 300 }, // Spider + spikes + crusher + twin spaced saws + Exit!
       { x: 5940, yBottom: -300, w: 80,   h: 900 }
     ],
     swingPlats: [
-      { ax: 1035, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
-      { ax: 1225, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
+      { ax: 1045, ay: 230, len: 230, maxAng: 0.21, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 1215, ay: 230, len: 230, maxAng: 0.21, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
     ],
     lifts: [{ x: 2365, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.3 }],
     hLifts: [{ minX: 3325, maxX: 3620, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.95 }],
@@ -872,24 +872,24 @@ const CHAPTERS = [
     gates: [{ id: 0, x: 2885, yBottom: 0, w: 22, h: 112 }],
     vents: [{ x: 5510, y: 0, w: 68, h: 160, always: true }],
     spiders: [
-      { x: 825,  baseY: 0 },
+      { x: 3240, baseY: 0 },
       { x: 3860, baseY: 0 },
       { x: 4980, baseY: 0 }
     ],
     boulders: [
-      { x: 1910, y: 265, r: 24, triggerX: 1560, dir: -1, speed: 165, stopX: 1365, floorY: 0 }
+      { x: 1910, y: 265, r: 24, triggerX: 1580, dir: -1, speed: 165, stopX: 1365, floorY: 0 }
     ],
     saws: [
-      { ax: 515,  ay: 278, len: 236, maxAng: 0.66, speed: 1.46, phase: Math.PI, r: 24 },
-      { ax: 675,  ay: 278, len: 236, maxAng: 0.66, speed: 1.48, phase: 0.2,     r: 24 },
-      { ax: 5340, ay: 278, len: 236, maxAng: 0.66, speed: 1.5,  phase: 0.6,     r: 24 },
-      { ax: 5635, ay: 278, len: 236, maxAng: 0.66, speed: 1.52, phase: 0.1,     r: 24 }
+      { ax: 525,  ay: 278, len: 236, maxAng: 0.42, speed: 1.46, phase: Math.PI, r: 24 },
+      { ax: 795,  ay: 278, len: 236, maxAng: 0.40, speed: 1.48, phase: 0.2,     r: 24 },
+      { ax: 5375, ay: 278, len: 236, maxAng: 0.42, speed: 1.5,  phase: 0.6,     r: 24 },
+      { ax: 5655, ay: 278, len: 236, maxAng: 0.40, speed: 1.52, phase: 0.1,     r: 24 }
     ],
     wisps: [
-      { x: 435,  y: 52, ampX: 60, ampY: 14, speed: 1.25, phase: 0,   r: 12 },
-      { x: 1625, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.8, r: 12 },
+      { x: 425,  y: 52, ampX: 52, ampY: 14, speed: 1.25, phase: 0,   r: 12 },
+      { x: 1625, y: 74, ampX: 0,  ampY: 36, speed: 1.3,  phase: 0.8, r: 12 },
       { x: 2945, y: 62, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.3, r: 12 },
-      { x: 5265, y: 58, ampX: 52, ampY: 16, speed: 1.3,  phase: 1.1, r: 12 }
+      { x: 5265, y: 62, ampX: 48, ampY: 16, speed: 1.3,  phase: 1.1, r: 12 }
     ],
     icicles: [
       { x: 4195, topY: 205, baseY: 0 },
@@ -898,27 +898,25 @@ const CHAPTERS = [
       { x: 4490, topY: 205, baseY: 0 }
     ],
     spikes: [
-      { x: 1710, yBottom: 0, w: 54, period: 3.4, phase: 0.6 },
+      { x: 2115, yBottom: 0, w: 54, period: 3.4, phase: 0.6 },
       { x: 3025, yBottom: 0, w: 54, period: 3.4, phase: 0.3 },
-      { x: 5065, yBottom: 0, w: 54, period: 3.4, phase: 0.9 },
-      { x: 5440, yBottom: 0, w: 54, period: 3.4, phase: 0.1 }
+      { x: 5060, yBottom: 0, w: 54, period: 3.4, phase: 0.9 }
     ],
     crushers: [
-      { x: 275,  w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.0 },
-      { x: 1475, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.7 },
-      { x: 2215, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 1.2 },
-      { x: 5190, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.4 }
+      { x: 240,  w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.0 },
+      { x: 2205, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 1.2 },
+      { x: 5175, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.4 }
     ],
     traps: [
-      { x: 355,  yBottom: 0, w: 34, h: 12 },
-      { x: 1810, yBottom: 0, w: 34, h: 12 },
-      { x: 5725, yBottom: 0, w: 34, h: 12 }
+      { x: 335,  yBottom: 0, w: 34, h: 12 },
+      { x: 2295, yBottom: 0, w: 34, h: 12 },
+      { x: 4340, yBottom: 0, w: 34, h: 12 }
     ],
     bridges: [], levers: [], springs: [],
     puddles: [{ x: 120, y: 0, w: 110 }, { x: 4090, y: 0, w: 95 }, { x: 5680, y: 0, w: 105 }],
     crows: [{ x: 825, y: 0 }, { x: 2610, y: 148 }, { x: 4950, y: 0 }],
     props: [{ type: 'arch', x: 175, y: 0, h: 104 }, { type: 'ruin', x: 1490, y: 0, h: 90 }, { type: 'arch', x: 5720, y: 0, h: 118 }],
-    exit: { x: 5820, y: 0 }
+    exit: { x: 5845, y: 0 }
   },
 
   // =======================================================================
@@ -956,12 +954,12 @@ const CHAPTERS = [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
       // STAGE 1: Shadow Path (0..1960)
       { x: 0,    yBottom: -300, w: 720,  h: 300 }, // 3 spiders + spikes + wisp
-      // Chasm 720..1020 bridged by rapid crumbling bridge (0.38s effective!)
-      { x: 1020, yBottom: -300, w: 500,  h: 300 }, // Trap + spikes + saw + fast boulder + Drawbridge Lever at 1465!
+      // Chasm 720..1020 bridged by rapid crumbling bridge (0.50s effective!)
+      { x: 1020, yBottom: -300, w: 500,  h: 300 }, // Clean fast boulder + high wisp + Drawbridge Lever at 1465!
       // Ravine 1520..1750 bridged by Drawbridge Lever at 1465!
-      { x: 1750, yBottom: -300, w: 670,  h: 300 }, // Trap + spider -> Stage 2 Summit Storm at x=1960 -> Spiders + spikes + saw!
+      { x: 1750, yBottom: -300, w: 670,  h: 300 }, // Trap + spider -> Stage 2 Summit Storm at x=1960 -> Spider + saw!
       // STAGE 2: Summit Storm Gondola (2420..2860) + Swinging Decks (3340..3740)
-      { x: 2860, yBottom: -300, w: 480,  h: 300 }, // Saw + spikes + CP2 at 3120 + twin crushers
+      { x: 2860, yBottom: -300, w: 480,  h: 300 }, // Spikes + trap + CP2 at 3120 + twin spaced crushers
       { x: 3740, yBottom: -300, w: 2140, h: 300 }, // Crusher -> Stage 3 Eclipse Sanctuary at 3920 -> Final Gauntlet -> Lift -> Alba!
       { x: 4630, yBottom: 126,  w: 280,  h: 22 },  // Eclipse Release Balcony top=148
       { x: 5880, yBottom: -300, w: 80,   h: 900 }
@@ -970,8 +968,8 @@ const CHAPTERS = [
     levers: [{ x: 1465, yBottom: 0, bridge: { x: 1520, yBottom: -18, w: 230, h: 18 } }],
     hLifts: [{ minX: 2445, maxX: 2740, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.95 }],
     swingPlats: [
-      { ax: 3450, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
-      { ax: 3630, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
+      { ax: 3455, ay: 230, len: 230, maxAng: 0.19, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 3625, ay: 230, len: 230, maxAng: 0.19, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
     ],
     lifts: [{ x: 4520, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.3 }],
     crates: [
@@ -982,48 +980,47 @@ const CHAPTERS = [
     ],
     spiders: [
       { x: 270,  baseY: 0 },
-      { x: 455,  baseY: 0 },
+      { x: 475,  baseY: 0 },
       { x: 645,  baseY: 0 },
-      { x: 1845, baseY: 0 },
-      { x: 2155, baseY: 0 },
-      { x: 2345, baseY: 0 },
-      { x: 4455, baseY: 0 }
+      { x: 1875, baseY: 0 },
+      { x: 2130, baseY: 0 },
+      { x: 5060, baseY: 0 }
     ],
     saws: [
-      { ax: 1335, ay: 278, len: 236, maxAng: 0.66, speed: 1.48, phase: 0.2,     r: 24 },
-      { ax: 2245, ay: 278, len: 236, maxAng: 0.66, speed: 1.5,  phase: 0.0,     r: 24 },
-      { ax: 2925, ay: 278, len: 236, maxAng: 0.66, speed: 1.52, phase: Math.PI, r: 24 },
-      { ax: 4315, ay: 278, len: 236, maxAng: 0.66, speed: 1.5,  phase: 0.4,     r: 24 }
+      { ax: 2295, ay: 278, len: 236, maxAng: 0.42, speed: 1.5,  phase: 0.0, r: 24 },
+      { ax: 4385, ay: 278, len: 236, maxAng: 0.42, speed: 1.52, phase: 0.4, r: 24 }
     ],
     wisps: [
-      { x: 555,  y: 54, ampX: 58, ampY: 16, speed: 1.25, phase: 0,   r: 12 },
-      { x: 1275, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.4, r: 12 },
+      { x: 555,  y: 54, ampX: 50, ampY: 16, speed: 1.25, phase: 0,   r: 12 },
+      { x: 1275, y: 78, ampX: 0,  ampY: 34, speed: 1.3,  phase: 0.4, r: 12 },
       { x: 2640, y: 76, ampX: 60, ampY: 18, speed: 1.25, phase: 0.8, r: 12 },
       { x: 3540, y: 72, ampX: 0,  ampY: 44, speed: 1.3,  phase: 1.1, r: 12 },
-      { x: 4255, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.6, r: 12 }
+      { x: 4960, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.6, r: 12 }
     ],
     boulders: [
-      { x: 1420, y: 265, r: 24, triggerX: 1140, dir: -1, speed: 162, stopX: 1035, floorY: 0 }
+      { x: 1410, y: 265, r: 24, triggerX: 1140, dir: -1, speed: 162, stopX: 1035, floorY: 0 }
+    ],
+    icicles: [
+      { x: 2910, topY: 205, baseY: 0 },
+      { x: 4995, topY: 205, baseY: 0 },
+      { x: 5135, topY: 205, baseY: 0 }
     ],
     spikes: [
       { x: 350,  yBottom: 0, w: 54, period: 3.4, phase: 0.1 },
-      { x: 1170, yBottom: 0, w: 54, period: 3.4, phase: 0.7 },
-      { x: 2215, yBottom: 0, w: 54, period: 3.4, phase: 0.3 },
-      { x: 2995, yBottom: 0, w: 54, period: 3.4, phase: 0.4 },
-      { x: 4100, yBottom: 0, w: 54, period: 3.4, phase: 0.9 }
+      { x: 2955, yBottom: 0, w: 54, period: 3.4, phase: 0.4 },
+      { x: 4075, yBottom: 0, w: 54, period: 3.4, phase: 0.9 }
     ],
     crushers: [
-      { x: 3215, w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 0.0 },
-      { x: 3280, w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 1.1 },
+      { x: 3190, w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 0.0 },
+      { x: 3275, w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 1.1 },
       { x: 3810, w: 48, baseY: 0, liftH: 104, period: 2.8,  phase: 0.5 },
-      { x: 4195, w: 48, baseY: 0, liftH: 104, period: 2.8,  phase: 0.2 }
+      { x: 4185, w: 48, baseY: 0, liftH: 104, period: 2.8,  phase: 0.2 }
     ],
     traps: [
-      { x: 1095, yBottom: 0, w: 34, h: 12 },
-      { x: 1790, yBottom: 0, w: 34, h: 12 },
-      { x: 4390, yBottom: 0, w: 34, h: 12 }
+      { x: 1785, yBottom: 0, w: 34, h: 12 },
+      { x: 3045, yBottom: 0, w: 34, h: 12 }
     ],
-    waters: [], vents: [], springs: [], icicles: [], gates: [],
+    waters: [], vents: [], springs: [], gates: [],
     puddles: [{ x: 115, y: 0, w: 105 }, { x: 5185, y: 0, w: 520 }],
     crows: [{ x: 1085, y: 0 }, { x: 4780, y: 148 }],
     props: [
