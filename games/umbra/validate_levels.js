@@ -576,7 +576,7 @@ function runEngineSimulation() {
   if (!(br1 > 0.78 && br10 < 0.50 && br10 >= 0.40)) {
     fail(`Bridge delay scaling failed: Lv.I=${br1.toFixed(2)}s, Lv.X=${br10.toFixed(2)}s`);
   }
-  if (!(d1.spiderTelegraph >= 0.84 && d10.spiderTelegraph <= 0.45 && bld10 > 245)) {
+  if (!(d1.spiderTelegraph >= 0.64 && d10.spiderTelegraph <= 0.42 && bld10 > 245)) {
     fail(`Hazard scaling failed: spiderTele Lv.I=${d1.spiderTelegraph} Lv.X=${d10.spiderTelegraph} boulderX=${bld10}`);
   }
 

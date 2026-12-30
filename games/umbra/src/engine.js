@@ -48,17 +48,17 @@
     return {
       D,
       bridgeDelayMul:   lerp(0.95, 0.50, D), // 0.81s -> 0.43s (tense yet always crossable!)
-      spiderTelegraph:  lerp(0.86, 0.40, D), // 0.86s -> 0.40s
-      spiderStrikeSpd:  lerp(820,  1220, D), // 820 -> 1220 px/s
-      spiderStuck:      lerp(0.66, 0.40, D), // 0.66s -> 0.40s
-      spiderRetractSpd: lerp(320,  490,  D),
-      spiderCooldown:   lerp(0.75, 0.34, D),
-      spiderTriggerDx:  lerp(88,   116,  D),
-      spiderHalfW:      lerp(5.5,  8.8,  D),
-      icicleTremble:    lerp(0.76, 0.34, D), // 0.76s -> 0.34s
-      icicleGrav:       lerp(1320, 1920, D),
-      icicleTriggerDx:  lerp(96,   128,  D),
-      icicleHalfW:      lerp(5.5,  8.2,  D),
+      spiderTelegraph:  lerp(0.68, 0.38, D), // 0.68s -> 0.38s (can't sleepwalk past!)
+      spiderStrikeSpd:  lerp(900,  1280, D), // 900 -> 1280 px/s
+      spiderStuck:      lerp(0.62, 0.38, D), // 0.62s -> 0.38s
+      spiderRetractSpd: lerp(340,  510,  D),
+      spiderCooldown:   lerp(0.72, 0.32, D),
+      spiderTriggerDx:  lerp(136,  168,  D), // triggers early enough that blind sprint gets caught!
+      spiderHalfW:      lerp(6.0,  9.0,  D),
+      icicleTremble:    lerp(0.60, 0.32, D), // 0.60s -> 0.32s
+      icicleGrav:       lerp(1480, 2060, D),
+      icicleTriggerDx:  lerp(140,  174,  D), // forces pause or jump instead of auto-passing!
+      icicleHalfW:      lerp(5.8,  8.4,  D),
       crusherPeriodMul: lerp(0.96, 0.58, D), // 2.74s -> 1.65s
       crusherIdleEnd:   lerp(0.44, 0.33, D),
       crusherWarnEnd:   lerp(0.56, 0.41, D),
@@ -83,8 +83,8 @@
       pauseMul:         lerp(0.96, 0.56, D),
       timedMul:         lerp(0.96, 0.76, D),
       trapInset:        lerp(4.5,  1.2,  D),
-      searchlightSpdMul: lerp(1.00, 1.32, D),
-      lightExposeRate:  lerp(0.88, 1.48, D),
+      searchlightSpdMul: lerp(1.00, 1.34, D),
+      lightExposeRate:  lerp(1.28, 1.88, D),
       coyoteTime:       lerp(0.15, 0.095, D),
       jumpBufferTime:   lerp(0.19, 0.13, D)
     };
