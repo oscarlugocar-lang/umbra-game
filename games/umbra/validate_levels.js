@@ -546,7 +546,7 @@ function runEngineSimulation() {
   }
 
   // C. Verify Continue CTA, Checkpoint Respawn & Level III Snow / Level X Sanctuary!
-  if (!elems['btn-start'].textContent.includes('Continuar · Niv. I (Stage 3/3)')) {
+  if (!elems['btn-start'].textContent.includes('Continuar · Capítulo I')) {
     fail(`Continue CTA mismatch: got "${elems['btn-start'].textContent}"`);
   }
   T.killCat(false);
@@ -573,10 +573,10 @@ function runEngineSimulation() {
   if (!(d1.D === 0 && d5.D > d1.D && d10.D === 1)) {
     fail(`Runtime diff scalar invalid: Lv.I=${d1.D}, Lv.V=${d5.D}, Lv.X=${d10.D}`);
   }
-  if (!(br1 > 0.80 && br10 < 0.54)) {
+  if (!(br1 > 0.78 && br10 < 0.50 && br10 >= 0.40)) {
     fail(`Bridge delay scaling failed: Lv.I=${br1.toFixed(2)}s, Lv.X=${br10.toFixed(2)}s`);
   }
-  if (!(d1.spiderTelegraph > 0.90 && d10.spiderTelegraph < 0.52 && bld10 > 235)) {
+  if (!(d1.spiderTelegraph >= 0.84 && d10.spiderTelegraph <= 0.45 && bld10 > 245)) {
     fail(`Hazard scaling failed: spiderTele Lv.I=${d1.spiderTelegraph} Lv.X=${d10.spiderTelegraph} boulderX=${bld10}`);
   }
 

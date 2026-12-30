@@ -513,7 +513,7 @@ const CHAPTERS = [
     ropes: [
       { ax: 4680, ay: 285, len: 200, phase: -0.2 }
     ],
-    spiderChase: { triggerX: 340, startX: 40, stopX: 1620, baseY: 0, speed: 112 },
+    spiderChase: { triggerX: 340, startX: 60, stopX: 1620, baseY: 0, speed: 126 },
     puddles: [{ x: 125, y: 0, w: 110 }, { x: 2045, y: 0, w: 110 }, { x: 5600, y: 0, w: 105 }],
     crows: [{ x: 825, y: 0 }, { x: 2800, y: 0 }, { x: 5300, y: 0 }],
     props: [{ type: 'arch', x: 835, y: 0, h: 108 }, { type: 'ruin', x: 2440, y: 84, h: 72 }, { type: 'arch', x: 5650, y: 0, h: 108 }],
@@ -716,6 +716,9 @@ const CHAPTERS = [
       { x: 5195, yBottom: 268, w: 34, h: 12 }
     ],
     boulders: [], waters: [], bridges: [], hLifts: [], levers: [],
+    searchlights: [
+      { ax: 4460, ay: 560, len: 330, spread: 0.14, maxAng: 0.48, speed: 0.78, phase: 0.4 }
+    ],
     puddles: [{ x: 125, y: 0, w: 95 }, { x: 1965, y: 148, w: 85 }],
     crows: [{ x: 475, y: 0 }, { x: 2540, y: 148 }, { x: 5155, y: 268 }],
     props: [
@@ -824,7 +827,7 @@ const CHAPTERS = [
       { x: 5475, yBottom: 0, w: 34, h: 12 }
     ],
     crates: [], waters: [], lifts: [], hLifts: [], springs: [], plates: [], gates: [],
-    spiderChase: { triggerX: 2660, startX: 2380, stopX: 3560, baseY: 0, speed: 120 },
+    spiderChase: { triggerX: 2660, startX: 2400, stopX: 3560, baseY: 0, speed: 136 },
     puddles: [{ x: 120, y: 0, w: 95 }, { x: 4035, y: 0, w: 105 }, { x: 5545, y: 0, w: 105 }],
     crows: [{ x: 265, y: 0 }, { x: 5060, y: 0 }, { x: 5625, y: 0 }],
     props: [{ type: 'ruin', x: 495, y: 0, h: 82 }, { type: 'arch', x: 2180, y: 0, h: 108 }, { type: 'ruin', x: 5085, y: 0, h: 88 }],
@@ -929,9 +932,12 @@ const CHAPTERS = [
       { x: 4365, yBottom: 0, w: 34, h: 12 }
     ],
     bridges: [], levers: [], springs: [],
+    searchlights: [
+      { ax: 4720, ay: 320, len: 350, spread: 0.14, maxAng: 0.50, speed: 0.82, phase: 0.9 }
+    ],
     puddles: [{ x: 120, y: 0, w: 110 }, { x: 4090, y: 0, w: 95 }, { x: 5680, y: 0, w: 105 }],
     crows: [{ x: 825, y: 0 }, { x: 2610, y: 148 }, { x: 4950, y: 0 }],
-    props: [{ type: 'arch', x: 175, y: 0, h: 104 }, { type: 'ruin', x: 1490, y: 0, h: 90 }, { type: 'arch', x: 5720, y: 0, h: 118 }],
+    props: [{ type: 'arch', x: 175, y: 0, h: 104 }, { type: 'ruin', x: 1490, y: 0, h: 90 }, { type: 'banner', x: 4580, y: 0, h: 86 }, { type: 'arch', x: 5720, y: 0, h: 118 }],
     exit: { x: 5845, y: 0 }
   },
 
