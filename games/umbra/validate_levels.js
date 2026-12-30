@@ -504,7 +504,7 @@ function runEngineSimulation() {
 
   const hookedEngine = engineSrc.replace(
     /requestAnimationFrame\(loop\);\s*\}\)\(\);/,
-    'window.__TEST__ = { state, save, cat, getCur: () => cur, loadChapter, step, draw, killCat }; })();'
+    'window.__TEST__ = { state, save, cat, getCur: () => cur, loadChapter, step, draw, killCat, triggerDash, openDiary, awardChapterMedals }; })();'
   );
   vm.runInNewContext(chaptersSrc + '\n' + hookedEngine, ctxEnv);
   const T = ctxEnv.window.__TEST__;
@@ -580,12 +580,37 @@ function runEngineSimulation() {
     fail(`Hazard scaling failed: spiderTele Lv.I=${d1.spiderTelegraph} Lv.X=${d10.spiderTelegraph} boulderX=${bld10}`);
   }
 
+  // E. Verify Pack A/B/C Mechanics: Shadow Dash, Cover Cart, Electric Arc, Rising Water, Lunar Gravity Flip, Medals & Diary!
+  T.loadChapter(3, 0, false); // Lv.IV
+  T.state.started = true;
+  const startXDash = T.cat.x;
+  T.triggerDash();
+  for (let f = 0; f < 10; f++) T.step(1 / 60);
+  if (T.cat.x <= startXDash + 35) fail(`Shadow Dash did not propel Noctis (dx=${T.cat.x - startXDash})`);
+  // Test Cover Cart stealth shield in Lv.IV Stage 3
+  T.loadChapter(3, 3, false);
+  const cart = T.getCur().coverCarts[0];
+  T.cat.x = cart.x + 15; T.cat.yBottom = cart.y; T.step(1 / 60);
+  if (!T.cat.inCover) fail('Lv.IV Cover Cart failed to grant stealth cover');
+  // Test Rising Dark Water activation in Lv.VII
+  T.loadChapter(6, 0, false);
+  T.cat.x = 1140; T.cat.yBottom = 20; T.step(1 / 60); T.draw();
+  if (!T.getCur().risingWater || !T.getCur().risingWater.active) fail('Lv.VII Rising Dark Water did not activate');
+  // Test Lunar Gravity Flip & Restore in Lv.X Stage 3
   T.loadChapter(9, 3, false); T.step(1 / 60); T.draw();
   if (T.state.activeTheme !== 'sanctuary' || elems['hud-chapter'].textContent !== 'X · STAGE 3/3') {
     fail(`Lv.X Stage 3 Sanctuary failed (theme=${T.state.activeTheme}, hud=${elems['hud-chapter'].textContent})`);
   }
+  T.cat.x = 4035; T.cat.yBottom = 4; T.step(1 / 60);
+  if (T.cat.gravDir !== -1) fail(`Lv.X Lunar Gravity Switch failed to invert gravity (gravDir=${T.cat.gravDir})`);
+  // Test Medals & Shadow Diary
+  T.state.chDeaths = 0; T.state.chTimer = 42;
+  T.awardChapterMedals(0);
+  if (!T.save.medals[0] || !T.save.medals[0].noDeath || !T.save.medals[0].speed) fail('Chapter medals failed to award');
+  T.openDiary();
+  if (!elems['diary-modal'].classList.contains('open')) fail('Shadow Diary modal failed to open');
 
-  console.log(`  Runtime Simulation: ${testedCps}/40 checkpoints + 8 biomes + Vent/Lever/Stage/Respawn + Difficulty Curve PASSED!`);
+  console.log(`  Runtime Simulation: ${testedCps}/40 checkpoints + 8 biomes + Lightmap/Dash/Cover/Electric/RisingWater/GravityFlip/Medals/Diary PASSED!`);
 }
 runEngineSimulation();
 

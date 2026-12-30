@@ -24,11 +24,12 @@
           deaths: d.deaths || 0,
           shards: d.shards && typeof d.shards === 'object' ? d.shards : {},
           completed: d.completed && typeof d.completed === 'object' ? d.completed : {},
+          medals: d.medals && typeof d.medals === 'object' ? d.medals : {},
           startedBefore: !!d.startedBefore
         };
       }
     } catch {}
-    return { chIdx: 0, cpIdx: 0, deaths: 0, shards: {}, completed: {}, startedBefore: false };
+    return { chIdx: 0, cpIdx: 0, deaths: 0, shards: {}, completed: {}, medals: {}, startedBefore: false };
   }
   const save = loadSave();
   function persistSave() {
@@ -39,6 +40,27 @@
     let n = 0;
     for (let i = 0; i < 3; i++) if (save.shards[`${chIdx}_${i}`]) n++;
     return n;
+  }
+  function countTotalMedals() {
+    let n = 0;
+    for (let i = 0; i < CHAPTERS.length; i++) {
+      const m = save.medals && save.medals[i];
+      if (!m) continue;
+      if (m.shards) n++;
+      if (m.noDeath) n++;
+      if (m.speed) n++;
+    }
+    return n;
+  }
+  function awardChapterMedals(chIdx) {
+    if (!save.medals) save.medals = {};
+    const m = save.medals[chIdx] || (save.medals[chIdx] = { shards: false, noDeath: false, speed: false });
+    let earnedNew = false;
+    if (countChapterShards(chIdx) >= 3 && !m.shards) { m.shards = true; earnedNew = true; }
+    if (state.chDeaths === 0 && !m.noDeath) { m.noDeath = true; earnedNew = true; }
+    const parTime = 95 + chIdx * 5;
+    if (state.chTimer > 1 && state.chTimer <= parTime && !m.speed) { m.speed = true; earnedNew = true; }
+    if (earnedNew) Audio.medal();
   }
 
   // Progressive difficulty curve (D = 0.0 on Level I -> 1.0 on Level X Limbo-hard)
@@ -381,6 +403,9 @@
 
   const skyCache = document.createElement('canvas');
   const vigCache = document.createElement('canvas');
+  const lightCanvas = document.createElement('canvas');
+  const lightCtx = lightCanvas.getContext('2d');
+  const LIGHT_DIV = 4;
   let cachedSkyKey = '';
 
   function rebuildStaticCaches(skyTone, theme) {
@@ -420,6 +445,9 @@
     vg.addColorStop(0, 'rgba(0,0,0,0)');
     vg.addColorStop(1, `rgba(0,0,0,${vigEdge})`);
     vc.fillStyle = vg; vc.fillRect(0, 0, VW, vigCache.height);
+
+    lightCanvas.width = Math.max(1, Math.ceil(VW / LIGHT_DIV));
+    lightCanvas.height = Math.max(1, Math.ceil(VH / LIGHT_DIV));
   }
 
   function resize() {
@@ -453,10 +481,21 @@
   resize();
 
   // =========================================================================
-  // PROCEDURAL WEB AUDIO (Dynamic Stage Biome Ambience + New Mechanics SFX)
+  // PROCEDURAL WEB AUDIO (Layered Biome Music, Tension Pulse & Mechanics SFX)
   // =========================================================================
+  const BIOME_SCALES = {
+    forest:    [220.0, 261.63, 293.66, 329.63, 392.0, 440.0],
+    cave:      [146.83, 174.61, 196.0, 220.0, 261.63, 293.66],
+    rain:      [196.0, 233.08, 261.63, 293.66, 349.23, 392.0],
+    storm:     [164.81, 196.0, 220.0, 246.94, 293.66, 329.63],
+    snow:      [329.63, 392.0, 440.0, 493.88, 587.33, 659.25],
+    factory:   [130.81, 155.56, 174.61, 196.0, 233.08],
+    spider:    [138.59, 164.81, 174.61, 207.65, 220.0],
+    sanctuary: [261.63, 293.66, 329.63, 392.0, 493.88, 523.25]
+  };
   const Audio = {
     ctx: null, muted: false, started: false,
+    musicTimer: 1.8, pulseTimer: 0.6, noteIdx: 0, curTheme: 'forest',
     init() {
       if (this.ctx && this.ctx.state === 'suspended') { try { this.ctx.resume(); } catch {} }
       if (this.started) return;
@@ -476,21 +515,64 @@
       this.bedFilter = c.createBiquadFilter();
       this.bedFilter.type = 'lowpass'; this.bedFilter.frequency.value = 165;
       this.bedGain = c.createGain();
-      this.bedGain.gain.value = this.muted ? 0 : 0.058;
+      this.bedGain.gain.value = this.muted ? 0 : 0.056;
       src.connect(this.bedFilter); this.bedFilter.connect(this.bedGain); this.bedGain.connect(c.destination);
       src.start();
       const osc = c.createOscillator(); osc.type = 'sine'; osc.frequency.value = 52;
-      const dg = c.createGain(); dg.gain.value = 0.042;
+      const dg = c.createGain(); dg.gain.value = 0.038;
       osc.connect(dg); dg.connect(this.bedGain); osc.start();
+      // Music bus with biome-reactive lowpass (muffled underwater/cave feel!)
+      this.musicFilter = c.createBiquadFilter();
+      this.musicFilter.type = 'lowpass'; this.musicFilter.frequency.value = 920;
+      this.musicGain = c.createGain();
+      this.musicGain.gain.value = this.muted ? 0 : 0.85;
+      this.musicFilter.connect(this.musicGain); this.musicGain.connect(c.destination);
     },
     setTheme(th) {
+      this.curTheme = th || 'forest';
       if (!this.bedFilter || !this.ctx) return;
       const map = { forest: 170, rain: 760, storm: 1150, cave: 95, snow: 260, factory: 235, spider: 118, sanctuary: 155 };
+      const mMap = { forest: 980, rain: 860, storm: 780, cave: 420, snow: 1650, factory: 540, spider: 490, sanctuary: 1480 };
       this.bedFilter.frequency.setTargetAtTime(map[th] || 170, this.ctx.currentTime, 0.5);
+      if (this.musicFilter) this.musicFilter.frequency.setTargetAtTime(mMap[th] || 920, this.ctx.currentTime, 0.6);
     },
     setMuted(m) {
       this.muted = m;
-      if (this.bedGain && this.ctx) this.bedGain.gain.setTargetAtTime(m ? 0 : 0.058, this.ctx.currentTime, 0.06);
+      if (this.bedGain && this.ctx) this.bedGain.gain.setTargetAtTime(m ? 0 : 0.056, this.ctx.currentTime, 0.06);
+      if (this.musicGain && this.ctx) this.musicGain.gain.setTargetAtTime(m ? 0 : 0.85, this.ctx.currentTime, 0.06);
+    },
+    musicNote(freq, dur, vol, type = 'sine') {
+      if (this.muted || !this.ctx || !this.musicFilter) return;
+      const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      o.frequency.exponentialRampToValueAtTime(freq * 0.996, t + dur);
+      g.gain.setValueAtTime(0.0008, t);
+      g.gain.linearRampToValueAtTime(vol, t + 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      o.connect(g); g.connect(this.musicFilter); o.start(t); o.stop(t + dur + 0.03);
+    },
+    updateMusic(dt, th, tension) {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      this.musicTimer -= dt;
+      if (this.musicTimer <= 0) {
+        const sc = BIOME_SCALES[th] || BIOME_SCALES.forest;
+        const pick = sc[(this.noteIdx * 3 + Math.floor(Math.random() * 2)) % sc.length];
+        this.noteIdx++;
+        const isDark = th === 'cave' || th === 'spider' || th === 'factory';
+        this.musicNote(pick, isDark ? 2.4 : 1.9, isDark ? 0.028 : 0.024, th === 'snow' || th === 'sanctuary' ? 'sine' : 'triangle');
+        if (Math.random() < 0.42) {
+          this.musicNote(pick * 0.5, 2.8, 0.018, 'sine');
+        }
+        this.musicTimer = (tension > 0.35 ? 1.25 : 2.1) + Math.random() * 1.4;
+      }
+      if (tension > 0.22) {
+        this.pulseTimer -= dt;
+        if (this.pulseTimer <= 0) {
+          const v = Math.min(0.085, 0.032 + tension * 0.055);
+          this.tone('sine', 76, 38, 0.16, v);
+          this.pulseTimer = Math.max(0.28, 0.62 - tension * 0.30);
+        }
+      }
     },
     tone(type, f1, f2, dur, vol) {
       if (this.muted || !this.ctx) return;
@@ -503,6 +585,15 @@
     step()    { this.tone('triangle', 110 + Math.random()*22, 46, 0.04, 0.032); },
     splash()  { this.tone('sine', 420 + Math.random()*130, 175, 0.075, 0.04); },
     jump()    { this.tone('sine', 180, 355, 0.12, 0.062); },
+    mantle()  { this.tone('triangle', 195, 310, 0.09, 0.055); },
+    dash()    { this.tone('sawtooth', 320, 88, 0.16, 0.075); this.tone('sine', 640, 210, 0.14, 0.05); },
+    zap()     { this.tone('sawtooth', 980, 260, 0.09, 0.055); },
+    windGust(){ this.tone('sine', 140, 280, 0.45, 0.038); },
+    gravFlip(){ this.tone('sine', 240, 620, 0.28, 0.075); setTimeout(() => this.tone('triangle', 520, 280, 0.24, 0.055), 85); },
+    medal()   {
+      if (this.muted || !this.ctx) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => this.tone('sine', f, f * 1.003, 0.45, 0.055), i * 65));
+    },
     spring()  { this.tone('sine', 160, 540, 0.24, 0.09); },
     vent()    { this.tone('sine', 240, 420, 0.18, 0.035); },
     lever()   { this.tone('triangle', 220, 440, 0.18, 0.085); setTimeout(() => this.tone('triangle', 330, 620, 0.22, 0.075), 95); },
@@ -570,12 +661,15 @@
   // Live Runtime State
   const state = {
     started: false, won: false, endingStage: 0, endingTimer: 0,
-    dead: false, deathTimer: 0, transitioning: false, transTimer: 0,
+    dead: false, deathTimer: 0, deathSlow: 0, hitStop: 0,
+    transitioning: false, transTimer: 0,
     deaths: save.deaths || 0, chIdx: save.chIdx || 0, cpIdx: save.cpIdx || 0,
+    chDeaths: 0, chTimer: 0,
     stageIdx: 0, activeTheme: 'forest', lightning: 0, boltX: 230, nextLightning: 3.8,
-    time: 0, camX: 0, camY: 0, shake: 0, fade: 0, cueTimer: 0,
+    windForce: 0, windPhase: 0, windActive: false,
+    time: 0, camX: 0, camY: 0, camZoom: 1, targetZoom: 1, shake: 0, fade: 0, cueTimer: 0,
     whisperTimer: 0, eclipseClear: 0, ventSfxCd: 0, deathFlash: 0,
-    particles: [], ripples: [], shockwaves: [], catTrail: []
+    particles: [], ripples: [], shockwaves: [], catTrail: [], rainSplashes: []
   };
 
   let cur = null;
@@ -585,8 +679,12 @@
     vx: 0, vy: 0, facing: 1,
     grounded: false, coyote: 0, jumpBuffer: 0,
     pushing: false, grabbing: null, nearCrate: null,
+    crouching: false, inCover: false,
+    dashTimer: 0, dashCd: 0, dashDir: 1,
+    gravDir: 1, gravCd: 0, wallSlide: 0, wallJumpCd: 0, mantleTimer: 0,
     runPhase: 0, stepTimer: 0, blinkTimer: 2.5, blink: false,
-    earTwitch: 0, squashX: 1, squashY: 1,
+    earTwitch: 0, earBack: 0, lookAng: 0, reformTimer: 0,
+    squashX: 1, squashY: 1,
     lightExposure: 0, inLight: false, tailAng: 0, tailVel: 0,
     tilt: 0, ropeAngle: 0,
     onLift: null, onHLift: null, onSwing: null, onRope: null, ropeCd: 0
@@ -677,6 +775,38 @@
     loadChapter(chIdx, cpIdx, true);
   }
 
+  function buildDiaryUI() {
+    const list = document.getElementById('diary-list');
+    const sub = document.getElementById('diary-sub');
+    if (!list) return;
+    list.innerHTML = '';
+    if (sub) sub.textContent = `✦ ${countTotalShards()}/30 Fragmentos · 🏅 ${countTotalMedals()}/30 Medallas`;
+    CHAPTERS.forEach((ch, idx) => {
+      const sh = countChapterShards(idx);
+      const unlocked = idx === 0 || !!save.completed[idx] || !!save.completed[idx - 1] || sh > 0 || idx <= save.chIdx;
+      const m = (save.medals && save.medals[idx]) || {};
+      const entry = document.createElement('div');
+      entry.className = 'diary-entry' + (unlocked ? '' : ' locked');
+      const memText = unlocked
+        ? `${ch.story}${(ch.memories && ch.memories[0]) ? ' ' + ch.memories[0].text : ''}`
+        : '«Avanza por el eclipse para revelar este recuerdo...»';
+      entry.innerHTML = `<div class="diary-entry-head"><span>${ch.roman} · ${ch.name}</span><span>✦${sh}/3 ${m.noDeath ? '◈' : ''} ${m.speed ? '⏱' : ''}</span></div><div class="diary-entry-text">${memText}</div>`;
+      list.appendChild(entry);
+    });
+  }
+  function openDiary() {
+    buildDiaryUI();
+    document.getElementById('chapter-menu').classList.remove('open');
+    const dm = document.getElementById('diary-modal');
+    if (dm) dm.classList.add('open');
+  }
+  const btnDiary = document.getElementById('btn-diary');
+  const btnStartDiary = document.getElementById('btn-start-diary');
+  const btnDiaryClose = document.getElementById('btn-diary-close');
+  if (btnDiary) btnDiary.onclick = () => { Audio.init(); openDiary(); };
+  if (btnStartDiary) btnStartDiary.onclick = () => { Audio.init(); openDiary(); };
+  if (btnDiaryClose) btnDiaryClose.onclick = () => { const dm = document.getElementById('diary-modal'); if (dm) dm.classList.remove('open'); };
+
   function buildChapterUI() {
     const menu = document.getElementById('chapter-menu');
     const pills = document.getElementById('start-chapters');
@@ -684,7 +814,7 @@
 
     const head = document.createElement('div');
     head.className = 'ch-header';
-    head.innerHTML = `<span>30 STAGES · ✦ ${countTotalShards()}/30</span>`;
+    head.innerHTML = `<span>✦ ${countTotalShards()}/30 · 🏅 ${countTotalMedals()}/30</span>`;
     const rbtn = document.createElement('button');
     rbtn.className = 'ch-reset-btn';
     rbtn.textContent = 'Reiniciar nivel';
@@ -695,6 +825,7 @@
     CHAPTERS.forEach((ch, idx) => {
       const sh = countChapterShards(idx);
       const done = !!save.completed[idx];
+      const m = (save.medals && save.medals[idx]) || {};
       const card = document.createElement('div');
       card.className = 'ch-card' + (idx === state.chIdx ? ' active' : '');
 
@@ -704,6 +835,12 @@
       row.innerHTML = `<span>${ch.roman} · ${ch.name}</span><span class="meta">${diffStars ? `<span class="diff-stars">${diffStars}</span> ` : ''}✦${sh}/3 ${done ? '✓' : (idx === state.chIdx ? '●' : '')}</span>`;
       row.onclick = () => startAtChapterCheckpoint(idx, 0);
       card.appendChild(row);
+
+      // 3 Replayability Medals per Chapter: Shards 3/3, No-Death, Speedrun Par!
+      const mRow = document.createElement('div');
+      mRow.className = 'ch-medals';
+      mRow.innerHTML = `<span class="medal${(m.shards || sh >= 3) ? ' earned' : ''}">✦ 3/3</span><span class="medal${m.noDeath ? ' earned' : ''}">◈ Sin morir</span><span class="medal${m.speed ? ' earned' : ''}">⏱ Rápido</span>`;
+      card.appendChild(mRow);
 
       // 3 Clickable Stage buttons right inside each Level card!
       const stRow = document.createElement('div');
@@ -781,6 +918,10 @@
       spiders: (def.spiders || []).map(sp2 => ({ ...sp2, state: 'idle', timer: 0, tipY: sp2.baseY + 205, crackAlpha: 0 })),
       searchlights: (def.searchlights || []).map(sl => ({ ...sl, curAng: 0, alert: 0 })),
       ropes: (def.ropes || []).map(rp => ({ ...rp, ang: (rp.phase || 0), angVel: 0 })),
+      electrics: (def.electrics || []).map(el => ({ ...el, on: false, warning: false, disabled: false, zapCd: 0 })),
+      coverCarts: (def.coverCarts || []).map(cc => ({ ...cc, x: cc.minX, dir: 1, dx: 0 })),
+      risingWater: def.risingWater ? { ...def.risingWater, y: def.risingWater.startY, active: false, done: sp.x >= def.risingWater.safeX } : null,
+      gravSwitches: (def.gravSwitches || []).map(gs => ({ ...gs, cd: 0, pulse: 0 })),
       spiderChase: def.spiderChase ? { ...def.spiderChase, x: def.spiderChase.startX, active: sp.x >= def.spiderChase.triggerX && sp.x < def.spiderChase.stopX, done: sp.x >= def.spiderChase.stopX, legPhase: 0, roarCd: 0 } : null,
       plates: (def.plates || []).map(p => ({ ...p, timed: p.timed > 0 ? +(p.timed * diff.timedMul).toFixed(2) : 0, pressed: false, wasPressed: false, latched: false, timer: 0, tickAcc: 0 })),
       gates: (def.gates || []).map(g => ({ ...g, openAmt: 0 })),
@@ -796,16 +937,27 @@
     cat.x = sp.x; cat.yBottom = sp.y + 2;
     cat.vx = 0; cat.vy = 0; cat.facing = 1;
     cat.grounded = false; cat.coyote = 0; cat.jumpBuffer = 0;
+    cat.crouching = false; cat.inCover = false;
+    cat.dashTimer = 0; cat.dashCd = 0; cat.dashDir = 1;
+    cat.gravDir = 1; cat.gravCd = 0; cat.wallSlide = 0; cat.wallJumpCd = 0; cat.mantleTimer = 0;
+    cat.lookAng = 0; cat.earBack = 0; cat.reformTimer = state.started ? 0.28 : 0;
     cat.lightExposure = 0; cat.inLight = false; cat.tailAng = 0; cat.tailVel = 0;
     cat.onLift = null; cat.onHLift = null; cat.onSwing = null; cat.onRope = null; cat.ropeCd = 0; cat.grabbing = null; cat.nearCrate = null;
-    state.dead = false; state.deathTimer = 0;
+    if (checkpointIdx === 0 && announce) { state.chDeaths = 0; state.chTimer = 0; }
+    state.dead = false; state.deathTimer = 0; state.deathSlow = 0; state.hitStop = 0;
     state.transitioning = false; state.transTimer = 0;
     state.won = false; state.endingStage = 0; state.endingTimer = 0; state.eclipseClear = 0;
+    state.windForce = 0; state.windActive = false;
     state.fade = 0.85; state.lightning = 0; state.deathFlash = 0;
-    state.particles = []; state.ripples = []; state.shockwaves = []; state.catTrail = [];
+    state.particles = []; state.ripples = []; state.shockwaves = []; state.catTrail = []; state.rainSplashes = [];
+    if (cat.reformTimer > 0) {
+      spawnShockwave(cat.x + cat.w * 0.5, cat.yBottom + cat.h * 0.5, 42, 0.55);
+      spawnParticles(cat.x + cat.w * 0.5, cat.yBottom + cat.h * 0.5, 14, '#050505', 110, 0.34);
+    }
     document.getElementById('whisper-box').classList.remove('show');
     state.camX = Math.max(0, Math.min(def.worldW - VW, cat.x - VW * 0.44));
     state.camY = Math.max(0, cat.yBottom - 45) * 0.65;
+    state.camZoom = 1; state.targetZoom = 1;
     Audio.setTheme(state.activeTheme);
     updateHudCounters();
     buildChapterUI();
@@ -828,21 +980,23 @@
     if (e.touches.length > 1) e.preventDefault();
   }, { passive: false });
   document.addEventListener('touchmove', e => {
-    if (e.target.closest('.chapter-menu')) return;
+    if (e.target.closest('.chapter-menu') || e.target.closest('.diary-list')) return;
     e.preventDefault();
   }, { passive: false });
   let lastDocTouchEnd = 0;
   document.addEventListener('touchend', e => {
     const now = Date.now();
-    if (now - lastDocTouchEnd <= 350 && !e.target.closest('button, .overlay, .chapter-menu, .hud-top, .ending-card')) {
+    if (now - lastDocTouchEnd <= 350 && !e.target.closest('button, .overlay, .chapter-menu, .diary-modal, .hud-top, .ending-card')) {
       e.preventDefault();
     }
     lastDocTouchEnd = now;
   }, { passive: false });
 
-  const input = { keyLeft: false, keyRight: false, keyGrab: false, touchDir: 0, touchGrab: false };
+  const input = { keyLeft: false, keyRight: false, keyDown: false, keyGrab: false, touchDir: 0, touchGrab: false };
   const movePad = document.getElementById('move-pad');
+  const moveKnob = document.getElementById('move-knob');
   const jumpPad = document.getElementById('jump-pad');
+  const dashPad = document.getElementById('dash-pad');
   const grabPad = document.getElementById('grab-pad');
   const visLeft = document.getElementById('vis-left');
   const visRight = document.getElementById('vis-right');
@@ -853,13 +1007,19 @@
   let activeMoveTouchId = null, mouseMoving = false;
   function updateMoveX(clientX) {
     const r = movePad.getBoundingClientRect();
+    const rel = Math.max(-1, Math.min(1, (clientX - (r.left + r.width * 0.5)) / (r.width * 0.45)));
     input.touchDir = clientX < (r.left + r.width * 0.5) ? -1 : 1;
     visLeft.classList.toggle('active', input.touchDir === -1);
     visRight.classList.toggle('active', input.touchDir === 1);
+    if (moveKnob) {
+      moveKnob.classList.add('show');
+      moveKnob.style.transform = `translateX(${Math.round(rel * 46)}px) scale(1)`;
+    }
   }
   function stopMoveInput() {
     activeMoveTouchId = null; mouseMoving = false; input.touchDir = 0;
     visLeft.classList.remove('active'); visRight.classList.remove('active');
+    if (moveKnob) { moveKnob.classList.remove('show'); moveKnob.style.transform = 'translateX(0) scale(0.85)'; }
   }
 
   movePad.addEventListener('touchstart', e => {
@@ -920,6 +1080,37 @@
   jumpPad.addEventListener('mouseup', () => fireJumpVisual(false));
   jumpPad.addEventListener('mouseleave', () => fireJumpVisual(false));
 
+  // Shadow Dash (Destello de Sombra): 0.18s shadow-smoke burst with invulnerability & 1.35s cooldown!
+  function triggerDash() {
+    if (!state.started || state.dead || state.won || cat.dashCd > 0 || cat.onRope || cat.grabbing) return;
+    const d = input.touchDir !== 0 ? input.touchDir : ((input.keyRight ? 1 : 0) - (input.keyLeft ? 1 : 0));
+    cat.dashDir = d !== 0 ? d : cat.facing;
+    cat.facing = cat.dashDir;
+    cat.dashTimer = 0.18;
+    cat.dashCd = 1.35;
+    cat.vy = 0; cat.crouching = false;
+    cat.squashX = 1.34; cat.squashY = 0.72;
+    state.hitStop = 0.024;
+    state.shake = Math.max(state.shake, 4.2);
+    Audio.dash(); haptic(16);
+    spawnShockwave(cat.x + cat.w * 0.5, cat.yBottom + cat.h * 0.5, 44, 0.70);
+    spawnParticles(cat.x + cat.w * 0.5, cat.yBottom + cat.h * 0.5, 14, '#050505', 165, 0.36);
+    spawnParticles(cat.x + cat.w * 0.5, cat.yBottom + cat.h * 0.5, 8, 'rgba(178,236,255,0.85)', 125, 0.28);
+  }
+  if (dashPad) {
+    dashPad.addEventListener('touchstart', e => {
+      e.preventDefault(); e.stopPropagation(); lastTouchTs = Date.now(); Audio.init();
+      dashPad.classList.add('active'); triggerDash();
+    }, { passive: false });
+    dashPad.addEventListener('touchmove', e => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+    const endDash = e => { e.preventDefault(); e.stopPropagation(); lastTouchTs = Date.now(); dashPad.classList.remove('active'); };
+    dashPad.addEventListener('touchend', endDash, { passive: false });
+    dashPad.addEventListener('touchcancel', endDash, { passive: false });
+    dashPad.addEventListener('mousedown', e => { if (isTouchGhostMouse()) return; e.preventDefault(); Audio.init(); dashPad.classList.add('active'); triggerDash(); });
+    dashPad.addEventListener('mouseup', () => dashPad.classList.remove('active'));
+    dashPad.addEventListener('mouseleave', () => dashPad.classList.remove('active'));
+  }
+
   const grabTouchIds = new Set();
   grabPad.addEventListener('touchstart', e => {
     e.preventDefault(); e.stopPropagation(); lastTouchTs = Date.now(); Audio.init();
@@ -948,17 +1139,24 @@
   canvas.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
 
   window.addEventListener('keydown', e => {
-    if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(e.code)) e.preventDefault();
+    if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
     Audio.init();
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.keyLeft = true;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') input.keyRight = true;
-    if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.keyGrab = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') input.keyDown = true;
+    if (e.code === 'KeyE') input.keyGrab = true;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (cat.nearCrate) input.keyGrab = true;
+      else if (!e.repeat) triggerDash();
+    }
+    if (!e.repeat && (e.code === 'KeyK' || e.code === 'KeyX')) triggerDash();
     if (!e.repeat && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW')) cat.jumpBuffer = getJumpBuf();
     if (!e.repeat && e.code === 'KeyR' && state.started && !state.won) loadChapter(state.chIdx, state.cpIdx, false);
   });
   window.addEventListener('keyup', e => {
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') input.keyLeft = false;
     if (e.code === 'ArrowRight' || e.code === 'KeyD') input.keyRight = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') input.keyDown = false;
     if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.keyGrab = false;
   });
 
@@ -1005,21 +1203,26 @@
     if (state.shockwaves.length > 10) state.shockwaves.shift();
     state.shockwaves.push({ wx, y, r: 4, maxR, a, maxA: a });
   }
+  function spawnRainSplash(wx, y) {
+    if (state.rainSplashes.length > 34) state.rainSplashes.shift();
+    state.rainSplashes.push({ wx, y, life: 0.22, maxLife: 0.22, spread: 4 + Math.random() * 5 });
+  }
   function killCat(drown = false) {
     if (state.dead || state.won || state.transitioning) return;
-    state.dead = true; state.deathTimer = 0.52; state.deathFlash = 0.65;
-    state.deaths++; save.deaths = state.deaths; persistSave();
-    state.shake = drown ? 6 : 13;
+    state.dead = true; state.deathTimer = 0.50; state.deathSlow = 0.22; state.deathFlash = 0.70;
+    state.hitStop = drown ? 0.025 : 0.042;
+    state.deaths++; state.chDeaths++; save.deaths = state.deaths; persistSave();
+    state.shake = drown ? 7 : 15;
     updateHudCounters();
-    spawnShockwave(cat.x + cat.w/2, cat.yBottom + cat.h/2, drown ? 38 : 64, 0.78);
+    spawnShockwave(cat.x + cat.w/2, cat.yBottom + cat.h/2, drown ? 42 : 72, 0.82);
     if (drown) {
       Audio.splash();
-      spawnParticles(cat.x + cat.w/2, cat.yBottom + 12, 16, 'rgba(235,235,235,0.75)', 135, 0.52);
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + 12, 18, 'rgba(235,235,235,0.78)', 135, 0.52);
       spawnRipple(cat.x + cat.w/2, cat.yBottom + 8);
     } else {
       Audio.snap();
-      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 22, '#050505', 195, 0.62);
-      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 12, '#ffffff', 165, 0.38);
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 26, '#050505', 195, 0.64);
+      spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h/2, 14, '#ffffff', 165, 0.42);
     }
   }
 
@@ -1054,12 +1257,24 @@
   // =========================================================================
   const FIXED_DT = 1 / 60;
   function step(dt) {
-    state.time += dt;
+    // Tactile Hit-Stop (35–42ms freeze-frame on heavy impacts while keeping screen shake alive!)
+    if (state.hitStop > 0) {
+      state.hitStop = Math.max(0, state.hitStop - dt);
+      if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 18);
+      return;
+    }
+    // Brief slow-motion dissolve right on death for Limbo cinematic weight
+    const effDt = (state.dead && state.deathSlow > 0) ? dt * 0.35 : dt;
+    if (state.dead && state.deathSlow > 0) state.deathSlow = Math.max(0, state.deathSlow - dt);
+
+    state.time += effDt;
+    if (state.started && !state.won && !state.dead && !state.transitioning) state.chTimer += dt;
     if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 40);
     if (state.lightning > 0) state.lightning = Math.max(0, state.lightning - dt * 2.5);
     if (state.deathFlash > 0) state.deathFlash = Math.max(0, state.deathFlash - dt * 2.8);
     if (state.fade > 0 && !state.transitioning) state.fade = Math.max(0, state.fade - dt * 1.9);
     if (state.ventSfxCd > 0) state.ventSfxCd -= dt;
+    if (cat.reformTimer > 0) cat.reformTimer = Math.max(0, cat.reformTimer - dt);
     if (state.cueTimer > 0) {
       state.cueTimer -= dt;
       if (state.cueTimer <= 0) document.getElementById('chapter-cue').classList.remove('show');
@@ -1069,31 +1284,72 @@
       if (state.whisperTimer <= 0) document.getElementById('whisper-box').classList.remove('show');
     }
 
+    // Layered Adaptive Music + Tension Heartbeat Pulse
+    const tension = Math.max(
+      cat.lightExposure || 0,
+      (cur.spiderChase && cur.spiderChase.active) ? 0.85 : 0,
+      (cur.risingWater && cur.risingWater.active) ? 0.78 : 0
+    );
+    if (state.started) Audio.updateMusic(dt, state.activeTheme, tension);
+
+    // Dynamic Wind Gusts in Storm & Snow biomes (periodic push felt mid-air + angled weather!)
+    if (state.activeTheme === 'storm' || state.activeTheme === 'snow') {
+      state.windPhase += effDt * (state.activeTheme === 'storm' ? 0.82 : 0.65);
+      const wWave = Math.sin(state.windPhase);
+      const wasWind = state.windActive;
+      state.windActive = wWave > 0.52;
+      const maxWind = (state.activeTheme === 'storm' ? -68 : -54) * (0.7 + cur.diff.D * 0.45);
+      const targetWind = state.windActive ? maxWind * Math.min(1, (wWave - 0.52) / 0.25) : 0;
+      state.windForce += (targetWind - state.windForce) * Math.min(1, dt * 4.5);
+      if (state.windActive && !wasWind && state.started) Audio.windGust();
+    } else {
+      state.windActive = false;
+      state.windForce *= Math.pow(0.08, dt);
+    }
+
     // Dynamic Stage Biome Weather Particles & Ground Fog
-    bgClouds.forEach(c => { c.x += c.spd * dt; if (c.x > VW + 180) c.x = -180; });
-    fogBanks.forEach(f => { f.x -= f.spd * dt; if (f.x < -f.w) f.x = VW + 140; });
+    const windMul = 1 + Math.abs(state.windForce) * 0.025;
+    bgClouds.forEach(c => { c.x += c.spd * windMul * effDt; if (c.x > VW + 180) c.x = -180; });
+    fogBanks.forEach(f => { f.x -= f.spd * windMul * effDt; if (f.x < -f.w) f.x = VW + 140; });
     if (state.activeTheme === 'forest' || state.activeTheme === 'cave' || state.activeTheme === 'sanctuary') {
       fireflies.forEach(ff => {
-        ff.x += (ff.vx + Math.sin(state.time * 1.3 + ff.ph) * 8) * dt;
-        ff.y += (ff.vy + Math.cos(state.time * 1.1 + ff.ph) * 6) * dt;
+        ff.x += (ff.vx + Math.sin(state.time * 1.3 + ff.ph) * 8) * effDt;
+        ff.y += (ff.vy + Math.cos(state.time * 1.1 + ff.ph) * 6) * effDt;
         if (ff.x < -20) ff.x = VW + 20; else if (ff.x > VW + 20) ff.x = -20;
         if (ff.y < 100) ff.y = GROUND_Y - 12; else if (ff.y > GROUND_Y) ff.y = 110;
       });
     }
     motes.forEach(m => {
       const up = (state.activeTheme === 'sanctuary' || state.activeTheme === 'cave' || state.won) ? -22 : m.vy;
-      m.x += m.vx * dt; m.y += up * dt + Math.sin(state.time * 1.5 + m.x * 0.02) * 4 * dt;
-      if (m.x < -10) m.x = VW + 10;
+      m.x += (m.vx + state.windForce * 0.85) * effDt;
+      m.y += up * effDt + Math.sin(state.time * 1.5 + m.x * 0.02) * 4 * effDt;
+      if (m.x < -10) m.x = VW + 10; else if (m.x > VW + 10) m.x = -10;
       if (m.y < -10) m.y = GROUND_Y + 20;
       if (m.y > GROUND_Y + 30) m.y = -10;
     });
 
     if (state.activeTheme === 'rain' || state.activeTheme === 'storm') {
-      const slant = state.activeTheme === 'storm' ? 0.34 : 0.22;
+      const slant = (state.activeTheme === 'storm' ? 0.34 : 0.22) + Math.abs(state.windForce) * 0.0055;
       raindrops.forEach(r => {
-        r.x -= r.spd * slant * dt; r.y += r.spd * dt;
-        if (r.y > GROUND_Y - 4) { r.y = -20; r.x = Math.random() * (VW + 150); }
+        r.x -= r.spd * slant * effDt; r.y += r.spd * effDt;
+        if (r.y > GROUND_Y - 4) {
+          // Spawn crisp rain splash on visible platform surface!
+          if (Math.random() < 0.32) {
+            const wx = r.x + state.camX;
+            let hitY = null;
+            for (let i = 0; i < cur.solids.length; i++) {
+              const s = cur.solids[i];
+              if (s.h <= 420 && wx >= s.x && wx <= s.x + s.w) { hitY = s.yBottom + s.h; break; }
+            }
+            if (hitY !== null) spawnRainSplash(wx, hitY);
+          }
+          r.y = -20; r.x = Math.random() * (VW + 180);
+        }
       });
+      // Occasional micro-splash off Noctis's back/head in rain!
+      if (!state.dead && Math.random() < 0.16) {
+        spawnRainSplash(cat.x + 6 + Math.random() * 18, cat.yBottom + cat.h);
+      }
       if (Math.random() < 0.24 && cur.puddles.length) {
         const pd = cur.puddles[Math.floor(Math.random() * cur.puddles.length)];
         spawnRipple(pd.x + Math.random() * pd.w, pd.y);
@@ -1101,7 +1357,7 @@
       if (state.activeTheme === 'storm') {
         state.nextLightning -= dt;
         if (state.nextLightning <= 0) {
-          state.lightning = 0.85;
+          state.lightning = 0.88;
           state.boltX = 80 + Math.random() * (VW - 160);
           state.nextLightning = 3.8 + Math.random() * 4.5;
           if (state.started) Audio.thunder();
@@ -1109,16 +1365,20 @@
       }
     } else if (state.activeTheme === 'snow') {
       snowflakes.forEach(s => {
-        s.x += (s.vx + Math.sin(state.time * 1.8 + s.ph) * 16) * dt;
-        s.y += s.vy * dt;
-        if (s.x < -10) s.x = VW + 10;
+        s.x += (s.vx + state.windForce * 1.4 + Math.sin(state.time * 1.8 + s.ph) * 16) * effDt;
+        s.y += s.vy * effDt;
+        if (s.x < -10) s.x = VW + 10; else if (s.x > VW + 10) s.x = -10;
         if (s.y > GROUND_Y - 2) { s.y = -12; s.x = Math.random() * VW; }
       });
+    }
+    for (let i = state.rainSplashes.length - 1; i >= 0; i--) {
+      state.rainSplashes[i].life -= effDt;
+      if (state.rainSplashes[i].life <= 0) state.rainSplashes.splice(i, 1);
     }
 
     for (let i = state.ripples.length - 1; i >= 0; i--) {
       const rp = state.ripples[i];
-      rp.r += 28 * dt; rp.a -= 1.35 * dt;
+      rp.r += 28 * effDt; rp.a -= 1.35 * effDt;
       if (rp.a <= 0 || rp.r > rp.maxR) state.ripples.splice(i, 1);
     }
     for (let i = state.shockwaves.length - 1; i >= 0; i--) {
@@ -1540,27 +1800,54 @@
       }
     }
 
-    const maxSpeed = cat.grabbing ? 118 : 200;
-    const accel = cat.grounded ? 2150 : 1420;
-    const targetVx = dir * maxSpeed;
-    if (cat.vx < targetVx) cat.vx = Math.min(targetVx, cat.vx + accel * dt);
-    else if (cat.vx > targetVx) cat.vx = Math.max(targetVx, cat.vx - accel * dt);
+    if (cat.dashCd > 0) cat.dashCd = Math.max(0, cat.dashCd - dt);
+    if (cat.gravCd > 0) cat.gravCd = Math.max(0, cat.gravCd - dt);
+    if (cat.wallJumpCd > 0) cat.wallJumpCd = Math.max(0, cat.wallJumpCd - dt);
+    if (cat.mantleTimer > 0) cat.mantleTimer = Math.max(0, cat.mantleTimer - dt);
+    if (dashPad) dashPad.classList.toggle('cd', cat.dashCd > 0);
 
-    if (cat.grounded) cat.coyote = P.coyoteTime;
-    else if (cat.coyote > 0) cat.coyote -= dt;
+    cat.crouching = !!(input.keyDown && cat.grounded && !cat.grabbing && cat.dashTimer <= 0);
+    if (cat.dashTimer > 0) {
+      cat.dashTimer = Math.max(0, cat.dashTimer - dt);
+      cat.vx = cat.dashDir * 440;
+      cat.vy = 0;
+      cat.wallSlide = 0;
+    } else {
+      const maxSpeed = cat.grabbing ? 118 : (cat.crouching ? 105 : 200);
+      const accel = cat.grounded ? 2150 : (cat.wallJumpCd > 0 ? 780 : 1420);
+      const targetVx = dir * maxSpeed;
+      if (cat.vx < targetVx) cat.vx = Math.min(targetVx, cat.vx + accel * dt);
+      else if (cat.vx > targetVx) cat.vx = Math.max(targetVx, cat.vx - accel * dt);
 
-    if (cat.jumpBuffer > 0 && cat.coyote > 0) {
-      cat.vy = 595; cat.grounded = false; cat.onLift = null; cat.onHLift = null; cat.onSwing = null; cat.grabbing = null;
-      cat.coyote = 0; cat.jumpBuffer = 0;
-      cat.squashX = 0.82; cat.squashY = 1.22;
-      Audio.jump();
-      spawnParticles(cat.x + cat.w/2, cat.yBottom + 2, 5, 'rgba(230,230,230,0.58)', 70, 0.28);
-      if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) spawnRipple(cat.x + cat.w/2, cat.yBottom);
+      if (cat.grounded) cat.coyote = P.coyoteTime;
+      else if (cat.coyote > 0) cat.coyote -= dt;
+
+      if (cat.jumpBuffer > 0 && cat.coyote > 0) {
+        cat.vy = 595 * cat.gravDir; cat.grounded = false; cat.onLift = null; cat.onHLift = null; cat.onSwing = null; cat.grabbing = null;
+        cat.coyote = 0; cat.jumpBuffer = 0; cat.wallSlide = 0;
+        cat.squashX = 0.80; cat.squashY = 1.24;
+        Audio.jump();
+        spawnParticles(cat.x + cat.w/2, cat.gravDir === 1 ? cat.yBottom + 2 : cat.yBottom + cat.h - 2, 5, 'rgba(230,230,230,0.58)', 70, 0.28);
+        if (cat.gravDir === 1 && isInPuddle(cat.x + cat.w/2, cat.yBottom)) spawnRipple(cat.x + cat.w/2, cat.yBottom);
+      } else if (cat.jumpBuffer > 0 && cat.wallSlide !== 0 && !cat.grounded && cat.gravDir === 1) {
+        // Crisp Feline Wall-Jump!
+        cat.vx = -cat.wallSlide * 235;
+        cat.facing = -cat.wallSlide;
+        cat.vy = 555;
+        cat.jumpBuffer = 0; cat.wallSlide = 0; cat.wallJumpCd = 0.16;
+        cat.squashX = 0.80; cat.squashY = 1.24;
+        Audio.jump(); haptic(12);
+        spawnParticles(cat.x + (cat.facing > 0 ? 0 : cat.w), cat.yBottom + 12, 7, 'rgba(235,235,235,0.68)', 90, 0.30);
+      }
+
+      if (cat.gravDir === 1) {
+        cat.vy = Math.max(cat.vy - 1420 * dt, cat.wallSlide !== 0 ? -115 : -820);
+      } else {
+        cat.vy = Math.min(cat.vy + 1420 * dt, 820);
+      }
     }
 
-    cat.vy = Math.max(cat.vy - 1420 * dt, -820);
-
-    // 8. Horizontal Move + Grab/Push Crates
+    // 8. Horizontal Move + Wind Push + Grab/Push Crates
     cat.pushing = false;
     const resolveCrateWalls = (c, moveDx) => {
       const walls = cur.solids.slice();
@@ -1584,7 +1871,8 @@
       cat.pushing = true;
       if (Math.random() < 0.2) Audio.scrape();
     } else {
-      cat.x += cat.vx * dt;
+      const windDx = (!cat.grounded && cat.dashTimer <= 0 && Math.abs(state.windForce) > 5) ? state.windForce * 0.40 * dt : 0;
+      cat.x += cat.vx * dt + windDx;
       cur.crates.forEach(c => {
         if (boxOverlap(cat, c)) {
           const hitLeft  = cat.vx > 0 && (cat.x + cat.w - c.x) < 22 && cat.yBottom < c.yBottom + c.h - 6;
@@ -1603,6 +1891,7 @@
     }
 
     const solidsNow = getAllSolids();
+    let newWallSlide = 0;
     solidsNow.forEach(s => {
       if (boxOverlap(cat, s)) {
         const stepDiff = (s.yBottom + s.h) - cat.yBottom;
@@ -1613,38 +1902,70 @@
           if (s.isSwing) cat.onSwing = s.ref;
           return;
         }
-        if (cat.vx > 0) cat.x = s.x - cat.w; else if (cat.vx < 0) cat.x = s.x + s.w;
+        // Auto Ledge Mantle (feline lip grab when a jump falls slightly short!)
+        if (!cat.grounded && cat.gravDir === 1 && !cat.pushing && stepDiff > 2 && stepDiff <= 20 && cat.vy <= 130 && ((dir > 0 && cat.vx > 0) || (dir < 0 && cat.vx < 0))) {
+          cat.yBottom = s.yBottom + s.h + 1;
+          cat.vy = 205; cat.mantleTimer = 0.14;
+          cat.squashX = 0.86; cat.squashY = 1.18;
+          Audio.mantle(); haptic(10);
+          spawnParticles(cat.x + cat.w * 0.5, s.yBottom + s.h + 2, 5, 'rgba(225,225,225,0.55)', 60, 0.25);
+          return;
+        }
+        if (cat.vx > 0) {
+          cat.x = s.x - cat.w;
+          if (!cat.grounded && cat.gravDir === 1 && s.h >= 60 && dir > 0 && cat.vy < 40) newWallSlide = 1;
+        } else if (cat.vx < 0) {
+          cat.x = s.x + s.w;
+          if (!cat.grounded && cat.gravDir === 1 && s.h >= 60 && dir < 0 && cat.vy < 40) newWallSlide = -1;
+        }
         cat.vx = 0;
       }
     });
+    cat.wallSlide = newWallSlide;
 
-    // 9. Vertical Move
+    // 9. Vertical Move (Supports Normal Gravity + Inverted Lunar Gravity!)
     const wasGrounded = cat.grounded;
     cat.grounded = false; cat.onLift = null; cat.onHLift = null; cat.onSwing = null;
     cat.yBottom += cat.vy * dt;
     solidsNow.forEach(s => {
       if (boxOverlap(cat, s)) {
-        if (cat.vy <= 0) {
-          cat.yBottom = s.yBottom + s.h;
-          if (!wasGrounded && cat.vy < -230) {
-            cat.squashX = 1.24; cat.squashY = 0.78;
-            if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) {
-              Audio.splash(); spawnRipple(cat.x + cat.w/2, cat.yBottom);
-              spawnParticles(cat.x + cat.w/2, cat.yBottom + 2, 6, 'rgba(240,240,240,0.65)', 85, 0.3);
-            } else {
-              Audio.step();
-              spawnParticles(cat.x + cat.w/2, cat.yBottom + 1, 5, 'rgba(215,215,215,0.48)', 60, 0.25);
+        if (cat.gravDir === 1) {
+          if (cat.vy <= 0) {
+            cat.yBottom = s.yBottom + s.h;
+            if (!wasGrounded && cat.vy < -210) {
+              const imp = Math.min(1, Math.abs(cat.vy) / 680);
+              cat.squashX = 1.16 + imp * 0.18; cat.squashY = 0.84 - imp * 0.14;
+              if (isInPuddle(cat.x + cat.w/2, cat.yBottom)) {
+                Audio.splash(); spawnRipple(cat.x + cat.w/2, cat.yBottom);
+                spawnParticles(cat.x + cat.w/2, cat.yBottom + 2, 6, 'rgba(240,240,240,0.65)', 85, 0.3);
+              } else {
+                Audio.step();
+                spawnParticles(cat.x + cat.w/2, cat.yBottom + 1, 5, 'rgba(215,215,215,0.48)', 60, 0.25);
+              }
             }
-          }
-          cat.vy = 0; cat.grounded = true;
-          if (s.isLift) cat.onLift = s.ref;
-          if (s.isHLift) cat.onHLift = s.ref;
-          if (s.isSwing) cat.onSwing = s.ref;
-          if (s.state === 'idle') { s.state = 'shaking'; s.timer = s.delay || 0.80; Audio.rumble(); }
-          if (s.buoyant && s.floating) { s.vy = Math.min(s.vy, -70); spawnRipple(s.x + s.w/2, -14); }
-        } else { cat.yBottom = s.yBottom - cat.h; cat.vy = 0; }
+            cat.vy = 0; cat.grounded = true;
+            if (s.isLift) cat.onLift = s.ref;
+            if (s.isHLift) cat.onHLift = s.ref;
+            if (s.isSwing) cat.onSwing = s.ref;
+            if (s.state === 'idle') { s.state = 'shaking'; s.timer = s.delay || 0.80; Audio.rumble(); }
+            if (s.buoyant && s.floating) { s.vy = Math.min(s.vy, -70); spawnRipple(s.x + s.w/2, -14); }
+          } else { cat.yBottom = s.yBottom - cat.h; cat.vy = 0; }
+        } else {
+          // Inverted Lunar Gravity: land on ceiling underside when vy >= 0!
+          if (cat.vy >= 0) {
+            cat.yBottom = s.yBottom - cat.h;
+            if (!wasGrounded && cat.vy > 210) {
+              cat.squashX = 1.24; cat.squashY = 0.78; Audio.step();
+              spawnParticles(cat.x + cat.w/2, cat.yBottom + cat.h, 5, 'rgba(210,232,255,0.62)', 60, 0.25);
+            }
+            cat.vy = 0; cat.grounded = true;
+          } else { cat.yBottom = s.yBottom + s.h; cat.vy = 0; }
+        }
       }
     });
+    if (cat.gravDir === -1 && cat.yBottom > 460) {
+      cat.gravDir = 1; cat.vy = 0; Audio.gravFlip();
+    }
     if (cat.grounded && !cat.onLift) {
       cur.lifts.forEach(l => {
         if (cat.x + cat.w > l.x + 2 && cat.x < l.x + l.w - 2 && Math.abs(cat.yBottom - l.yTop) <= 2) cat.onLift = l;
@@ -1809,7 +2130,7 @@
             if (cat.yBottom < 30 && cat.x > cg.x - 320 && cg.albaX > cat.x + 34) cg.albaX -= 75 * dt;
             if (cat.yBottom < 30 && Math.abs((cat.x + cat.w) - cg.albaX) < 34) {
               state.won = true; state.endingStage = 1; state.endingTimer = 0;
-              save.completed[state.chIdx] = true; persistSave();
+              save.completed[state.chIdx] = true; awardChapterMedals(state.chIdx); persistSave();
               cat.vx = 0; cat.facing = 1; stopMoveInput();
               Audio.meow(); Audio.endingTheme();
               document.getElementById('controls').classList.add('hidden');
@@ -1825,19 +2146,61 @@
       }
     }
 
-    // 15. Hazards: Progressive Traps, Saws, Deep Water, Abyss
+    // 15. Hazards: Progressive Traps, Saws, Electric Arcs, Cover Carts, Searchlights, Rising Water & Lunar Gravity!
+    const dashInvuln = cat.dashTimer > 0;
     for (const tr of cur.traps) {
-      if (!tr.snapped && !tr.disarmed && boxOverlap(cat, { x: tr.x + P.trapInset, yBottom: tr.yBottom, w: tr.w - P.trapInset * 2, h: 11 })) {
+      if (!dashInvuln && !tr.snapped && !tr.disarmed && boxOverlap(cat, { x: tr.x + P.trapInset, yBottom: tr.yBottom, w: tr.w - P.trapInset * 2, h: 11 })) {
         tr.snapped = true; killCat(false); return;
       }
     }
     for (const s of cur.saws) {
       const bp = getSawPos(s);
-      if (Math.hypot((cat.x + cat.w*0.5) - bp.x, (cat.yBottom + cat.h*0.5) - bp.y) < s.r + P.sawHitPad) { killCat(false); return; }
+      if (!dashInvuln && Math.hypot((cat.x + cat.w*0.5) - bp.x, (cat.yBottom + cat.h*0.5) - bp.y) < s.r + P.sawHitPad) { killCat(false); return; }
       if (Math.random() < 0.22) spawnParticles(bp.x + (Math.random() - 0.5) * s.r * 0.6, bp.y - s.r * 0.55, 1, state.activeTheme === 'factory' ? 'rgba(255,212,135,0.85)' : 'rgba(255,255,255,0.72)', 85, 0.28);
     }
 
-    // 15b. NEW Limbo Signature Mechanic: Sweeping Searchlights (Shadow Stealth!)
+    // 15a. Electric Arcs / Broken Cables (Limbo-style cycling arcs — insulated by crates or crossed via jump/Shadow Dash!)
+    if (cur.electrics && cur.electrics.length) {
+      for (const el of cur.electrics) {
+        const period = (el.period || 3.2) * (P.spikePeriodMul || 1);
+        const cyc = ((state.time + (el.phase || 0)) % period) / period;
+        const insulated = cur.crates.some(c => boxOverlap(c, { x: el.x - 4, yBottom: el.y, w: el.w + 8, h: 26 }))
+          || (el.cutByPlate !== undefined && cur.plates.some(p => p.id === el.cutByPlate && p.pressed));
+        el.disabled = insulated;
+        el.warning = !insulated && cyc >= 0.46 && cyc < 0.66;
+        el.on = !insulated && cyc >= 0.66;
+        if (el.zapCd > 0) el.zapCd -= dt;
+        if (el.on) {
+          if (Math.random() < 0.36) spawnParticles(el.x + Math.random() * el.w, el.y + 8 + Math.random() * 14, 1, 'rgba(170,242,255,0.92)', 95, 0.24);
+          if (el.zapCd <= 0 && Math.abs((cat.x + cat.w * 0.5) - (el.x + el.w * 0.5)) < 250) {
+            el.zapCd = 0.42; Audio.zap();
+          }
+          if (!dashInvuln && boxOverlap(cat, { x: el.x + 5, yBottom: el.y, w: el.w - 10, h: 24 })) {
+            killCat(false); return;
+          }
+        } else if (el.warning && Math.random() < 0.16) {
+          spawnParticles(el.x + Math.random() * el.w, el.y + 6, 1, 'rgba(195,245,255,0.75)', 60, 0.18);
+        }
+      }
+    }
+
+    // 15b. Moving Shadow Cover Carts (INSIDE-style mobile shelter under sweeping searchlights!)
+    cat.inCover = false;
+    if (cur.coverCarts && cur.coverCarts.length) {
+      const catCxC = cat.x + cat.w * 0.5;
+      for (const cc of cur.coverCarts) {
+        const prevX = cc.x;
+        cc.x += cc.dir * (cc.speed || 54) * dt;
+        if (cc.x >= cc.maxX) { cc.x = cc.maxX; cc.dir = -1; }
+        else if (cc.x <= cc.minX) { cc.x = cc.minX; cc.dir = 1; }
+        cc.dx = cc.x - prevX;
+        if (catCxC > cc.x + 6 && catCxC < cc.x + cc.w - 6 && Math.abs(cat.yBottom - cc.y) < 20) {
+          cat.inCover = true;
+        }
+      }
+    }
+
+    // 15c. Sweeping Searchlights (Shadow Stealth — shielded by Cover Carts, Crates, Overhangs & Shadow Dash!)
     cat.inLight = false;
     if (cur.searchlights && cur.searchlights.length) {
       const catCx = cat.x + cat.w * 0.5, catCy = cat.yBottom + cat.h * 0.5;
@@ -1849,21 +2212,20 @@
         const reach = sl.len || 360;
         const halfSpread = (sl.spread || 0.16);
         let hit = false;
-        if (proj > 20 && proj < reach) {
+        if (!dashInvuln && !cat.inCover && proj > 20 && proj < reach) {
           const perp = Math.abs(vx * -dirY + vy * dirX);
           if (perp < proj * Math.tan(halfSpread)) {
-            // Check shadow cover: crates or overhanging solid ledges shield Noctis!
             let shielded = false;
             for (const c of cur.crates) {
               const ccx = c.x + c.w * 0.5;
-              if (catCy < c.yBottom + c.h + 10 && Math.abs(catCx - ccx) < c.w * 0.5 + 16 && (sl.ax - catCx) * (ccx - catCx) >= -14) {
-                shielded = true; break;
+              if (catCy < c.yBottom + c.h + 10 && Math.abs(catCx - ccx) < c.w * 0.5 + 18 && (sl.ax - catCx) * (ccx - catCx) >= -16) {
+                shielded = true; cat.inCover = true; break;
               }
             }
             if (!shielded) {
               for (const s2 of cur.solids) {
                 if (s2.h < 60 && s2.yBottom > cat.yBottom + cat.h && s2.yBottom < sl.ay && catCx > s2.x - 4 && catCx < s2.x + s2.w + 4) {
-                  shielded = true; break;
+                  shielded = true; cat.inCover = true; break;
                 }
               }
             }
@@ -1880,6 +2242,48 @@
       if (cat.lightExposure >= 1) { killCat(false); return; }
     } else {
       cat.lightExposure = Math.max(0, cat.lightExposure - dt * 1.45);
+    }
+
+    // 15d. Rising Dark Water Set-Piece (Urgent vertical escape climb!)
+    if (cur.risingWater && !cur.risingWater.done) {
+      const rw = cur.risingWater;
+      if (!rw.active && cat.x >= rw.triggerX && cat.x < rw.safeX) {
+        rw.active = true; rw.y = rw.startY;
+        state.shake = 7; Audio.rumble(); haptic(24);
+        showWhisper('⚠ ¡El agua negra sube! Escala hacia arriba');
+      }
+      if (rw.active) {
+        rw.y = Math.min(rw.maxY, rw.y + (rw.riseSpeed || 12) * dt);
+        if (Math.random() < 0.22) spawnRipple(state.camX + 40 + Math.random() * (VW - 80), rw.y);
+        if (cat.x >= rw.safeX && cat.yBottom >= rw.maxY + 8) {
+          rw.done = true; rw.active = false;
+          Audio.chime(); haptic(16);
+          showWhisper('✦ A salvo sobre la marea...');
+        } else if (cat.yBottom + 10 < rw.y && !dashInvuln) {
+          killCat(true); return;
+        }
+      }
+    }
+
+    // 15e. Lunar Gravity Switches (Limbo finale-style ceiling walk & gravity flip!)
+    if (cur.gravSwitches && cur.gravSwitches.length) {
+      const catCxG = cat.x + cat.w * 0.5, catCyG = cat.yBottom + cat.h * 0.5;
+      for (const gs of cur.gravSwitches) {
+        if (gs.cd > 0) gs.cd -= dt;
+        gs.pulse += dt * 3.2;
+        if (gs.cd <= 0 && cat.gravCd <= 0 && Math.hypot(catCxG - gs.x, catCyG - (gs.y + 18)) < 28) {
+          const nextDir = gs.targetDir !== undefined ? gs.targetDir : -cat.gravDir;
+          if (nextDir !== cat.gravDir) {
+            cat.gravDir = nextDir;
+            cat.gravCd = 0.42; gs.cd = 0.72;
+            cat.vy = 185 * cat.gravDir; cat.grounded = false;
+            state.shake = 6; Audio.gravFlip(); haptic(22);
+            spawnShockwave(gs.x, gs.y + 18, 54, 0.85);
+            spawnParticles(gs.x, gs.y + 18, 14, 'rgba(205,232,255,0.9)', 140, 0.42);
+            showWhisper(cat.gravDir === -1 ? '☾ Gravedad lunar invertida' : '☀ Gravedad restaurada');
+          }
+        }
+      }
     }
 
     for (const w of cur.waters) {
@@ -1902,32 +2306,52 @@
       }
     });
 
-    // 17. Level Exit Lantern
+    // 17. Level Exit Lantern + Chapter Medals Award!
     if (cur.def.exit) {
       const ex = cur.def.exit;
       if (Math.abs((cat.x + cat.w/2) - ex.x) < 38 && Math.abs(cat.yBottom - ex.y) < 56) {
-        save.completed[state.chIdx] = true; persistSave();
+        save.completed[state.chIdx] = true;
+        awardChapterMedals(state.chIdx);
+        persistSave();
         Audio.chime();
         state.transitioning = true; state.transTimer = 0.55;
         return;
       }
     }
 
-    // 18. Footsteps (Surface-Specific Particles!), Tail Spring Physics, Trail & Camera
+    // 18. Footsteps (Surface-Specific Particles!), Expressive Feline Look-At, Tail Spring, Trail & Cinematic Camera
     cat.squashX += (1 - cat.squashX) * Math.min(1, dt * 14);
     cat.squashY += (1 - cat.squashY) * Math.min(1, dt * 14);
-    const tailTarget = (-cat.vx * 0.0022) + (cat.grounded ? 0 : Math.max(-0.55, Math.min(0.55, -cat.vy * 0.0012)));
+    const tailTarget = (-cat.vx * 0.0022) + (cat.grounded ? 0 : Math.max(-0.55, Math.min(0.55, -cat.vy * 0.0012 * cat.gravDir)));
     cat.tailVel += (tailTarget - cat.tailAng) * 42 * dt;
     cat.tailVel *= Math.pow(0.08, dt);
     cat.tailAng = Math.max(-0.85, Math.min(0.85, cat.tailAng + cat.tailVel * dt));
 
-    if ((Math.abs(cat.vx) > 90 || Math.abs(cat.vy) > 140) && Math.random() < 0.36) {
-      if (state.catTrail.length > 10) state.catTrail.shift();
+    // Expressive ear pin-back when sprinting/dashing + gaze tracking toward closest threat or Alba!
+    const earTarget = cat.dashTimer > 0 ? 1.0 : (Math.abs(cat.vx) > 135 ? 0.65 : (cat.crouching ? 0.85 : 0));
+    cat.earBack += (earTarget - cat.earBack) * Math.min(1, dt * 10);
+    let lookTarget = 0, bestDist = 250;
+    const catCxL = cat.x + cat.w * 0.5, catCyL = cat.yBottom + cat.h * 0.6;
+    const checkLook = (tx, ty) => {
+      const dx = (tx - catCxL) * cat.facing, dy = ty - catCyL;
+      const d = Math.hypot(dx, dy);
+      if (d < bestDist && dx > -40) { bestDist = d; lookTarget = Math.max(-0.55, Math.min(0.55, Math.atan2(-dy, Math.max(24, dx)))); }
+    };
+    if (cur.albaSighting && !cur.albaSighting.fled) checkLook(cur.albaSighting.x, cur.albaSighting.y + 18);
+    if (cur.cage && Math.abs(cur.cage.x - catCxL) < 280) checkLook(cur.cage.x, cur.cage.y + 16);
+    cur.spiders.forEach(sp => checkLook(sp.x, sp.tipY));
+    cur.saws.forEach(s => { const p = getSawPos(s); checkLook(p.x, p.y); });
+    cur.boulders.forEach(b => { if (b.state !== 'hanging') checkLook(b.x, b.y); });
+    cur.electrics.forEach(el => { if (el.on || el.warning) checkLook(el.x + el.w * 0.5, el.y + 12); });
+    cat.lookAng += (lookTarget - cat.lookAng) * Math.min(1, dt * 8);
+
+    if ((Math.abs(cat.vx) > 90 || Math.abs(cat.vy) > 140 || cat.dashTimer > 0) && Math.random() < (cat.dashTimer > 0 ? 0.92 : 0.36)) {
+      if (state.catTrail.length > 16) state.catTrail.shift();
       state.catTrail.push({
         wx: cat.x + cat.w * 0.5 - cat.facing * 8 + (Math.random() - 0.5) * 6,
         y: cat.yBottom + 10 + (Math.random() - 0.5) * 6,
-        r: 3.5 + Math.random() * 3.5,
-        life: 0.28, maxLife: 0.28
+        r: (cat.dashTimer > 0 ? 6.5 : 3.5) + Math.random() * 3.5,
+        life: cat.dashTimer > 0 ? 0.34 : 0.28, maxLife: cat.dashTimer > 0 ? 0.34 : 0.28
       });
     }
     if (cat.grounded && Math.abs(cat.vx) > 20) {
@@ -1945,15 +2369,23 @@
             : 'rgba(195,212,198,0.40)';
           if (Math.random() < 0.65) spawnParticles(cat.x + cat.w/2 - cat.facing * 6, cat.yBottom + 2, 2, pCol, 42, 0.28);
         }
-        cat.stepTimer = cat.pushing ? 0.34 : 0.23;
+        cat.stepTimer = cat.pushing ? 0.34 : (cat.crouching ? 0.32 : 0.23);
       }
     }
 
-    const look = cat.facing * 26;
+    // Cinematic Look-Ahead + Dynamic Context Zoom (wider in chases/rising water, intimate near Alba!)
+    const look = cat.facing * 28 + Math.max(-24, Math.min(24, cat.vx * 0.12));
     const targetCamX = Math.max(0, Math.min(cur.def.worldW - VW, cat.x + cat.w * 0.5 + look - VW * 0.48));
     const targetCamY = Math.max(0, cat.yBottom - 45) * 0.68;
     state.camX += (targetCamX - state.camX) * Math.min(1, dt * 6.5);
     state.camY += (targetCamY - state.camY) * Math.min(1, dt * 5.2);
+
+    let tZoom = 1.0;
+    if ((cur.spiderChase && cur.spiderChase.active) || (cur.risingWater && cur.risingWater.active)) tZoom = 0.91;
+    else if (cur.albaSighting && !cur.albaSighting.fled && Math.abs(cat.x - cur.albaSighting.x) < 230) tZoom = 1.06;
+    else if (cur.cage && Math.abs(cat.x - cur.cage.x) < 240) tZoom = 1.05;
+    state.targetZoom = tZoom;
+    state.camZoom += (state.targetZoom - state.camZoom) * Math.min(1, dt * 2.6);
   }
 
   // =========================================================================
@@ -2093,6 +2525,17 @@
       else ctx.quadraticCurveTo(sx - 65, py - 12, sx, py + (i % 2 === 0 ? 16 : -6));
     }
     ctx.lineTo(VW + 40, VH); ctx.closePath(); ctx.fill();
+    if (state.lightning > 0.08) {
+      ctx.strokeStyle = `rgba(220,236,255,${Math.min(0.65, state.lightning * 0.72)})`;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < farHills.length; i++) {
+        const h = farHills[i], sx = h.x - state.camX * 0.11, py = GROUND_Y - h.h * 0.92;
+        if (i === 0) ctx.moveTo(sx, py);
+        else ctx.quadraticCurveTo(sx - 65, py - 12, sx, py + (i % 2 === 0 ? 16 : -6));
+      }
+      ctx.stroke();
+    }
   }
 
   function drawSnowPeaks() {
@@ -2462,22 +2905,30 @@
 
   function drawShadowCat(isReflection = false, reflectY = 0) {
     const cx = wxToSx(cat.x + cat.w * 0.5);
-    const feetY = isReflection ? reflectY : wyToSy(cat.yBottom);
+    const feetY = isReflection ? reflectY : (cat.gravDir === -1 ? wyToSy(cat.yBottom + cat.h) : wyToSy(cat.yBottom));
     const moving = cat.grounded && Math.abs(cat.vx) > 15;
-    const stride = moving ? Math.sin(cat.runPhase) * 7.8 : (!cat.grounded ? 5.5 : 0);
-    const bob = moving ? Math.abs(Math.sin(cat.runPhase)) * 2.2 : Math.sin(state.time * 2.2) * 0.8;
+    const stride = moving ? Math.sin(cat.runPhase) * (cat.crouching ? 5.2 : 7.8) : (!cat.grounded ? 5.5 : 0);
+    const bob = moving ? Math.abs(Math.sin(cat.runPhase)) * (cat.crouching ? 1.1 : 2.2) : Math.sin(state.time * 2.2) * 0.8;
 
-    if (!isReflection && countTotalShards() >= 15) {
-      stampGlow(cx, feetY - 14, 34, 0.24);
+    if (!isReflection && (countTotalShards() >= 15 || cat.dashTimer > 0)) {
+      stampGlow(cx, feetY - 14 * cat.gravDir, cat.dashTimer > 0 ? 48 : 34, cat.dashTimer > 0 ? 0.52 : 0.24, cat.dashTimer > 0 ? 'cyan' : 'white', cat.dashTimer > 0);
     }
 
     ctx.save(); ctx.translate(cx, feetY);
+    if (cat.reformTimer > 0 && !isReflection) {
+      const rf = 1 - cat.reformTimer / 0.28;
+      ctx.globalAlpha = 0.25 + rf * 0.75;
+    }
+    if (cat.dashTimer > 0 && !isReflection) {
+      ctx.globalAlpha = 0.62;
+    }
     if (isReflection) { ctx.scale(cat.facing * cat.squashX, -cat.squashY * 0.72); ctx.globalAlpha = 0.28; }
     else {
-      ctx.scale(cat.facing * cat.squashX, cat.squashY);
-      // Smooth dynamic rotation: cling to rope angle OR subtle acceleration/air lean
+      const cSx = cat.crouching ? 1.14 : (cat.dashTimer > 0 ? 1.28 : 1);
+      const cSy = cat.crouching ? 0.68 : (cat.dashTimer > 0 ? 0.78 : 1);
+      ctx.scale(cat.facing * cat.squashX * cSx, cat.squashY * cSy * cat.gravDir);
       const airTilt = cat.grounded ? (Math.max(-0.14, Math.min(0.14, cat.vx * 0.00055 * cat.facing)))
-        : (cat.onRope ? cat.ropeAngle * cat.facing : Math.max(-0.24, Math.min(0.24, -cat.vy * 0.00038)));
+        : (cat.onRope ? cat.ropeAngle * cat.facing : Math.max(-0.24, Math.min(0.24, -cat.vy * 0.00038 * cat.gravDir)));
       ctx.rotate(airTilt);
       if (cat.grounded) { ctx.fillStyle = 'rgba(0,0,0,0.52)'; ctx.beginPath(); ctx.ellipse(0, 0.5, 16, 2.8, 0, 0, Math.PI * 2); ctx.fill(); }
     }
@@ -2491,22 +2942,20 @@
     ctx.bezierCurveTo(-20 - tailBend * 0.35, -14 - bob, -23 - tailBend * 0.75, -26 - bob + tailWag * 0.5, -17 + tailWag * 0.6 - tailBend, -32 - bob + Math.abs(tailBend) * 0.25);
     ctx.stroke();
 
-    // 3 distinct mid-air Limbo poses: rising (stretched), apex (tucked), falling (braced)
+    // Distinct Limbo poses: rope, wall-slide, rising, apex, falling, pushing, crouch/run
     ctx.beginPath();
-    if (cat.onRope) {
+    if (cat.onRope || cat.wallSlide !== 0) {
       ctx.moveTo(-8, -9 - bob); ctx.lineTo(-10, -2); ctx.moveTo(-4, -9 - bob); ctx.lineTo(-2, -1);
       ctx.moveTo(6, -12 - bob); ctx.lineTo(12, -24 - bob); ctx.moveTo(8, -11 - bob); ctx.lineTo(10, -22 - bob);
     } else if (!cat.grounded) {
-      if (cat.vy > 140) {
-        // Rising leap: front paws forward, back legs stretched back
+      const upVel = cat.vy * cat.gravDir;
+      if (upVel > 140) {
         ctx.moveTo(-8, -9 - bob); ctx.lineTo(-14, 1); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-9, 2);
         ctx.moveTo(6, -9 - bob); ctx.lineTo(13, -5); ctx.moveTo(9, -9 - bob); ctx.lineTo(15, -3);
-      } else if (cat.vy < -140) {
-        // Falling brace: paws angled down ready to land
+      } else if (upVel < -140) {
         ctx.moveTo(-8, -9 - bob); ctx.lineTo(-10, 3); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-6, 4);
         ctx.moveTo(6, -9 - bob); ctx.lineTo(9, 4); ctx.moveTo(9, -9 - bob); ctx.lineTo(12, 3);
       } else {
-        // Apex tucked
         ctx.moveTo(-8, -9 - bob); ctx.lineTo(-6, -2); ctx.moveTo(-5, -9 - bob); ctx.lineTo(-2, -1);
         ctx.moveTo(6, -9 - bob); ctx.lineTo(9, -2); ctx.moveTo(9, -9 - bob); ctx.lineTo(11, -3);
       }
@@ -2520,33 +2969,135 @@
     ctx.stroke();
 
     ctx.beginPath(); ctx.ellipse(-1, -12 - bob, 12.8, 7.0, cat.pushing ? -0.15 : (moving ? 0.06 : 0), 0, Math.PI * 2); ctx.fill();
+
+    // Subtle glowing shadow-collar indicator when Shadow Dash is ready!
+    if (!isReflection && cat.dashCd <= 0.02) {
+      ctx.strokeStyle = cat.gravDir === -1 ? 'rgba(185,220,255,0.62)' : 'rgba(220,238,255,0.42)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(4, -15 - bob); ctx.lineTo(8, -11 - bob); ctx.stroke();
+    }
+
+    // Expressive Head: tracks threats / Alba + pins ears back at sprint!
     const hx = 10, hy = -19 - bob;
-    ctx.beginPath(); ctx.ellipse(hx, hy, 8.4, 7.3, 0, 0, Math.PI * 2); ctx.fill();
-    const tw = cat.earTwitch * 2.4 + (moving ? 1.8 : 0);
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(cat.lookAng * 0.32);
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.ellipse(0, 0, 8.4, 7.3, 0, 0, Math.PI * 2); ctx.fill();
+    const tw = cat.earTwitch * 2.4 + (moving ? 1.4 : 0) + cat.earBack * 3.6;
     ctx.beginPath();
-    ctx.moveTo(hx - 6, hy - 4); ctx.lineTo(hx - 8 - tw, hy - 14.5); ctx.lineTo(hx - 1, hy - 6);
-    ctx.moveTo(hx + 0.5, hy - 6); ctx.lineTo(hx + 4 + tw * 0.5, hy - 15); ctx.lineTo(hx + 6.5, hy - 4); ctx.closePath(); ctx.fill();
+    ctx.moveTo(-6, -4); ctx.lineTo(-8 - tw, -14.5 + cat.earBack * 3.5); ctx.lineTo(-1, -6);
+    ctx.moveTo(0.5, -6); ctx.lineTo(4 - cat.earBack * 4.5 + tw * 0.25, -15 + cat.earBack * 3.5); ctx.lineTo(6.5, -4); ctx.closePath(); ctx.fill();
 
     if (!isReflection) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(hx, hy, 8.4, -Math.PI * 0.72, -Math.PI * 0.08); ctx.stroke();
+      ctx.strokeStyle = cat.inCover ? 'rgba(140,180,210,0.22)' : 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, 8.4, -Math.PI * 0.72, -Math.PI * 0.08); ctx.stroke();
     }
     if (!cat.blink) {
-      if (!isReflection) ctx.drawImage(glowSprite, hx - 7, hy - 11, 22, 22);
-      ctx.fillStyle = cat.inLight ? '#fff2b8' : '#ffffff';
-      ctx.beginPath(); ctx.ellipse(hx + 1.8, hy - 0.8, 1.8, 2.35, -0.1, 0, Math.PI * 2); ctx.ellipse(hx + 5.7, hy - 0.8, 1.6, 2.25, 0.1, 0, Math.PI * 2); ctx.fill();
+      const lookY = Math.sin(cat.lookAng) * 1.4;
+      if (!isReflection) ctx.drawImage(glowSprite, -7, -11 + lookY, 22, 22);
+      ctx.fillStyle = cat.dashTimer > 0 ? '#a8f0ff' : (cat.inLight ? '#fff2b8' : (cat.inCover ? '#b8d8ee' : '#ffffff'));
+      ctx.beginPath();
+      ctx.ellipse(1.8, -0.8 + lookY, 1.8, cat.crouching ? 1.7 : 2.35, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(5.7, -0.8 + lookY, 1.6, cat.crouching ? 1.6 : 2.25, 0.1, 0, Math.PI * 2);
+      ctx.fill();
     }
+    ctx.restore();
     ctx.restore();
 
     // Limbo Searchlight Exposure Ring (diegetic stealth meter around Noctis!)
     if (!isReflection && cat.lightExposure > 0.02) {
       ctx.save();
       ctx.strokeStyle = 'rgba(255,246,195,0.28)'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.arc(cx, feetY - 14, 24, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, feetY - 14 * cat.gravDir, 24, 0, Math.PI * 2); ctx.stroke();
       ctx.strokeStyle = cat.lightExposure > 0.65 ? '#ffe899' : '#fff8dc'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(cx, feetY - 14, 24, -Math.PI * 0.5, -Math.PI * 0.5 + cat.lightExposure * Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, feetY - 14 * cat.gravDir, 24, -Math.PI * 0.5, -Math.PI * 0.5 + cat.lightExposure * Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
+  }
+
+  // Real-Time 1/4-Resolution Dynamic Lightmap (60fps, zero per-frame allocations!)
+  function renderDynamicLightmap(th) {
+    const lw = lightCanvas.width, lh = lightCanvas.height;
+    const inv = 1 / LIGHT_DIV;
+    let dark = th === 'cave' ? 0.56
+      : th === 'spider' ? 0.48
+      : th === 'storm' ? Math.max(0.04, 0.40 - state.lightning * 0.40)
+      : th === 'factory' ? 0.36
+      : th === 'rain' ? 0.30
+      : th === 'forest' ? 0.25
+      : th === 'sanctuary' ? Math.max(0.04, 0.28 * (1 - state.eclipseClear * 0.85))
+      : 0.19; // snow
+    if (dark <= 0.03) return;
+
+    lightCtx.globalCompositeOperation = 'source-over';
+    lightCtx.clearRect(0, 0, lw, lh);
+    const fillCol = th === 'cave' ? `rgba(2,7,14,${dark})`
+      : th === 'factory' ? `rgba(10,6,3,${dark})`
+      : th === 'spider' ? `rgba(5,3,10,${dark})`
+      : `rgba(3,5,10,${dark})`;
+    lightCtx.fillStyle = fillCol;
+    lightCtx.fillRect(0, 0, lw, lh);
+
+    lightCtx.globalCompositeOperation = 'destination-out';
+    const punch = (sx, sy, rad, a = 1) => {
+      if (sx + rad < -20 || sx - rad > VW + 20 || sy + rad < -20 || sy - rad > VH + 20) return;
+      const r = rad * inv;
+      lightCtx.globalAlpha = a;
+      lightCtx.drawImage(glowSprite, sx * inv - r, sy * inv - r, r * 2, r * 2);
+    };
+
+    // Moon ambient cut at top sky (non-cave)
+    if (th !== 'cave') {
+      const moonX = VW * 0.66 - state.camX * 0.022, moonY = GROUND_Y * 0.28;
+      punch(moonX, moonY, 210, 0.72);
+    }
+    // Noctis glowing eyes & aura
+    if (!state.dead) {
+      const nR = (th === 'cave' || th === 'spider') ? 105 : 82;
+      punch(wxToSx(cat.x + cat.w * 0.5 + cat.facing * 8), wyToSy(cat.yBottom + cat.h * 0.65), cat.dashTimer > 0 ? nR * 1.35 : nR, 0.92);
+    }
+    // Checkpoints
+    cur.checkpoints.forEach(cp => {
+      punch(wxToSx(cp.x), wyToSy(cp.y + 42), cp.lit ? 132 : 60, cp.lit ? 0.96 : 0.52);
+    });
+    // Shards
+    cur.shards.forEach(sh => {
+      if (!sh.collected) punch(wxToSx(sh.x), wyToSy(sh.y), 68, 0.85);
+    });
+    // Wisps
+    cur.wisps.forEach(w => punch(wxToSx(w.wx), wyToSy(w.wy), 64, 0.82));
+    // Exit Shrine / Alba / Finale Cage
+    if (cur.def.exit) punch(wxToSx(cur.def.exit.x), wyToSy(cur.def.exit.y + 44), 148, 0.98);
+    if (cur.albaSighting && !cur.albaSighting.fled) punch(wxToSx(cur.albaSighting.x), wyToSy(cur.albaSighting.y + 18), 110, 0.9);
+    if (cur.cage) punch(wxToSx(cur.cage.albaX), wyToSy(cur.cage.albaY + 22), 155, 0.98);
+    // Electric Arcs (bright cyan-white cutout when active!)
+    cur.electrics.forEach(el => {
+      if (!el.disabled && (el.on || el.warning)) punch(wxToSx(el.x + el.w * 0.5), wyToSy(el.y + 12), el.on ? 118 : 66, el.on ? 0.98 : 0.55);
+    });
+    // Lunar Gravity Switches
+    cur.gravSwitches.forEach(gs => punch(wxToSx(gs.x), wyToSy(gs.y + 20), 76, 0.85));
+    // Sweeping Searchlight Cones punch real shafts through darkness!
+    cur.searchlights.forEach(sl => {
+      const sx = wxToSx(sl.ax), sy = wyToSy(sl.ay);
+      if (sx < -340 || sx > VW + 340) return;
+      const x1 = sx + Math.sin(sl.curAng - sl.spread) * sl.len;
+      const y1 = sy + Math.cos(sl.curAng - sl.spread) * sl.len;
+      const x2 = sx + Math.sin(sl.curAng + sl.spread) * sl.len;
+      const y2 = sy + Math.cos(sl.curAng + sl.spread) * sl.len;
+      lightCtx.globalAlpha = 0.88;
+      lightCtx.fillStyle = '#ffffff';
+      lightCtx.beginPath();
+      lightCtx.moveTo(sx * inv, sy * inv);
+      lightCtx.lineTo(x1 * inv, y1 * inv);
+      lightCtx.lineTo(x2 * inv, y2 * inv);
+      lightCtx.closePath();
+      lightCtx.fill();
+    });
+
+    lightCtx.globalAlpha = 1;
+    lightCtx.globalCompositeOperation = 'source-over';
+    ctx.drawImage(lightCanvas, 0, 0, VW, VH);
   }
 
   function draw() {
@@ -2566,6 +3117,13 @@
     ctx.translate(frameOffX + shX, shY);
     ctx.scale(scale, scale);
     ctx.beginPath(); ctx.rect(0, 0, VW, VH); ctx.clip();
+
+    // Cinematic Dynamic Camera Zoom around focal point
+    if (Math.abs(state.camZoom - 1) > 0.002) {
+      ctx.translate(VW * 0.5, GROUND_Y * 0.72);
+      ctx.scale(state.camZoom, state.camZoom);
+      ctx.translate(-VW * 0.5, -GROUND_Y * 0.72);
+    }
 
     // 1. Baked Sky + Horizon Mist
     ctx.drawImage(skyCache, 0, 0);
@@ -3684,6 +4242,95 @@
       }
     });
 
+    // Moving Shadow Cover Carts (INSIDE-style mobile shelter under sweeping searchlights!)
+    if (cur.coverCarts && cur.coverCarts.length) {
+      cur.coverCarts.forEach(cc => {
+        const sx = wxToSx(cc.x), sy = wyToSy(cc.y);
+        if (sx + cc.w < -40 || sx > VW + 40) return;
+        const rMin = wxToSx(cc.minX), rMax = wxToSx(cc.maxX + cc.w);
+        // Steel track rail
+        ctx.strokeStyle = 'rgba(180,195,210,0.22)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(rMin, sy - 1); ctx.lineTo(rMax, sy - 1); ctx.stroke();
+        // Dark shadow interior veil (visual cue of stealth cover!)
+        ctx.fillStyle = cat.inCover ? 'rgba(8,14,22,0.52)' : 'rgba(6,8,12,0.34)';
+        ctx.fillRect(sx + 4, sy - cc.h + 10, cc.w - 8, cc.h - 14);
+        // Iron uprights + riveted canopy roof
+        ctx.fillStyle = '#090b0f';
+        ctx.fillRect(sx + 2, sy - cc.h + 8, 5, cc.h - 12);
+        ctx.fillRect(sx + cc.w - 7, sy - cc.h + 8, 5, cc.h - 12);
+        ctx.fillRect(sx - 4, sy - cc.h, cc.w + 8, 10);
+        ctx.strokeStyle = 'rgba(215,228,242,0.42)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(sx - 4, sy - cc.h); ctx.lineTo(sx + cc.w + 4, sy - cc.h); ctx.stroke();
+        // Rolling wheels
+        ctx.fillStyle = '#12161e'; ctx.strokeStyle = 'rgba(220,230,242,0.48)'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(sx + 12, sy - 4, 5, 0, Math.PI * 2); ctx.arc(sx + cc.w - 12, sy - 4, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+    }
+
+    // Broken Electric Arc Rails (Limbo-style cyan crackling arcs!)
+    if (cur.electrics && cur.electrics.length) {
+      cur.electrics.forEach(el => {
+        const sx = wxToSx(el.x), sy = wyToSy(el.y);
+        if (sx + el.w < -40 || sx > VW + 40) return;
+        // Twin riveted iron ceramic insulators
+        ctx.fillStyle = '#080a0e';
+        ctx.fillRect(sx - 4, sy - 18, 9, 18);
+        ctx.fillRect(sx + el.w - 5, sy - 18, 9, 18);
+        ctx.strokeStyle = el.disabled ? 'rgba(130,145,160,0.28)' : 'rgba(175,235,255,0.58)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(sx - 4, sy - 12); ctx.lineTo(sx + 5, sy - 12);
+        ctx.moveTo(sx + el.w - 5, sy - 12); ctx.lineTo(sx + el.w + 4, sy - 12);
+        ctx.stroke();
+        if (!el.disabled && el.on) {
+          stampGlow(sx + el.w * 0.5, sy - 11, el.w * 0.95, 0.58, 'cyan', true);
+          ctx.strokeStyle = 'rgba(110,225,255,0.68)'; ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          const segs = 7;
+          ctx.moveTo(sx + 3, sy - 12);
+          for (let k = 1; k < segs; k++) {
+            const j = Math.sin(state.time * 48 + k * 2.9 + el.x) * 7;
+            ctx.lineTo(sx + 3 + ((el.w - 6) * k) / segs, sy - 12 + j);
+          }
+          ctx.lineTo(sx + el.w - 3, sy - 12); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+          ctx.stroke();
+        } else if (!el.disabled && el.warning) {
+          stampGlow(sx + el.w * 0.5, sy - 11, 28, 0.28, 'cyan', true);
+          ctx.strokeStyle = 'rgba(175,240,255,0.65)'; ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          const p = (Math.sin(state.time * 32) > 0) ? 1 : -1;
+          ctx.moveTo(sx + 3, sy - 12); ctx.lineTo(sx + 12, sy - 12 + p * 4);
+          ctx.moveTo(sx + el.w - 3, sy - 12); ctx.lineTo(sx + el.w - 12, sy - 12 - p * 4);
+          ctx.stroke();
+        }
+      });
+    }
+
+    // Lunar Gravity Switches (Floating silver crescent sigils!)
+    if (cur.gravSwitches && cur.gravSwitches.length) {
+      cur.gravSwitches.forEach(gs => {
+        const sx = wxToSx(gs.x), sy = wyToSy(gs.y + 18 + Math.sin(gs.pulse) * 3.5);
+        if (sx < -50 || sx > VW + 50) return;
+        stampGlow(sx, sy, 48, 0.48, 'cyan', true);
+        // Rotating orbital ring
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(state.time * 1.4);
+        ctx.strokeStyle = 'rgba(205,235,255,0.62)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 1.5); ctx.stroke();
+        ctx.restore();
+        // Crescent Moon Sigil + Up/Down chevron
+        ctx.fillStyle = '#edf6ff';
+        ctx.beginPath(); ctx.arc(sx, sy, 7.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#080c14';
+        ctx.beginPath(); ctx.arc(sx + 3.2, sy - 1.5, 6.2, 0, Math.PI * 2); ctx.fill();
+        const arrowDir = (gs.targetDir !== undefined ? gs.targetDir : -cat.gravDir) === -1 ? -1 : 1;
+        ctx.strokeStyle = 'rgba(225,244,255,0.88)'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(sx - 5, sy + arrowDir * 19); ctx.lineTo(sx, sy + arrowDir * 24); ctx.lineTo(sx + 5, sy + arrowDir * 19);
+        ctx.stroke();
+      });
+    }
+
     // Noctis Shadow-Wisp Motion Trail
     if (state.catTrail.length) {
       ctx.fillStyle = '#050505';
@@ -3698,6 +4345,26 @@
 
     // Shadow Cat Noctis!
     if (!state.dead) drawShadowCat(false, 0);
+
+    // Rising Dark Water Set-Piece (Ominous ink tide with ghostly silver crest!)
+    if (cur.risingWater && cur.risingWater.active) {
+      const wy = wyToSy(cur.risingWater.y);
+      ctx.fillStyle = 'rgba(3,7,14,0.88)';
+      ctx.beginPath();
+      ctx.moveTo(-20, VH + 40);
+      for (let x = -20; x <= VW + 20; x += 24) {
+        const wave = Math.sin(state.time * 4.2 + (x + state.camX) * 0.032) * 3.5;
+        ctx.lineTo(x, wy + wave);
+      }
+      ctx.lineTo(VW + 20, VH + 40); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(210,235,255,0.62)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = -20; x <= VW + 20; x += 24) {
+        const wave = Math.sin(state.time * 4.2 + (x + state.camX) * 0.032) * 3.5;
+        if (x === -20) ctx.moveTo(x, wy + wave); else ctx.lineTo(x, wy + wave);
+      }
+      ctx.stroke();
+    }
 
     // Impact & Activation Shockwave Rings
     if (state.shockwaves.length) {
@@ -3730,9 +4397,9 @@
       }
     }
 
-    // Batched Weather Overlays
+    // Batched Weather Overlays + Platform Rain Splashes + Wind Gust Streaks
     if (th === 'rain' || th === 'storm') {
-      const slant = th === 'storm' ? 0.34 : 0.22;
+      const slant = (th === 'storm' ? 0.34 : 0.22) + Math.abs(state.windForce) * 0.0055;
       ctx.strokeStyle = th === 'storm' ? 'rgba(225,238,255,0.44)' : 'rgba(215,230,248,0.32)';
       ctx.lineWidth = th === 'storm' ? 1.35 : 1.1;
       ctx.beginPath();
@@ -3741,6 +4408,20 @@
         ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - r.len * slant, r.y + r.len);
       }
       ctx.stroke();
+      if (state.rainSplashes.length) {
+        ctx.strokeStyle = 'rgba(225,240,255,0.52)';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        for (let i = 0; i < state.rainSplashes.length; i++) {
+          const sp = state.rainSplashes[i];
+          const p = 1 - sp.life / sp.maxLife;
+          const sx = wxToSx(sp.wx), sy = wyToSy(sp.y);
+          const dx = sp.spread * p, dy = Math.sin(p * Math.PI) * 5.5;
+          ctx.moveTo(sx, sy); ctx.lineTo(sx - dx, sy - dy);
+          ctx.moveTo(sx, sy); ctx.lineTo(sx + dx, sy - dy);
+        }
+        ctx.stroke();
+      }
     } else if (th === 'snow') {
       ctx.fillStyle = 'rgba(242,250,255,0.88)';
       ctx.beginPath();
@@ -3749,6 +4430,21 @@
         ctx.moveTo(s.x + s.r, s.y); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
       }
       ctx.fill();
+    }
+
+    // Dynamic Wind Gust Streaks when Storm / Snow gusts blow!
+    if (Math.abs(state.windForce) > 14) {
+      const wa = Math.min(0.45, Math.abs(state.windForce) * 0.0055);
+      ctx.strokeStyle = th === 'snow' ? `rgba(228,244,255,${wa})` : `rgba(200,224,248,${wa})`;
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const wy = 90 + ((k * 73 + Math.floor(state.time * 40)) % Math.max(120, GROUND_Y - 40));
+        const wx = VW - (((state.time * 420 + k * 143) % (VW + 160)) - 80);
+        const len = 36 + (k % 3) * 22;
+        ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx - len * 0.5, wy - 4, wx - len, wy + 2);
+      }
+      ctx.stroke();
     }
 
     ctx.fillStyle = 'rgba(250,250,250,0.34)';
@@ -3761,6 +4457,17 @@
 
     // 2.5D All-Biome Foreground Parallax Layer (1.38x)
     drawForegroundParallax(th);
+
+    // Real-Time 1/4-Res Dynamic Lightmap (lanterns, Noctis eyes, searchlights & electric arcs cut the dark!)
+    renderDynamicLightmap(th);
+
+    // Undo dynamic zoom before screen-space vignette, film grain & flashes
+    if (Math.abs(state.camZoom - 1) > 0.002) {
+      ctx.translate(VW * 0.5, GROUND_Y * 0.72);
+      ctx.scale(1 / state.camZoom, 1 / state.camZoom);
+      ctx.translate(-VW * 0.5, -GROUND_Y * 0.72);
+    }
+
     ctx.drawImage(vigCache, 0, 0);
 
     // Subtle Limbo Cinema Film Grain (pre-rendered sprite, zero per-frame allocations!)

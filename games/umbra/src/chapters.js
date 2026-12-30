@@ -406,6 +406,12 @@ const CHAPTERS = [
       { x: 2945, yBottom: 0, w: 34, h: 12 },
       { x: 4110, yBottom: 0, w: 34, h: 12 }
     ],
+    electrics: [
+      { x: 815, y: 0, w: 68, period: 3.3, phase: 0.4 }
+    ],
+    coverCarts: [
+      { minX: 4165, maxX: 4330, y: 0, w: 74, h: 66, speed: 52 }
+    ],
     boulders: [], waters: [], bridges: [], springs: [], icicles: [], spiders: [],
     searchlights: [
       { ax: 4320, ay: 300, len: 330, spread: 0.18, maxAng: 0.52, speed: 0.72, phase: 0.6 }
@@ -621,6 +627,12 @@ const CHAPTERS = [
       { x: 3720, yBottom: 64, w: 34, h: 12 },
       { x: 4145, yBottom: 64, w: 34, h: 12 }
     ],
+    electrics: [
+      { x: 4915, y: 64, w: 64, period: 3.1, phase: 0.4 }
+    ],
+    coverCarts: [
+      { minX: 4490, maxX: 4720, y: 64, w: 74, h: 66, speed: 56 }
+    ],
     crates: [], waters: [], bridges: [], lifts: [], vents: [], springs: [], icicles: [], spiders: [],
     searchlights: [
       { ax: 3490, ay: 360, len: 330, spread: 0.18, maxAng: 0.52, speed: 0.84, phase: 0.3 },
@@ -734,6 +746,10 @@ const CHAPTERS = [
       { x: 3110, yBottom: 148, w: 34, h: 12 },
       { x: 5195, yBottom: 268, w: 34, h: 12 }
     ],
+    electrics: [
+      { x: 2995, y: 148, w: 62, period: 3.0, phase: 0.5 }
+    ],
+    risingWater: { triggerX: 1120, safeX: 1860, startY: -34, maxY: 116, riseSpeed: 10.5 },
     boulders: [], waters: [], bridges: [], hLifts: [], levers: [],
     searchlights: [
       { ax: 4460, ay: 560, len: 330, spread: 0.18, maxAng: 0.48, speed: 0.78, phase: 0.4 }
@@ -788,6 +804,7 @@ const CHAPTERS = [
       { x: 1740, yBottom: -300, w: 2820, h: 300 }, // Crusher -> Stage 2 Cave at 1960 -> Boulder -> Vent -> Stage 3 Storm at 3920!
       // STAGE 2: Cave Shard Ledge
       { x: 3465, yBottom: 144,  w: 130,  h: 20 },  // top=164 (vent at 3350!)
+      { x: 4040, yBottom: 158,  w: 220,  h: 22 },  // Stage 3 Lunar Gravity ceiling deck above crusher!
       // STAGE 3: Storm Escape Canyon (4560..4980) crossed by Twin Swinging Decks!
       { x: 4980, yBottom: -300, w: 880,  h: 300 }, // Saw + spider + trap + Alba sighting + Exit!
       { x: 5860, yBottom: -300, w: 80,   h: 900 }
@@ -846,6 +863,10 @@ const CHAPTERS = [
       { x: 1365, yBottom: 0, w: 34, h: 12 },
       { x: 5475, yBottom: 0, w: 34, h: 12 }
     ],
+    gravSwitches: [
+      { x: 4050, y: 0,   targetDir: -1 },
+      { x: 4240, y: 120, targetDir: 1 }
+    ],
     crates: [], waters: [], lifts: [], hLifts: [], springs: [], plates: [], gates: [],
     searchlights: [
       { ax: 2340, ay: 310, len: 320, spread: 0.18, maxAng: 0.52, speed: 0.85, phase: 0.5 }
@@ -893,6 +914,7 @@ const CHAPTERS = [
       { x: 0,    yBottom: -300, w: 920,  h: 300 }, // Crusher + trap + twin spaced saws
       // Lunar chasm 920..1340 (420px) crossed by Twin Swinging Decks!
       { x: 1340, yBottom: -300, w: 1960, h: 300 }, // Clean fast boulder -> Stage 2 Iron Bastion at 1980 -> Drop-crate -> CP2 at 3150!
+      { x: 2080, yBottom: 160,  w: 225,  h: 22 },  // Stage 2 Lunar Gravity ceiling deck above spikes & crusher!
       { x: 2475, yBottom: 126,  w: 225,  h: 22 },  // Drop-crate balcony top=148 (ends at 2700 right over plate!)
       // Bastion chasm 3300..3740 (440px) crossed by Horizontal Cable Gondola!
       { x: 3740, yBottom: -300, w: 955,  h: 300 }, // Spider + Enters Stage 3 Frozen Lunar Sea at 3980!
@@ -954,6 +976,16 @@ const CHAPTERS = [
       { x: 3205, yBottom: 0, w: 34, h: 12 },
       { x: 4365, yBottom: 0, w: 34, h: 12 }
     ],
+    electrics: [
+      { x: 2955, y: 0, w: 60, period: 2.9, phase: 0.3 }
+    ],
+    coverCarts: [
+      { minX: 4510, maxX: 4655, y: 0, w: 74, h: 66, speed: 48 }
+    ],
+    gravSwitches: [
+      { x: 2090, y: 0,   targetDir: -1 },
+      { x: 2290, y: 122, targetDir: 1 }
+    ],
     bridges: [], levers: [], springs: [],
     searchlights: [
       { ax: 1660, ay: 310, len: 320, spread: 0.18, maxAng: 0.50, speed: 0.84, phase: 0.2 },
@@ -1007,6 +1039,7 @@ const CHAPTERS = [
       // STAGE 2: Summit Storm Gondola (2420..2860) + Swinging Decks (3340..3740)
       { x: 2860, yBottom: -300, w: 480,  h: 300 }, // Spikes + trap + CP2 at 3120 + fast crusher
       { x: 3740, yBottom: -300, w: 2140, h: 300 }, // Crusher -> Stage 3 Eclipse Sanctuary at 3920 -> Final Gauntlet -> Lift -> Alba!
+      { x: 4045, yBottom: 162,  w: 240,  h: 22 },  // Sanctuary Lunar Gravity ceiling arch above spikes & crusher!
       { x: 4630, yBottom: 126,  w: 280,  h: 22 },  // Eclipse Release Balcony top=148
       { x: 5880, yBottom: -300, w: 80,   h: 900 }
     ],
@@ -1062,6 +1095,13 @@ const CHAPTERS = [
     ],
     traps: [
       { x: 3040, yBottom: 0, w: 34, h: 12 }
+    ],
+    electrics: [
+      { x: 3882, y: 0, w: 58, period: 2.8, phase: 0.4 }
+    ],
+    gravSwitches: [
+      { x: 4050, y: 0,   targetDir: -1 },
+      { x: 4265, y: 124, targetDir: 1 }
     ],
     waters: [], vents: [], springs: [], gates: [],
     searchlights: [

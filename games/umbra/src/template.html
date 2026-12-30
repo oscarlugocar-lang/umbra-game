@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#050505" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23050505'/%3E%3Cpath d='M16 28 L20 14 L28 24 L36 24 L44 14 L48 28 Q48 46 32 46 Q16 46 16 28Z' fill='%23181818'/%3E%3Ccircle cx='25' cy='32' r='3.5' fill='%23fff'/%3E%3Ccircle cx='39' cy='32' r='3.5' fill='%23fff'/%3E%3C/svg%3E" />
-<title>UMBRA v18 — El Gato de Sombras</title>
+<title>UMBRA v21 — El Gato de Sombras</title>
 <style>
   * {
     box-sizing: border-box; margin: 0; padding: 0;
@@ -137,6 +137,17 @@
   }
   .ch-row .meta { font-size: 9px; font-weight: 400; color: rgba(225,225,225,0.58); white-space: nowrap; }
   .ch-row .diff-stars { letter-spacing: 0.04em; color: rgba(255,255,255,0.78); margin-right: 3px; }
+  .ch-medals { display: flex; gap: 6px; align-items: center; margin-top: 1px; }
+  .medal {
+    font-size: 8.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 2px 6px; border-radius: 999px;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(210,210,210,0.34);
+  }
+  .medal.earned {
+    background: rgba(255,244,200,0.14); border-color: rgba(255,235,175,0.55);
+    color: rgba(255,248,225,0.96);
+  }
   .ch-stages {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
   }
@@ -148,6 +159,43 @@
   }
   .st-btn.active {
     background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.55); color: #fff; font-weight: 600;
+  }
+
+  /* Shadow Diary (Diario de Sombras) Modal */
+  .diary-modal {
+    position: fixed; inset: 0; z-index: 48;
+    display: none; align-items: center; justify-content: center; padding: 20px;
+    background: rgba(3,4,7,0.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .diary-modal.open { display: flex; }
+  .diary-sheet {
+    width: min(380px, 100%); max-height: 76vh;
+    background: rgba(11,13,18,0.96); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.95);
+  }
+  .diary-head {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 8px;
+  }
+  .diary-title { font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: #f6f6f6; }
+  .diary-sub { font-size: 9.5px; color: rgba(215,225,235,0.58); letter-spacing: 0.08em; margin-top: 2px; }
+  .diary-list {
+    overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.22) transparent;
+    display: flex; flex-direction: column; gap: 8px; padding-right: 4px;
+  }
+  .diary-entry {
+    padding: 9px 10px; border-radius: 10px;
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.09);
+  }
+  .diary-entry.locked { opacity: 0.42; }
+  .diary-entry-head {
+    display: flex; justify-content: space-between; font-size: 9.5px;
+    letter-spacing: 0.14em; text-transform: uppercase; color: rgba(245,245,245,0.88); margin-bottom: 4px;
+  }
+  .diary-entry-text {
+    font-size: 11px; font-style: italic; line-height: 1.5; color: rgba(232,236,242,0.8);
   }
 
   /* Chapter & Stage Transition Banners */
@@ -184,11 +232,11 @@
   }
   .whisper-box.show { opacity: 1; }
 
-  /* Underground Mobile Controls */
+  /* Translucent Floating Mobile Controls */
   .controls {
     position: fixed; bottom: max(18px, env(safe-area-inset-bottom, 18px));
-    left: 16px; right: 16px; max-width: 496px; margin: 0 auto;
-    display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+    left: 14px; right: 14px; max-width: 496px; margin: 0 auto;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
     z-index: 25; pointer-events: none;
     transition: opacity 0.7s ease;
   }
@@ -196,23 +244,35 @@
   .move-pad {
     position: relative;
     pointer-events: auto;
-    width: 178px; height: 76px; border-radius: 18px;
-    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2);
-    box-shadow: 0 6px 24px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12);
+    width: 164px; height: 74px; border-radius: 22px;
+    background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.18);
+    box-shadow: 0 8px 26px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.12);
     display: grid; grid-template-columns: 1fr 1fr;
     overflow: visible; touch-action: none;
   }
-  .move-pad::before { content: ''; position: absolute; inset: -14px; }
+  .move-pad::before { content: ''; position: absolute; inset: -16px; }
+  .move-knob {
+    position: absolute; top: 50%; left: 50%; width: 32px; height: 32px;
+    margin: -16px 0 0 -16px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.38), rgba(255,255,255,0.08));
+    border: 1px solid rgba(255,255,255,0.45);
+    pointer-events: none; opacity: 0; transform: translateX(0) scale(0.85);
+    transition: opacity 0.12s, transform 0.08s;
+  }
+  .move-knob.show { opacity: 1; }
   .move-half {
     display: flex; align-items: center; justify-content: center;
-    font-size: 20px; color: rgba(240,240,240,0.82); pointer-events: none;
+    font-size: 18px; color: rgba(240,240,240,0.72); pointer-events: none;
   }
-  .move-half:first-child { border-right: 1px solid rgba(255,255,255,0.12); }
-  .move-half.active { background: rgba(255,255,255,0.26); color: #fff; }
+  .move-half:first-child { border-right: 1px solid rgba(255,255,255,0.09); }
+  .move-half.active { background: rgba(255,255,255,0.18); color: #fff; border-radius: 20px; }
 
   .right-pads {
     display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
     pointer-events: none;
+  }
+  .action-row {
+    display: flex; align-items: flex-end; gap: 8px; pointer-events: none;
   }
   .grab-pad {
     pointer-events: auto;
@@ -226,19 +286,33 @@
   .grab-pad.near { opacity: 1; transform: translateY(0); }
   .grab-pad.active { background: rgba(255,255,255,0.36); border-color: #fff; color: #fff; }
 
+  .dash-pad {
+    position: relative; pointer-events: auto;
+    width: 66px; height: 66px; border-radius: 50%;
+    background: rgba(145,220,255,0.08); border: 1px solid rgba(180,232,255,0.34);
+    box-shadow: 0 6px 22px rgba(0,0,0,0.55), inset 0 1px 0 rgba(210,245,255,0.22);
+    color: rgba(235,248,255,0.92); font-size: 18px; font-weight: 700;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1; touch-action: none; transition: opacity 0.15s, transform 0.08s;
+  }
+  .dash-pad span { font-size: 7.5px; letter-spacing: 0.12em; margin-top: 3px; opacity: 0.78; }
+  .dash-pad::before { content: ''; position: absolute; inset: -12px; }
+  .dash-pad.active { background: rgba(165,232,255,0.32); border-color: #dff7ff; transform: scale(0.95); }
+  .dash-pad.cd { opacity: 0.36; border-color: rgba(255,255,255,0.14); }
+
   .jump-pad {
     position: relative;
     pointer-events: auto;
-    width: 122px; height: 76px; border-radius: 18px;
-    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.24);
-    box-shadow: 0 6px 24px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.14);
-    color: rgba(248,248,248,0.92); font-size: 12px; font-weight: 600;
-    letter-spacing: 0.18em; display: flex; align-items: center; justify-content: center;
+    width: 102px; height: 74px; border-radius: 22px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.22);
+    box-shadow: 0 8px 26px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.14);
+    color: rgba(248,248,248,0.92); font-size: 11.5px; font-weight: 600;
+    letter-spacing: 0.16em; display: flex; align-items: center; justify-content: center;
     touch-action: none;
   }
   .jump-pad::before { content: ''; position: absolute; inset: -14px; }
   .jump-pad.active {
-    background: rgba(255,255,255,0.28); border-color: rgba(255,255,255,0.82); color: #fff;
+    background: rgba(255,255,255,0.26); border-color: rgba(255,255,255,0.82); color: #fff;
   }
 
   /* Start Screen Overlay */
@@ -333,6 +407,7 @@
     <div class="hud-btns">
       <span class="hud-pill" id="hud-shards">✦ 0/3</span>
       <span class="hud-pill" id="hud-deaths">☠ 0</span>
+      <button class="hud-btn" id="btn-diary" aria-label="Diario de Sombras">📖</button>
       <button class="hud-btn" id="btn-mute" aria-label="Audio">🔊</button>
       <button class="hud-btn" id="btn-restart" aria-label="Volver al checkpoint">↻</button>
     </div>
@@ -356,6 +431,19 @@
 
   <div class="chapter-menu" id="chapter-menu"></div>
 
+  <div class="diary-modal" id="diary-modal">
+    <div class="diary-sheet">
+      <div class="diary-head">
+        <div>
+          <div class="diary-title">Diario de Sombras</div>
+          <div class="diary-sub" id="diary-sub">Memorias y medallas del eclipse</div>
+        </div>
+        <button class="ch-reset-btn" id="btn-diary-close">Cerrar</button>
+      </div>
+      <div class="diary-list" id="diary-list"></div>
+    </div>
+  </div>
+
   <div class="chapter-cue" id="chapter-cue">
     <div class="num" id="cue-num">NIVEL I · STAGE 1 / 3</div>
     <div class="name" id="cue-name">EL DESPERTAR</div>
@@ -370,6 +458,7 @@
     <div class="start-cta-group">
       <button class="cta" id="btn-start">Comenzar historia</button>
       <button class="cta ghost" id="btn-new-game" style="display:none;">Nueva partida</button>
+      <button class="cta ghost" id="btn-start-diary">Diario de Sombras</button>
     </div>
     <div class="start-chapters" id="start-chapters"></div>
     <div class="hint-small">«Donde termina la sombra, aún te espera su luz.»</div>
@@ -388,12 +477,16 @@
 
   <div class="controls hidden" id="controls">
     <div class="move-pad" id="move-pad">
+      <div class="move-knob" id="move-knob"></div>
       <div class="move-half" id="vis-left">◀</div>
       <div class="move-half" id="vis-right">▶</div>
     </div>
     <div class="right-pads">
       <div class="grab-pad" id="grab-pad">✋ JALAR</div>
-      <div class="jump-pad" id="jump-pad">SALTAR</div>
+      <div class="action-row">
+        <div class="dash-pad" id="dash-pad">⚡<span>SOMBRA</span></div>
+        <div class="jump-pad" id="jump-pad">SALTAR</div>
+      </div>
     </div>
   </div>
 </div>
