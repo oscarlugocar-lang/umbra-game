@@ -1,777 +1,884 @@
 // =========================================================================
-// UMBRA v8 — 10 EXPANSIVE MULTI-ZONE CHAPTERS (30 ZONES · 30 LIGHT SHARDS)
-// Each chapter spans ~3,600–4,200px with 3 dynamic zones/biomes & 3 saved checkpoints.
-// Cat physics: w=30, h=24, maxJumpH=106px, maxJumpGap=148px, springJumpH=195px.
+// UMBRA v9 — 10 EXPANSIVE MULTI-STAGE LEVELS (30 DISTINCT STAGES · 40 CHECKPOINTS · 30 SHARDS)
+// Each level spans ~5,640–5,940px across 3 visually distinct Stages with carved Stage Archways.
+// Fair Cat Physics: w=30, h=24, maxJumpH=124.7px, maxJumpGap=168px, springApex=217px.
 // =========================================================================
 const CHAPTERS = [
   // =======================================================================
-  // CAPÍTULO I · EL DESPERTAR (3,720px)
-  // Z1: Niebla del Claro -> Z2: Barranco de Lluvia -> Z3: Acantilado de Ceniza
+  // NIVEL I · EL DESPERTAR (5,640px · 3 Stages: Bosque -> Gruta -> Lluvia)
   // =======================================================================
   {
-    roman: 'I', shortTitle: 'I · DESPERTAR', num: 'CAPÍTULO I', name: 'EL DESPERTAR',
+    roman: 'I', shortTitle: 'I · DESPERTAR', num: 'NIVEL I', name: 'EL DESPERTAR',
     story: 'La noche del eclipse partió el bosque. Al despertar, Alba ya no estaba.',
-    weather: 'mist', skyTone: [14, 58, 156, 202], moonSize: 34, worldW: 3720,
+    skyTone: [14, 58, 156, 202], moonSize: 34, worldW: 5640,
     spawn: { x: 92, y: 0 },
-    zones: [
-      { startX: 0,    name: 'Zona 1 · Niebla del Claro',     weather: 'mist', skyTone: [14, 58, 156, 202] },
-      { startX: 1280, name: 'Zona 2 · Barranco de Lluvia',   weather: 'rain', skyTone: [10, 48, 134, 184] },
-      { startX: 2490, name: 'Zona 3 · Acantilado de Ceniza', weather: 'ash',  skyTone: [15, 56, 148, 196] }
+    stages: [
+      { startX: 0,    gateY: 0,   cpIdx: 0, short: 'BOSQUE',  name: 'CLARO DE NIEBLA',     theme: 'forest', skyTone: [14, 58, 156, 202], hint: 'Salta los claros y sigue los fragmentos de luz.' },
+      { startX: 1860, gateY: 112, cpIdx: 1, short: 'GRUTA',   name: 'GRUTA DE CRISTAL',    theme: 'cave',   skyTone: [7, 26, 72, 108],   hint: 'Dentro de la cueva, los géiseres de vapor te elevan sin peligro.' },
+      { startX: 3740, gateY: 112, cpIdx: 3, short: 'LLUVIA',  name: 'PUENTE DE LLUVIA',    theme: 'rain',   skyTone: [10, 44, 126, 178], hint: 'Activa la palanca del puente y cruza las tablas colgantes.' }
     ],
     checkpoints: [
       { x: 92,   y: 0 },
-      { x: 1320, y: 56 },
-      { x: 2560, y: 134 }
+      { x: 1930, y: 112 },
+      { x: 2860, y: 112 },
+      { x: 3810, y: 112 }
     ],
     memories: [
-      { x: 220,  y: 0,   text: '«Alba corrió hacia la niebla. Sigue los fragmentos de luz.»' },
-      { x: 1410, y: 56,  text: '«Cuando empieza a llover, las rocas se sueltan del barranco.»' },
-      { x: 2630, y: 134, text: '«Un hongo gigante te impulsará a lo más alto del risco.»' }
+      { x: 225,  y: 0,   text: '«Alba corrió hacia la niebla. Sigue el rastro luminoso.»' },
+      { x: 2010, y: 112, text: '«Entraste a la gruta. Súbete a la corriente de vapor para subir.»' },
+      { x: 3890, y: 112, text: '«Al cruzar la tormenta suave verás a Alba más adelante.»' }
     ],
     shards: [
-      { x: 600,  y: 96 },  // Z1: above twin bear traps!
-      { x: 1715, y: 102 }, // Z2: high leap over rolling boulder valley
-      { x: 3045, y: 315 }  // Z3: launched by giant bouncy mushroom!
+      { x: 1095, y: 215 }, // Stage 1: bouncy mushroom onto high branch!
+      { x: 2560, y: 295 }, // Stage 2: lifted by steam updraft vent!
+      { x: 4845, y: 215 }  // Stage 3: jump between swinging platforms!
     ],
-    albaSighting: { x: 3320, y: 134, triggerX: 3120 },
+    albaSighting: { x: 5260, y: 112, triggerX: 5050 },
     solids: [
       { x: -80,  yBottom: -300, w: 80,  h: 900 },
-      // Z1: Mist Clearing (0..1280)
-      { x: 0,    yBottom: -300, w: 340, h: 300 }, // top=0
-      // Gap 96px (340..436)
-      { x: 436,  yBottom: -300, w: 380, h: 300 }, // Twin bear traps (top=0)
-      // Gap 88px (816..904)
-      { x: 904,  yBottom: -300, w: 360, h: 300 }, // Falling icicles + low step (top=0)
-      // Z2: Rain Ravine (1264..2490)
-      { x: 1264, yBottom: -300, w: 196, h: 356 }, // CP1 + boulder refuge step (top=56)
-      { x: 1460, yBottom: -300, w: 620, h: 300 }, // Boulder ambush + Crate disarms bear trap (top=0)
-      { x: 2080, yBottom: -300, w: 410, h: 434 }, // Tall cliff top=134 (crate 48 -> 86 jump!)
-      // Z3: Ash Cliffside (2490..3720)
-      { x: 2490, yBottom: -300, w: 660, h: 434 }, // CP2 + Spring Mushroom + high optional shard branch (top=134)
-      { x: 2985, yBottom: 266,  w: 120, h: 20 },  // High canopy shard branch top=286 (via mushroom at x=2900!)
-      // Chasm 3150..3245 (95px)
-      { x: 3245, yBottom: -300, w: 475, h: 434 }, // Alba sighting + final trap + exit (top=134)
-      { x: 3720, yBottom: -300, w: 80,  h: 900 }
+      // STAGE 1: Misty Forest Clearing (0..1860)
+      { x: 0,    yBottom: -300, w: 420, h: 300 }, // top=0
+      // Easy gap 90px (420..510)
+      { x: 510,  yBottom: -300, w: 720, h: 300 }, // Mushroom + optional high shard + gentle spikes
+      { x: 1030, yBottom: 158,  w: 130, h: 20 },  // High canopy shard branch top=178 (mushroom at 945!)
+      // Easy gap 90px (1230..1320)
+      { x: 1320, yBottom: -300, w: 380, h: 300 }, // Simple crate step-up onto Stage 2 cliff
+      { x: 1700, yBottom: -300, w: 1280, h: 412 }, // top=112 -> Stage 2 Archway at x=1860 + Cave floor + CP2 at 2860!
+      // STAGE 2: Crystal Cave (1860..3740)
+      { x: 2495, yBottom: 232,  w: 135, h: 20 },  // High cave shard ledge top=252 (vent at 2365!)
+      // Cave gap 2980..3210 bridged by 1 gentle crumbling bridge (delay 0.85s)
+      { x: 3210, yBottom: -300, w: 940, h: 412 }, // Cave exit + Stage 3 Archway at x=3740! (top=112)
+      // STAGE 3: Rainy Bridge & Swinging Canyon (3740..5640)
+      // Ravine 4150..4380 crossed by Drawbridge Lever at x=4100!
+      { x: 4380, yBottom: -300, w: 280, h: 412 }, // top=112
+      // Misty canyon 4660..5030 (370px) crossed by Twin Swinging Timber Platforms!
+      { x: 5030, yBottom: -300, w: 610, h: 412 }, // Alba sighting + Exit Lantern (top=112)
+      { x: 5640, yBottom: -300, w: 80,  h: 900 }
     ],
     crates: [
-      { x: 1855, yBottom: 0, w: 48, h: 48, minX: 1480, maxX: 2032, buoyant: false }
-    ],
-    traps: [
-      { x: 526,  yBottom: 0,   w: 34, h: 12 },
-      { x: 636,  yBottom: 0,   w: 34, h: 12 },
-      { x: 1965, yBottom: 0,   w: 34, h: 12 }, // Disarm with crate!
-      { x: 2740, yBottom: 134, w: 34, h: 12 },
-      { x: 3440, yBottom: 134, w: 34, h: 12 }
-    ],
-    boulders: [
-      { x: 1790, y: 265, r: 24, triggerX: 1560, dir: -1, speed: 225, stopX: 1484, floorY: 0 }
-    ],
-    icicles: [
-      { x: 1030, topY: 195, baseY: 0 },
-      { x: 1135, topY: 195, baseY: 0 }
+      { x: 1525, yBottom: 0, w: 48, h: 48, minX: 1360, maxX: 1652, buoyant: false }
     ],
     springs: [
-      { x: 2905, y: 134, power: 755 }
+      { x: 945, y: 0, power: 785 }
     ],
-    crushers: [], waters: [], bridges: [], lifts: [], hLifts: [], saws: [], spiders: [], plates: [], gates: [],
-    puddles: [{ x: 140, y: 0, w: 120 }, { x: 1540, y: 0, w: 130 }, { x: 3320, y: 134, w: 110 }],
-    crows: [{ x: 480, y: 0 }, { x: 2220, y: 134 }, { x: 3530, y: 134 }],
+    vents: [
+      { x: 2365, y: 112, w: 68, h: 175, always: true }
+    ],
+    wisps: [
+      { x: 2180, y: 152, ampX: 65, ampY: 14, speed: 1.25, phase: 0, r: 12 },
+      { x: 3440, y: 178, ampX: 0,  ampY: 44, speed: 1.35, phase: 0.9, r: 12 }
+    ],
+    spikes: [
+      { x: 745,  yBottom: 0,   w: 54, period: 3.5, phase: 0 },
+      { x: 2680, yBottom: 112, w: 54, period: 3.5, phase: 0.6 }
+    ],
+    bridges: [
+      { x: 3045, yBottom: 94, w: 105, h: 18, delay: 0.85 }
+    ],
+    levers: [
+      { x: 4095, yBottom: 112, bridge: { x: 4150, yBottom: 94, w: 230, h: 18 } }
+    ],
+    swingPlats: [
+      { ax: 4760, ay: 342, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 96, h: 16 },
+      { ax: 4930, ay: 342, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 96, h: 16 }
+    ],
+    icicles: [
+      { x: 3320, topY: 315, baseY: 112 }
+    ],
+    traps: [{ x: 5365, yBottom: 112, w: 34, h: 12 }],
+    boulders: [], crushers: [], waters: [], lifts: [], hLifts: [], saws: [], spiders: [], plates: [], gates: [],
+    puddles: [{ x: 140, y: 0, w: 125 }, { x: 3940, y: 112, w: 120 }, { x: 5175, y: 112, w: 115 }],
+    crows: [{ x: 575, y: 0 }, { x: 4480, y: 112 }, { x: 5450, y: 112 }],
     props: [
-      { type: 'ruin', x: 255, y: 0, h: 82 }, { type: 'arch', x: 1590, y: 0, h: 108 },
-      { type: 'fence', x: 2660, y: 134, w: 80 }, { type: 'ruin', x: 3360, y: 134, h: 92 }
+      { type: 'ruin', x: 270, y: 0, h: 82 }, { type: 'arch', x: 1430, y: 0, h: 104 },
+      { type: 'fence', x: 3955, y: 112, w: 80 }, { type: 'ruin', x: 5120, y: 112, h: 90 }
     ],
-    exit: { x: 3610, y: 134 }
+    exit: { x: 5525, y: 112 }
   },
 
   // =======================================================================
-  // CAPÍTULO II · AGUAS NEGRAS (3,920px)
-  // Z1: Lluvia Baja -> Z2: Tormenta Eléctrica -> Z3: Pantano de Niebla
+  // NIVEL II · AGUAS NEGRAS (5,760px · 3 Stages: Lluvia -> Tormenta -> Gruta)
   // =======================================================================
   {
-    roman: 'II', shortTitle: 'II · AGUAS', num: 'CAPÍTULO II', name: 'AGUAS NEGRAS',
+    roman: 'II', shortTitle: 'II · AGUAS', num: 'NIVEL II', name: 'AGUAS NEGRAS',
     story: 'Sus huellas brillan bajo la lluvia antes de hundirse en las aguas negras.',
-    weather: 'rain', skyTone: [10, 48, 134, 184], moonSize: 30, worldW: 3920,
+    skyTone: [10, 48, 134, 184], moonSize: 30, worldW: 5760,
     spawn: { x: 92, y: 0 },
-    zones: [
-      { startX: 0,    name: 'Zona 1 · Orilla de Lluvia',     weather: 'rain',  skyTone: [10, 48, 134, 184] },
-      { startX: 1280, name: 'Zona 2 · Tormenta en el Dique', weather: 'storm', skyTone: [8, 36, 112, 162] },
-      { startX: 2560, name: 'Zona 3 · Estanque Sumergido',   weather: 'mist',  skyTone: [12, 50, 138, 188] }
+    stages: [
+      { startX: 0,    gateY: 0, cpIdx: 0, short: 'LLUVIA',   name: 'ORILLA DE LLUVIA',     theme: 'rain',  skyTone: [10, 48, 134, 184], hint: 'Empuja la madera al agua profunda para cruzar.' },
+      { startX: 1900, gateY: 0, cpIdx: 1, short: 'TORMENTA', name: 'DIQUE EN TORMENTA',    theme: 'storm', skyTone: [8, 34, 108, 158],  hint: 'Los relámpagos iluminan la góndola y el puente levadizo.' },
+      { startX: 3820, gateY: 0, cpIdx: 3, short: 'CISTERNA', name: 'CISTERNA SUBTERRÁNEA', theme: 'cave',  skyTone: [7, 24, 68, 104],   hint: 'Flota con el vapor y cruza el lago oscuro.' }
     ],
     checkpoints: [
       { x: 92,   y: 0 },
-      { x: 1335, y: 0 },
-      { x: 2625, y: 0 }
+      { x: 1970, y: 0 },
+      { x: 2945, y: 0 },
+      { x: 3890, y: 0 }
     ],
     memories: [
-      { x: 205,  y: 0, text: '«El agua profunda traga sombras. Solo la madera flota.»' },
-      { x: 1410, y: 0, text: '«Los relámpagos iluminan las prensas en la tormenta.»' },
-      { x: 2700, y: 0, text: '«Cruza en la góndola colgante cuando el cable te alcance.»' }
+      { x: 210,  y: 0, text: '«El agua profunda traga sombras. Solo la madera flota.»' },
+      { x: 2050, y: 0, text: '«Baja el puente levadizo y sube a la góndola del dique.»' },
+      { x: 3970, y: 0, text: '«Bajo tierra el vapor abre caminos hacia los tesoros.»' }
     ],
     shards: [
-      { x: 645,  y: 96 },  // Z1: floating above deep water 1!
-      { x: 1965, y: 112 }, // Z2: above swinging saw in the storm
-      { x: 3180, y: 98 }   // Z3: mid-air jump above horizontal gondola!
+      { x: 660,  y: 105 }, // Stage 1: above buoyant raft 1!
+      { x: 2635, y: 108 }, // Stage 2: over horizontal storm gondola!
+      { x: 4385, y: 198 }  // Stage 3: lifted by cavern steam vent!
     ],
     solids: [
       { x: -80,  yBottom: -300, w: 80,  h: 900 },
-      // Z1: Rainy Bank + Buoyant Raft 1 (0..1280)
-      { x: 0,    yBottom: -300, w: 550, h: 300 },
-      { x: 550,  yBottom: -300, w: 195, h: 195 }, // Deep water 1 bed (550..745)
-      { x: 745,  yBottom: -300, w: 535, h: 300 }, // Crusher + trap
-      // Z2: Thunder Storm Dam (1280..2560)
-      { x: 1280, yBottom: -300, w: 460, h: 300 }, // CP1 + double storm crushers
-      // Gap 92px (1740..1832)
-      { x: 1832, yBottom: -300, w: 728, h: 300 }, // Saw + boulder + crate over water? -> straight to CP2
-      // Z3: Sunken Gondola Marsh (2560..3920)
-      { x: 2560, yBottom: -300, w: 420, h: 300 }, // CP2 + Bear trap
-      // Wide abyss 2980..3380 (400px) crossed by Horizontal Cable Gondola!
-      { x: 2980, yBottom: -300, w: 400, h: 195 }, // Deep water below gondola!
-      { x: 3380, yBottom: -300, w: 540, h: 300 }, // Final saw + trap + exit
-      { x: 3920, yBottom: -300, w: 80,  h: 900 }
+      // STAGE 1: Rainy Bank + Buoyant Raft 1 (0..1900)
+      { x: 0,    yBottom: -300, w: 560, h: 300 },
+      { x: 560,  yBottom: -300, w: 195, h: 195 }, // Deep water 1 (560..755)
+      { x: 755,  yBottom: -300, w: 520, h: 300 }, // Spikes + wisp
+      // Gap 1275..1525 bridged by gentle crumbling bridge
+      { x: 1525, yBottom: -300, w: 895, h: 300 }, // Enters Stage 2 Storm Archway at x=1900!
+      // STAGE 2: Thunder Storm Dam (1900..3820)
+      // Storm water chasm 2420..2840 (420px) crossed by Horizontal Cable Gondola!
+      { x: 2420, yBottom: -300, w: 420, h: 195 },
+      { x: 2840, yBottom: -300, w: 520, h: 300 }, // CP2 at 2945 + slow crusher + Drawbridge Lever!
+      // Storm spillway 3360..3590 bridged by Drawbridge Lever at x=3305!
+      { x: 3590, yBottom: -300, w: 980, h: 300 }, // Enters Stage 3 Underground Cistern Cave at x=3820!
+      // STAGE 3: Underground Cistern Cave (3820..5760)
+      { x: 4320, yBottom: 144,  w: 130, h: 20 },  // High cavern shard ledge top=164 (vent at 4205!)
+      // Deep underground lake 4570..4765 (195px) crossed by Buoyant Raft 2!
+      { x: 4765, yBottom: -300, w: 995, h: 300 }, // Cave wisps + icicles + Exit Lantern
+      { x: 5760, yBottom: -300, w: 80,  h: 900 }
     ],
     crates: [
-      { x: 405, yBottom: 0, w: 48, h: 48, minX: 290, maxX: 695, buoyant: true }
-    ],
-    traps: [
-      { x: 295,  yBottom: 0, w: 34, h: 12 },
-      { x: 1095, yBottom: 0, w: 34, h: 12 },
-      { x: 2845, yBottom: 0, w: 34, h: 12 },
-      { x: 3690, yBottom: 0, w: 34, h: 12 }
-    ],
-    boulders: [
-      { x: 2380, y: 265, r: 24, triggerX: 2145, dir: -1, speed: 235, stopX: 1855, floorY: 0 }
-    ],
-    crushers: [
-      { x: 905,  w: 52, baseY: 0, liftH: 106, period: 2.15, phase: 0.0 },
-      { x: 1505, w: 52, baseY: 0, liftH: 106, period: 2.0,  phase: 0.0 },
-      { x: 1625, w: 52, baseY: 0, liftH: 106, period: 2.0,  phase: 0.9 }
+      { x: 415,  yBottom: 0, w: 48, h: 48, minX: 290,  maxX: 705,  buoyant: true },
+      { x: 4445, yBottom: 0, w: 48, h: 48, minX: 4330, maxX: 4715, buoyant: true }
     ],
     waters: [
-      { x: 550,  w: 195, surfaceY: -14, lethalY: -28 },
-      { x: 2980, w: 400, surfaceY: -14, lethalY: -28 }
+      { x: 560,  w: 195, surfaceY: -14, lethalY: -28 },
+      { x: 2420, w: 420, surfaceY: -14, lethalY: -28 },
+      { x: 4570, w: 195, surfaceY: -14, lethalY: -28 }
     ],
     hLifts: [
-      { minX: 3000, maxX: 3260, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.85 }
+      { minX: 2445, maxX: 2720, yTop: 0, w: 98, h: 16, speed: 74, pauseDur: 1.0 }
     ],
-    saws: [
-      { ax: 1985, ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0.2, r: 25 },
-      { ax: 3560, ay: 278, len: 238, maxAng: 0.72, speed: 2.1,  phase: 0.8, r: 25 }
+    levers: [
+      { x: 3305, yBottom: 0, bridge: { x: 3360, yBottom: -18, w: 230, h: 18 } }
     ],
-    bridges: [], lifts: [], springs: [], icicles: [], spiders: [], plates: [], gates: [],
-    puddles: [{ x: 130, y: 0, w: 120 }, { x: 1360, y: 0, w: 115 }, { x: 3425, y: 0, w: 105 }],
-    crows: [{ x: 810, y: 0 }, { x: 2450, y: 0 }, { x: 3790, y: 0 }],
-    props: [{ type: 'fence', x: 145, y: 0, w: 85 }, { type: 'ruin', x: 1435, y: 0, h: 92 }, { type: 'arch', x: 3455, y: 0, h: 108 }],
-    exit: { x: 3810, y: 0 }
+    vents: [
+      { x: 4205, y: 0, w: 68, h: 180, always: true }
+    ],
+    bridges: [
+      { x: 1340, yBottom: -18, w: 118, h: 18, delay: 0.85 }
+    ],
+    spikes: [
+      { x: 920,  yBottom: 0, w: 54, period: 3.4, phase: 0 },
+      { x: 2225, yBottom: 0, w: 54, period: 3.4, phase: 0.8 }
+    ],
+    wisps: [
+      { x: 1135, y: 44, ampX: 60, ampY: 12, speed: 1.25, phase: 0.2, r: 12 },
+      { x: 4980, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.5, r: 12 },
+      { x: 5340, y: 44, ampX: 70, ampY: 12, speed: 1.3,  phase: 1.5, r: 12 }
+    ],
+    crushers: [
+      { x: 3110, w: 50, baseY: 0, liftH: 106, period: 2.9, phase: 0.2 }
+    ],
+    icicles: [
+      { x: 5160, topY: 205, baseY: 0 }
+    ],
+    traps: [{ x: 1715, yBottom: 0, w: 34, h: 12 }],
+    boulders: [], lifts: [], swingPlats: [], springs: [], saws: [], spiders: [], plates: [], gates: [],
+    puddles: [{ x: 130, y: 0, w: 120 }, { x: 2005, y: 0, w: 115 }, { x: 5480, y: 0, w: 110 }],
+    crows: [{ x: 825, y: 0 }, { x: 2980, y: 0 }, { x: 5510, y: 0 }],
+    props: [{ type: 'fence', x: 150, y: 0, w: 85 }, { type: 'ruin', x: 2085, y: 0, h: 92 }, { type: 'arch', x: 5545, y: 0, h: 108 }],
+    exit: { x: 5645, y: 0 }
   },
 
   // =======================================================================
-  // CAPÍTULO III · EL DESFILADERO ROTO (4,040px)
-  // Z1: Puentes en Ceniza -> Z2: Paso Nevado -> Z3: Corredor de Hierro
+  // NIVEL III · EL DESFILADERO ROTO (5,820px · 3 Stages: Bosque -> Nieve -> Fábrica)
   // =======================================================================
   {
-    roman: 'III', shortTitle: 'III · PUENTES', num: 'CAPÍTULO III', name: 'EL DESFILADERO ROTO',
+    roman: 'III', shortTitle: 'III · CUMBRES', num: 'NIVEL III', name: 'EL DESFILADERO ROTO',
     story: 'El puente antiguo cedió detrás de ella. Más allá comienza el frío de las cumbres.',
-    weather: 'ash', skyTone: [12, 52, 142, 190], moonSize: 36, worldW: 4040,
+    skyTone: [12, 52, 142, 190], moonSize: 36, worldW: 5820,
     spawn: { x: 88, y: 86 },
-    zones: [
-      { startX: 0,    name: 'Zona 1 · Puentes de Ceniza',  weather: 'ash',  skyTone: [12, 52, 142, 190] },
-      { startX: 1280, name: 'Zona 2 · Cornisa Nevada',     weather: 'snow', skyTone: [18, 64, 166, 218] },
-      { startX: 2560, name: 'Zona 3 · Corredor de Hierro', weather: 'ash',  skyTone: [11, 46, 130, 178] }
+    stages: [
+      { startX: 0,    gateY: 86, cpIdx: 0, short: 'ABISMO',  name: 'PUENTES DEL ABISMO',  theme: 'forest',  skyTone: [12, 52, 142, 190], hint: 'Cruza los tablones y las plataformas colgantes.' },
+      { startX: 1920, gateY: 86, cpIdx: 1, short: 'NIEVE',   name: 'CUMBRE NEVADA',       theme: 'snow',    skyTone: [20, 72, 178, 228], hint: 'Las montañas nevadas esconden carámbanos y hongos saltarines.' },
+      { startX: 3880, gateY: 86, cpIdx: 3, short: 'HIERRO',  name: 'CORREDOR DE HIERRO',  theme: 'factory', skyTone: [11, 42, 118, 168], hint: 'Pisa la placa y corre sin dudar hacia el portón.' }
     ],
     checkpoints: [
       { x: 88,   y: 86 },
-      { x: 1340, y: 86 },
-      { x: 2645, y: 86 }
+      { x: 1990, y: 86 },
+      { x: 3365, y: 86 },
+      { x: 3950, y: 86 }
     ],
     memories: [
-      { x: 175,  y: 86, text: '«Cada tablón cede en un suspiro. No mires abajo.»' },
-      { x: 1415, y: 86, text: '«Los carámbanos caen si te detienes bajo la cornisa.»' },
-      { x: 2720, y: 86, text: '«La placa abre el portón por pocos segundos. ¡Corre!»' }
+      { x: 185,  y: 86, text: '«Cada tablón resiste casi un segundo. Sigue tu ritmo.»' },
+      { x: 2070, y: 86, text: '«La nieve cubre los picos. Mira arriba si oyes crujir el hielo.»' },
+      { x: 4035, y: 86, text: '«La placa abre el portón de hierro por seis segundos.»' }
     ],
     shards: [
-      { x: 525,  y: 182 }, // Z1: high jump over Pillar 1
-      { x: 1945, y: 272 }, // Z2: bounced up by snow mushroom onto high ledge!
-      { x: 3255, y: 182 }  // Z3: leap during timed gate sprint!
+      { x: 1095, y: 192 }, // Stage 1: above swinging bridge canyon!
+      { x: 2635, y: 296 }, // Stage 2: snow mushroom onto snowy perch!
+      { x: 4720, y: 195 }  // Stage 3: leap during timed corridor sprint!
     ],
     solids: [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
-      // Z1: Crumbling Bridge Gauntlet (0..1280)
-      { x: 0,    yBottom: -300, w: 250,  h: 386 }, // top=86
-      { x: 498,  yBottom: -300, w: 62,   h: 386 }, // Pillar 1 top=86
-      { x: 802,  yBottom: -300, w: 64,   h: 386 }, // Pillar 2 under saw top=86
-      { x: 1060, yBottom: -300, w: 220,  h: 386 }, // End of Z1 top=86
-      // Z2: Snowy Alpine Ledge + Icicles + Mushroom (1280..2560)
-      { x: 1280, yBottom: -300, w: 780,  h: 386 }, // CP1 + icicles + mushroom (top=86)
-      { x: 1885, yBottom: 224,  w: 125,  h: 20 },  // High snowy shard perch top=244
-      // Ravine 2060..2485 crossed by Gondola!
-      { x: 2485, yBottom: -300, w: 1555, h: 386 }, // Z3 Timed Gate Sprint corridor (top=86)
-      { x: 4040, yBottom: -300, w: 80,   h: 900 }
+      // STAGE 1: Abyss Bridges & Swinging Canyon (0..1920)
+      { x: 0,    yBottom: -300, w: 320,  h: 386 }, // top=86
+      // Bridge chasm 1: 320..565
+      { x: 565,  yBottom: -300, w: 320,  h: 386 }, // top=86
+      // Swinging canyon: 885..1285 (400px) crossed by Twin Swinging Decks!
+      { x: 1285, yBottom: -300, w: 1580, h: 386 }, // Enters Stage 2 Snowy Mountain Peak at x=1920! (top=86)
+      // STAGE 2: Snowy Alpine Peak (1920..3880)
+      { x: 2570, yBottom: 238,  w: 130,  h: 20 },  // High snowy shard perch top=258 (mushroom at 2480!)
+      // Alpine Ravine 2865..3295 (430px) crossed by Horizontal Cable Gondola!
+      { x: 3295, yBottom: -300, w: 2525, h: 386 }, // CP2 -> Stage 3 Iron Corridor at x=3880 -> Exit! (top=86)
+      { x: 5820, yBottom: -300, w: 80,   h: 900 }
     ],
     bridges: [
-      { x: 320, yBottom: 68, w: 110, h: 18, delay: 0.42 },
-      { x: 626, yBottom: 68, w: 108, h: 18, delay: 0.42 },
-      { x: 920, yBottom: 68, w: 88,  h: 18, delay: 0.40 }
+      { x: 382, yBottom: 68, w: 118, h: 18, delay: 0.84 }
     ],
-    hLifts: [
-      { minX: 2085, maxX: 2365, yTop: 86, w: 96, h: 16, speed: 82, pauseDur: 0.8 }
+    swingPlats: [
+      { ax: 995,  ay: 316, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 1175, ay: 316, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
     ],
     springs: [
-      { x: 1800, y: 86, power: 755 }
+      { x: 2480, y: 86, power: 785 }
+    ],
+    hLifts: [
+      { minX: 2890, maxX: 3175, yTop: 86, w: 98, h: 16, speed: 78, pauseDur: 0.95 }
     ],
     icicles: [
-      { x: 1525, topY: 275, baseY: 86 },
-      { x: 1630, topY: 275, baseY: 86 },
-      { x: 1715, topY: 275, baseY: 86 }
+      { x: 2215, topY: 285, baseY: 86 },
+      { x: 2345, topY: 285, baseY: 86 },
+      { x: 3560, topY: 285, baseY: 86 }
     ],
-    traps: [
-      { x: 3045, yBottom: 86, w: 34, h: 12 },
-      { x: 3220, yBottom: 86, w: 34, h: 12 }
+    spikes: [
+      { x: 1560, yBottom: 86, w: 54, period: 3.4, phase: 0.2 },
+      { x: 4530, yBottom: 86, w: 54, period: 3.4, phase: 0.5 }
     ],
-    crushers: [
-      { x: 3670, w: 52, baseY: 86, liftH: 104, period: 1.85, phase: 0.4 },
-      { x: 3785, w: 52, baseY: 86, liftH: 104, period: 1.85, phase: 1.2 }
-    ],
-    saws: [
-      { ax: 834, ay: 364, len: 238, maxAng: 0.72, speed: 1.9, phase: 0, r: 24 }
+    wisps: [
+      { x: 3685, y: 140, ampX: 65, ampY: 16, speed: 1.25, phase: 0, r: 12 }
     ],
     plates: [
-      { id: 0, x: 2860, yBottom: 86, w: 54, h: 8, latch: false, timed: 4.1 }
+      { id: 0, x: 4225, yBottom: 86, w: 56, h: 8, latch: false, timed: 6.2 }
     ],
     gates: [
-      { id: 0, x: 3380, yBottom: 86, w: 22, h: 112 }
+      { id: 0, x: 4940, yBottom: 86, w: 22, h: 112 }
     ],
-    crates: [], boulders: [], waters: [], lifts: [], spiders: [],
-    puddles: [{ x: 115, y: 86, w: 95 }, { x: 2680, y: 86, w: 95 }],
-    crows: [{ x: 210, y: 86 }, { x: 1465, y: 86 }, { x: 3500, y: 86 }],
-    props: [{ type: 'ruin', x: 130, y: 86, h: 85 }, { type: 'arch', x: 1945, y: 86, h: 98 }, { type: 'arch', x: 3885, y: 86, h: 106 }],
-    exit: { x: 3935, y: 86 }
+    crushers: [
+      { x: 5215, w: 50, baseY: 86, liftH: 104, period: 2.85, phase: 0.0 },
+      { x: 5390, w: 50, baseY: 86, liftH: 104, period: 2.85, phase: 1.3 }
+    ],
+    traps: [{ x: 4725, yBottom: 86, w: 34, h: 12 }],
+    crates: [], boulders: [], waters: [], lifts: [], vents: [], levers: [], saws: [], spiders: [],
+    puddles: [{ x: 120, y: 86, w: 95 }, { x: 4065, y: 86, w: 100 }],
+    crows: [{ x: 640, y: 86 }, { x: 2140, y: 86 }, { x: 5080, y: 86 }],
+    props: [
+      { type: 'ruin', x: 145, y: 86, h: 84 }, { type: 'arch', x: 2635, y: 86, h: 98 },
+      { type: 'gear', x: 5305, y: 315, r: 52 }, { type: 'arch', x: 5610, y: 86, h: 106 }
+    ],
+    exit: { x: 5705, y: 86 }
   },
 
   // =======================================================================
-  // CAPÍTULO IV · LA FÁBRICA DE HIERRO (4,080px)
-  // Z1: Prensas de Vapor -> Z2: Montacargas -> Z3: Fundición en Tormenta
+  // NIVEL IV · LA FÁBRICA DE HIERRO (5,840px · 3 Stages: Fábrica -> Gruta -> Tormenta)
   // =======================================================================
   {
-    roman: 'IV', shortTitle: 'IV · FÁBRICA', num: 'CAPÍTULO IV', name: 'LA FÁBRICA DE HIERRO',
+    roman: 'IV', shortTitle: 'IV · FÁBRICA', num: 'NIVEL IV', name: 'LA FÁBRICA DE HIERRO',
     story: 'Las viejas máquinas nunca duermen. Alguien la arrastró hacia las torres altas.',
-    weather: 'industrial', skyTone: [11, 44, 124, 174], moonSize: 32, worldW: 4080,
+    skyTone: [11, 44, 124, 174], moonSize: 32, worldW: 5840,
     spawn: { x: 88, y: 0 },
-    zones: [
-      { startX: 0,    name: 'Zona 1 · Prensas de Vapor',     weather: 'industrial', skyTone: [11, 44, 124, 174] },
-      { startX: 1280, name: 'Zona 2 · El Montacargas',       weather: 'ash',        skyTone: [13, 48, 134, 184] },
-      { startX: 2560, name: 'Zona 3 · Fundición en Tormenta',weather: 'storm',      skyTone: [8, 34, 108, 158] }
+    stages: [
+      { startX: 0,    gateY: 0, cpIdx: 0, short: 'VAPOR',    name: 'SALA DE VAPOR',        theme: 'factory', skyTone: [11, 44, 124, 174], hint: 'Aprovecha los géiseres de vapor y evita las prensas.' },
+      { startX: 1940, gateY: 0, cpIdx: 1, short: 'CALDERAS', name: 'TÚNEL DE CALDERAS',    theme: 'cave',    skyTone: [7, 24, 66, 102],   hint: 'Sube la caja en el montacargas hasta la placa superior.' },
+      { startX: 3900, gateY: 0, cpIdx: 3, short: 'TORMENTA', name: 'PASARELA DE TORMENTA', theme: 'storm',   skyTone: [8, 34, 106, 156],  hint: 'Cruza la góndola y las tablas colgantes entre relámpagos.' }
     ],
     checkpoints: [
       { x: 88,   y: 0 },
-      { x: 1320, y: 0 },
-      { x: 2640, y: 0 }
+      { x: 2010, y: 0 },
+      { x: 3060, y: 0 },
+      { x: 3970, y: 0 }
     ],
     memories: [
-      { x: 175,  y: 0, text: '«El ritmo del hierro es exacto. Observa antes de saltar.»' },
-      { x: 1390, y: 0, text: '«Sube la caja en el montacargas hasta la placa superior.»' },
-      { x: 2715, y: 0, text: '«Alba dejó chispas blancas entre los engranajes.»' }
+      { x: 185,  y: 0, text: '«El vapor de las tuberías te eleva sobre los muros de hierro.»' },
+      { x: 2095, y: 0, text: '«Coloca la caja sobre el montacargas y llévala arriba.»' },
+      { x: 4060, y: 0, text: '«Alba dejó chispas blancas al cruzar la tormenta.»' }
     ],
     shards: [
-      { x: 780,  y: 108 }, // Z1: between counter-swinging saws!
-      { x: 1855, y: 215 }, // Z2: jump above upper balcony plate
-      { x: 3340, y: 122 }  // Z3: over storm gondola gap
+      { x: 1120, y: 205 }, // Stage 1: lifted by steam vent onto pipe shelf!
+      { x: 2630, y: 222 }, // Stage 2: jump above upper balcony plate!
+      { x: 4680, y: 112 }  // Stage 3: over storm gondola!
     ],
     solids: [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
-      // Z1 + Z2 continuous factory floor (0..3120)
-      { x: 0,    yBottom: -300, w: 3120, h: 300 },
-      { x: 1620, yBottom: 126,  w: 325,  h: 22 }, // Z2 Upper balcony top=148 (crate-on-lift puzzle!)
-      // Z3 Storm chasm 3120..3510 crossed by Gondola
-      { x: 3510, yBottom: -300, w: 570,  h: 300 }, // Final industrial saws + exit
-      { x: 4080, yBottom: -300, w: 80,   h: 900 }
+      // STAGE 1 + STAGE 2 continuous factory & underground boiler tunnel (0..3460)
+      { x: 0,    yBottom: -300, w: 3460, h: 300 },
+      { x: 1055, yBottom: 145,  w: 130,  h: 20 },  // Stage 1 pipe shelf top=165 (vent at 945!)
+      { x: 2390, yBottom: 126,  w: 335,  h: 22 },  // Stage 2 upper balcony top=148 (lift at 2290!)
+      // Cave ravine 3460..3690 bridged by Drawbridge Lever at x=3405!
+      { x: 3690, yBottom: -300, w: 760,  h: 300 }, // Enters Stage 3 Storm Archway at x=3900!
+      // STAGE 3: Storm Gondola (4450..4870) + Swinging Canyon (5140..5420)
+      { x: 4870, yBottom: -300, w: 270,  h: 300 },
+      { x: 5420, yBottom: -300, w: 420,  h: 300 }, // Final slow saw + Exit
+      { x: 5840, yBottom: -300, w: 80,   h: 900 }
+    ],
+    vents: [
+      { x: 945, y: 0, w: 68, h: 185, period: 3.6, phase: 0, activeFrac: 0.72 }
     ],
     crates: [
-      { x: 1395, yBottom: 0, w: 46, h: 46, minX: 1335, maxX: 1842, buoyant: false }
-    ],
-    crushers: [
-      { x: 265,  w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 0.0 },
-      { x: 372,  w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 0.7 },
-      { x: 479,  w: 48, baseY: 0, liftH: 104, period: 2.1, phase: 1.4 },
-      { x: 2825, w: 50, baseY: 0, liftH: 104, period: 1.9, phase: 0.2 },
-      { x: 2945, w: 50, baseY: 0, liftH: 104, period: 1.9, phase: 1.1 }
+      { x: 2145, yBottom: 0, w: 46, h: 46, minX: 2080, maxX: 2622, buoyant: false }
     ],
     lifts: [
-      { x: 1520, w: 98, h: 16, minY: 0, maxY: 148, speed: 62, pauseDur: 1.5 }
-    ],
-    hLifts: [
-      { minX: 3140, maxX: 3390, yTop: 0, w: 98, h: 16, speed: 84, pauseDur: 0.85 }
-    ],
-    saws: [
-      { ax: 710,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0,       r: 25 },
-      { ax: 848,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: Math.PI, r: 25 },
-      { ax: 2180, ay: 278, len: 238, maxAng: 0.74, speed: 2.15, phase: 0.5,     r: 25 },
-      { ax: 3695, ay: 278, len: 238, maxAng: 0.72, speed: 2.15, phase: 0.0,     r: 25 },
-      { ax: 3825, ay: 278, len: 238, maxAng: 0.72, speed: 2.15, phase: Math.PI, r: 25 }
+      { x: 2290, w: 98, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.5 }
     ],
     plates: [
-      { id: 0, x: 1835, yBottom: 148, w: 58, h: 8, latch: false, timed: 0 }
+      { id: 0, x: 2610, yBottom: 148, w: 60, h: 8, latch: false, timed: 0 }
     ],
     gates: [
-      { id: 0, x: 1995, yBottom: 0, w: 22, h: 112 }
+      { id: 0, x: 2790, yBottom: 0, w: 22, h: 112 }
     ],
-    traps: [{ x: 1095, yBottom: 0, w: 34, h: 12 }, { x: 2415, yBottom: 0, w: 34, h: 12 }],
+    levers: [
+      { x: 3405, yBottom: 0, bridge: { x: 3460, yBottom: -18, w: 230, h: 18 } }
+    ],
+    hLifts: [
+      { minX: 4475, maxX: 4750, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.95 }
+    ],
+    swingPlats: [
+      { ax: 5280, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0.4, w: 100, h: 16 }
+    ],
+    crushers: [
+      { x: 380,  w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 0.0 },
+      { x: 540,  w: 48, baseY: 0, liftH: 104, period: 2.85, phase: 1.2 },
+      { x: 4220, w: 48, baseY: 0, liftH: 104, period: 2.75, phase: 0.4 }
+    ],
+    spikes: [
+      { x: 1420, yBottom: 0, w: 54, period: 3.4, phase: 0 },
+      { x: 1640, yBottom: 0, w: 54, period: 3.4, phase: 1.2 }
+    ],
+    wisps: [
+      { x: 3205, y: 58, ampX: 0, ampY: 38, speed: 1.3, phase: 0.2, r: 12 }
+    ],
+    saws: [
+      { ax: 5560, ay: 278, len: 236, maxAng: 0.68, speed: 1.48, phase: 0.3, r: 24 }
+    ],
+    traps: [{ x: 2945, yBottom: 0, w: 34, h: 12 }],
     boulders: [], waters: [], bridges: [], springs: [], icicles: [], spiders: [],
-    puddles: [{ x: 135, y: 0, w: 95 }, { x: 2675, y: 0, w: 105 }],
-    crows: [{ x: 585, y: 0 }, { x: 1735, y: 148 }, { x: 3560, y: 0 }],
+    puddles: [{ x: 135, y: 0, w: 95 }, { x: 4020, y: 0, w: 105 }],
+    crows: [{ x: 685, y: 0 }, { x: 2500, y: 148 }, { x: 5460, y: 0 }],
     props: [
-      { type: 'gear', x: 372, y: 235, r: 46 }, { type: 'gear', x: 778, y: 235, r: 52 },
-      { type: 'gear', x: 2180, y: 235, r: 48 }, { type: 'gear', x: 3760, y: 235, r: 52 }
+      { type: 'gear', x: 460, y: 235, r: 48 }, { type: 'gear', x: 1530, y: 235, r: 52 },
+      { type: 'ruin', x: 3770, y: 0, h: 86 }, { type: 'arch', x: 5640, y: 0, h: 108 }
     ],
-    exit: { x: 3970, y: 0 }
+    exit: { x: 5725, y: 0 }
   },
 
   // =======================================================================
-  // CAPÍTULO V · EL LAGO DEL ECO (4,060px)
-  // Z1: Costa Brumosa -> Z2: Isla de la Lluvia -> Z3: Caverna de Hielo
+  // NIVEL V · EL LAGO DEL ECO (5,860px · 3 Stages: Bosque -> Lluvia -> Nieve)
   // =======================================================================
   {
-    roman: 'V', shortTitle: 'V · LAGO', num: 'CAPÍTULO V', name: 'EL LAGO DEL ECO',
+    roman: 'V', shortTitle: 'V · LAGO', num: 'NIVEL V', name: 'EL LAGO DEL ECO',
     story: 'Bajo el agua quieta duermen los reflejos de quienes dudaron en cruzar.',
-    weather: 'mist', skyTone: [12, 52, 146, 198], moonSize: 38, worldW: 4060,
+    skyTone: [12, 52, 146, 198], moonSize: 38, worldW: 5860,
     spawn: { x: 90, y: 0 },
-    zones: [
-      { startX: 0,    name: 'Zona 1 · Costa Brumosa',     weather: 'mist', skyTone: [12, 52, 146, 198] },
-      { startX: 1260, name: 'Zona 2 · Isla de la Lluvia', weather: 'rain', skyTone: [10, 46, 132, 184] },
-      { startX: 2580, name: 'Zona 3 · Caverna Helada',    weather: 'snow', skyTone: [17, 62, 162, 214] }
+    stages: [
+      { startX: 0,    gateY: 0, cpIdx: 0, short: 'COSTA',   name: 'COSTA BRUMOSA',     theme: 'forest', skyTone: [12, 52, 146, 198], hint: 'Cruza las aguas tranquilas y las tablas colgantes.' },
+      { startX: 1940, gateY: 0, cpIdx: 1, short: 'ISLA',    name: 'ISLA DEL ECO',      theme: 'rain',   skyTone: [10, 44, 128, 180], hint: 'Lanza la caja desde la repisa y activa el puente levadizo.' },
+      { startX: 3920, gateY: 0, cpIdx: 3, short: 'GLACIAR', name: 'GLACIAR HELADO',    theme: 'snow',   skyTone: [20, 72, 178, 228], hint: 'Nieve, vapor ascendente y hongos entre picos blancos.' }
     ],
     checkpoints: [
       { x: 90,   y: 0 },
-      { x: 1320, y: 0 },
-      { x: 2645, y: 0 }
+      { x: 2010, y: 0 },
+      { x: 3145, y: 0 },
+      { x: 3990, y: 0 }
     ],
     memories: [
-      { x: 180,  y: 0, text: '«Alba cruzó sobre maderas rotas. Aún escucho su eco.»' },
-      { x: 1395, y: 0, text: '«Sube a la repisa y lanza la segunda caja al lago.»' },
-      { x: 2720, y: 0, text: '«Aquí la lluvia se congela en agujas colgantes.»' }
+      { x: 190,  y: 0, text: '«Alba cruzó sobre maderas rotas. Aún escucho su eco.»' },
+      { x: 2095, y: 0, text: '«Sube a la repisa y empuja la segunda balsa al agua.»' },
+      { x: 4070, y: 0, text: '«El frío del glaciar congela el eco sobre las cumbres.»' }
     ],
     shards: [
-      { x: 650,  y: 102 }, // Z1: over Deep Water 1
-      { x: 1945, y: 112 }, // Z2: over Deep Water 2
-      { x: 3430, y: 192 }  // Z3: high spring mushroom shard!
+      { x: 655,  y: 105 }, // Stage 1: over Deep Water 1
+      { x: 2630, y: 112 }, // Stage 2: over Deep Water 2
+      { x: 4725, y: 215 }  // Stage 3: high snow mushroom perch!
     ],
-    albaSighting: { x: 1560, y: 0, triggerX: 1345 },
+    albaSighting: { x: 2260, y: 0, triggerX: 2035 },
     solids: [
       { x: -80,  yBottom: -300, w: 80,  h: 900 },
-      // Z1: Foggy Shore + Raft 1 (0..1260)
+      // STAGE 1: Foggy Shore + Raft 1 + Swinging Inlet (0..1940)
       { x: 0,    yBottom: -300, w: 555, h: 300 },
       { x: 555,  yBottom: -300, w: 195, h: 195 }, // Deep water 1
-      { x: 750,  yBottom: -300, w: 510, h: 300 }, // Crusher + trap
-      // Z2: Rainy Island + Elevated Drop Raft 2 (1260..2580)
-      { x: 1260, yBottom: -300, w: 585, h: 300 }, // CP1 + Alba sighting + shelf
-      { x: 1665, yBottom: 62,   w: 180, h: 22 },  // Raised shelf top=84
-      { x: 1845, yBottom: -300, w: 200, h: 195 }, // Deep water 2
-      { x: 2045, yBottom: -300, w: 535, h: 300 }, // Saw + bear trap
-      // Z3: Frozen Cave + Icicles + Mushroom + Gondola (2580..4060)
-      { x: 2580, yBottom: -300, w: 940, h: 300 }, // CP2 + icicles + mushroom
-      { x: 3370, yBottom: 145,  w: 120, h: 20 },  // High ice shelf top=165
-      // Final chasm 3520..3615 (95px)
-      { x: 3615, yBottom: -300, w: 445, h: 300 }, // Final saw + exit
-      { x: 4060, yBottom: -300, w: 80,  h: 900 }
+      { x: 750,  yBottom: -300, w: 470, h: 300 }, // Gentle spikes + wisp
+      // Misty inlet 1220..1580 (360px) crossed by Twin Swinging Decks!
+      { x: 1580, yBottom: -300, w: 950, h: 300 }, // Enters Stage 2 Rainy Island at x=1940!
+      // STAGE 2: Rainy Echo Island + Drop Raft 2 + Drawbridge (1940..3920)
+      { x: 2350, yBottom: 62,   w: 180, h: 22 },  // Raised shelf top=84
+      { x: 2530, yBottom: -300, w: 200, h: 195 }, // Deep water 2
+      { x: 2730, yBottom: -300, w: 690, h: 300 }, // CP2 at 3145 + Lever at 3365!
+      // Flooded moat 3420..3650 bridged by Drawbridge Lever at 3365!
+      { x: 3650, yBottom: -300, w: 1470, h: 300 }, // Enters Stage 3 Frozen Glacier at x=3920!
+      // STAGE 3: Frozen Snow Glacier (3920..5860)
+      { x: 4660, yBottom: 152,  w: 130, h: 20 },  // High snow perch top=172 (mushroom at 4575!)
+      // Glacial chasm 5120..5245 (125px) -> easy 105px jump or steam vent boost! Make gap 105px (5120..5225)
+      { x: 5225, yBottom: -300, w: 635, h: 300 }, // Slow saw + Exit
+      { x: 5860, yBottom: -300, w: 80,  h: 900 }
     ],
     crates: [
       { x: 410,  yBottom: 0,  w: 48, h: 48, minX: 310,  maxX: 700,  buoyant: true },
-      { x: 1725, yBottom: 84, w: 48, h: 48, minX: 1675, maxX: 1995, buoyant: true }
+      { x: 2410, yBottom: 84, w: 48, h: 48, minX: 2360, maxX: 2680, buoyant: true }
     ],
     waters: [
       { x: 555,  w: 195, surfaceY: -14, lethalY: -28 },
-      { x: 1845, w: 200, surfaceY: -14, lethalY: -28 }
+      { x: 2530, w: 200, surfaceY: -14, lethalY: -28 }
     ],
-    traps: [
-      { x: 270,  yBottom: 0, w: 34, h: 12 },
-      { x: 1105, yBottom: 0, w: 34, h: 12 },
-      { x: 2390, yBottom: 0, w: 34, h: 12 }
+    swingPlats: [
+      { ax: 1315, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 96, h: 16 },
+      { ax: 1485, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 96, h: 16 }
     ],
-    crushers: [
-      { x: 920,  w: 52, baseY: 0, liftH: 106, period: 1.95, phase: 0.3 },
-      { x: 3125, w: 52, baseY: 0, liftH: 106, period: 1.9,  phase: 0.7 }
+    levers: [
+      { x: 3365, yBottom: 0, bridge: { x: 3420, yBottom: -18, w: 230, h: 18 } }
+    ],
+    springs: [
+      { x: 4575, y: 0, power: 785 }
+    ],
+    vents: [
+      { x: 5030, y: 0, w: 68, h: 165, always: true }
     ],
     icicles: [
-      { x: 2810, topY: 195, baseY: 0 },
-      { x: 2915, topY: 195, baseY: 0 },
-      { x: 3015, topY: 195, baseY: 0 }
+      { x: 4235, topY: 205, baseY: 0 },
+      { x: 4370, topY: 205, baseY: 0 }
     ],
-    springs: [{ x: 3295, y: 0, power: 755 }],
+    spikes: [
+      { x: 965,  yBottom: 0, w: 54, period: 3.4, phase: 0.2 },
+      { x: 2945, yBottom: 0, w: 54, period: 3.4, phase: 0.8 }
+    ],
+    wisps: [
+      { x: 1745, y: 50, ampX: 60, ampY: 14, speed: 1.25, phase: 0,   r: 12 },
+      { x: 4885, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 1.0, r: 12 }
+    ],
     saws: [
-      { ax: 2235, ay: 278, len: 238, maxAng: 0.72, speed: 2.08, phase: 0.4, r: 25 },
-      { ax: 3775, ay: 278, len: 238, maxAng: 0.72, speed: 2.12, phase: 0.9, r: 25 }
+      { ax: 5460, ay: 278, len: 236, maxAng: 0.68, speed: 1.5, phase: 0.5, r: 24 }
     ],
-    boulders: [], bridges: [], lifts: [], hLifts: [], spiders: [], plates: [], gates: [],
-    puddles: [{ x: 120, y: 0, w: 110 }, { x: 1350, y: 0, w: 110 }, { x: 2685, y: 0, w: 105 }],
-    crows: [{ x: 815, y: 0 }, { x: 2110, y: 0 }, { x: 3675, y: 0 }],
-    props: [{ type: 'arch', x: 825, y: 0, h: 108 }, { type: 'ruin', x: 1755, y: 84, h: 72 }, { type: 'arch', x: 3860, y: 0, h: 108 }],
-    exit: { x: 3955, y: 0 }
+    traps: [{ x: 3255, yBottom: 0, w: 34, h: 12 }],
+    boulders: [], crushers: [], bridges: [], lifts: [], hLifts: [], spiders: [], plates: [], gates: [],
+    puddles: [{ x: 125, y: 0, w: 110 }, { x: 2045, y: 0, w: 110 }, { x: 5600, y: 0, w: 105 }],
+    crows: [{ x: 825, y: 0 }, { x: 2800, y: 0 }, { x: 5300, y: 0 }],
+    props: [{ type: 'arch', x: 835, y: 0, h: 108 }, { type: 'ruin', x: 2440, y: 84, h: 72 }, { type: 'arch', x: 5650, y: 0, h: 108 }],
+    exit: { x: 5745, y: 0 }
   },
 
   // =======================================================================
-  // CAPÍTULO VI · LOS PÉNDULOS DEL RELOJ (4,120px)
-  // Z1: Péndulos -> Z2: Vigas de Tormenta -> Z3: Cámara del Tiempo
+  // NIVEL VI · LOS PÉNDULOS DEL RELOJ (5,880px · 3 Stages: Fábrica -> Tormenta -> Gruta)
   // =======================================================================
   {
-    roman: 'VI', shortTitle: 'VI · RELOJ', num: 'CAPÍTULO VI', name: 'LOS PÉNDULOS DEL RELOJ',
+    roman: 'VI', shortTitle: 'VI · RELOJ', num: 'NIVEL VI', name: 'LOS PÉNDULOS DEL RELOJ',
     story: 'El gran reloj del valle marca una sola hora desde el eclipse: la noche eterna.',
-    weather: 'industrial', skyTone: [10, 42, 122, 172], moonSize: 34, worldW: 4120,
+    skyTone: [10, 42, 122, 172], moonSize: 34, worldW: 5880,
     spawn: { x: 88, y: 0 },
-    zones: [
-      { startX: 0,    name: 'Zona 1 · Galería de Péndulos', weather: 'industrial', skyTone: [10, 42, 122, 172] },
-      { startX: 1320, name: 'Zona 2 · Vigas en Tormenta',   weather: 'storm',      skyTone: [8, 34, 108, 158] },
-      { startX: 2640, name: 'Zona 3 · Cámara del Tiempo',   weather: 'industrial', skyTone: [11, 44, 128, 178] }
+    stages: [
+      { startX: 0,    gateY: 0,  cpIdx: 0, short: 'RELOJ',    name: 'GALERÍA DEL RELOJ',  theme: 'factory', skyTone: [10, 42, 122, 172], hint: 'Los péndulos y tablas colgantes llevan el compás.' },
+      { startX: 1960, gateY: 64, cpIdx: 1, short: 'TORMENTA', name: 'VIGAS DE TORMENTA',  theme: 'storm',   skyTone: [8, 34, 106, 156],  hint: 'Cruza la góndola y salta la roca lenta en el barranco.' },
+      { startX: 3940, gateY: 64, cpIdx: 3, short: 'BÓVEDA',   name: 'BÓVEDA DEL TIEMPO',  theme: 'cave',    skyTone: [7, 24, 68, 104],   hint: 'Activa el cronómetro subterráneo y baja el puente final.' }
     ],
     checkpoints: [
       { x: 88,   y: 0 },
-      { x: 1380, y: 64 },
-      { x: 2705, y: 64 }
+      { x: 2030, y: 64 },
+      { x: 3200, y: 64 },
+      { x: 4010, y: 64 }
     ],
     memories: [
-      { x: 175,  y: 0,  text: '«Las agujas se detuvieron cuando se apagó la luna.»' },
-      { x: 1455, y: 64, text: '«Cruza las vigas colgantes entre los relámpagos.»' },
-      { x: 2785, y: 64, text: '«Activa el cronómetro y cruza la compuerta a toda prisa.»' }
+      { x: 180,  y: 0,  text: '«Las agujas se detuvieron cuando se apagó la luna.»' },
+      { x: 2110, y: 64, text: '«Cruza las vigas bajo los relámpagos sin apresurarte.»' },
+      { x: 4090, y: 64, text: '«La bóveda guarda seis segundos de paso en su placa.»' }
     ],
     shards: [
-      { x: 425,  y: 112 }, // Z1: above middle synced saw
-      { x: 2055, y: 158 }, // Z2: over gondola in storm
-      { x: 3340, y: 162 }  // Z3: leap during timed sprint!
+      { x: 965,  y: 162 }, // Stage 1: above swinging clock platform!
+      { x: 2800, y: 168 }, // Stage 2: over storm gondola!
+      { x: 4680, y: 174 }  // Stage 3: during cave timed sprint!
     ],
     solids: [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
-      // Z1: Triple Synced Saws + Clock Beams (0..1320)
-      { x: 0,    yBottom: -300, w: 620,  h: 300 },
-      { x: 685,  yBottom: 34,   w: 92,   h: 22 }, // top=56
-      { x: 850,  yBottom: 42,   w: 92,   h: 22 }, // top=64
-      { x: 1020, yBottom: -300, w: 300,  h: 364 }, // top=64
-      // Z2: Storm Beams & Gondola (1320..2640)
-      { x: 1320, yBottom: -300, w: 500,  h: 364 }, // CP1 + double storm crusher (top=64)
-      // Storm chasm 1820..2260 crossed by Gondola!
-      { x: 2260, yBottom: -300, w: 380,  h: 364 }, // Boulder trap (top=64)
-      // Z3: Timed Gate Sprint Hall (2640..4120)
-      { x: 2640, yBottom: -300, w: 1480, h: 364 }, // CP2 + Timed 4.0s sprint + final saw (top=64)
-      { x: 4120, yBottom: -300, w: 80,   h: 900 }
+      // STAGE 1: Clock Gallery + Swinging Platforms (0..1960)
+      { x: 0,    yBottom: -300, w: 720,  h: 300 }, // Twin slow saws (top=0)
+      // Clock chasm 720..1210 (490px) crossed by Twin Swinging Decks + central beam!
+      { x: 1210, yBottom: -300, w: 320,  h: 300 }, // top=0 -> jump up 64px to Stage 2 terrace!
+      { x: 1530, yBottom: -300, w: 1050, h: 364 }, // top=64 -> Enters Stage 2 Storm Archway at x=1960!
+      // STAGE 2: Storm Gondola (2580..3010) + Boulder Terrace (3010..3940)
+      { x: 3010, yBottom: -300, w: 2210, h: 364 }, // CP2 at 3200 -> Stage 3 Cave Archway at x=3940 -> Timed Gate! (top=64)
+      // STAGE 3: Cave Drawbridge (5220..5450) -> Exit (5450..5880)
+      { x: 5450, yBottom: -300, w: 430,  h: 364 }, // top=64
+      { x: 5880, yBottom: -300, w: 80,   h: 900 }
+    ],
+    swingPlats: [
+      { ax: 855,  ay: 230, len: 230, maxAng: 0.28, speed: 1.22, phase: 0,       w: 100, h: 16 },
+      { ax: 1075, ay: 230, len: 230, maxAng: 0.28, speed: 1.22, phase: Math.PI, w: 100, h: 16 }
     ],
     hLifts: [
-      { minX: 1845, maxX: 2145, yTop: 64, w: 96, h: 16, speed: 84, pauseDur: 0.8 }
+      { minX: 2605, maxX: 2890, yTop: 64, w: 98, h: 16, speed: 78, pauseDur: 0.95 }
     ],
-    crushers: [
-      { x: 870,  w: 50, baseY: 64, liftH: 104, period: 2.0,  phase: 0.2 },
-      { x: 1555, w: 50, baseY: 64, liftH: 104, period: 1.9,  phase: 0.0 },
-      { x: 1675, w: 50, baseY: 64, liftH: 104, period: 1.9,  phase: 0.9 },
-      { x: 3255, w: 50, baseY: 64, liftH: 104, period: 1.9,  phase: 0.6 }
-    ],
-    boulders: [
-      { x: 2575, y: 325, r: 24, triggerX: 2345, dir: -1, speed: 230, stopX: 2260, floorY: 64 }
+    levers: [
+      { x: 5165, yBottom: 64, bridge: { x: 5220, yBottom: 46, w: 230, h: 18 } }
     ],
     saws: [
-      { ax: 305,  ay: 278, len: 238, maxAng: 0.72, speed: 1.95, phase: 0.0, r: 24 },
-      { ax: 425,  ay: 278, len: 238, maxAng: 0.72, speed: 1.95, phase: 1.5, r: 24 },
-      { ax: 545,  ay: 278, len: 238, maxAng: 0.72, speed: 1.95, phase: 3.0, r: 24 },
-      { ax: 3745, ay: 342, len: 238, maxAng: 0.74, speed: 2.15, phase: 0.5, r: 25 },
-      { ax: 3885, ay: 342, len: 238, maxAng: 0.74, speed: 2.15, phase: 2.2, r: 25 }
+      { ax: 385, ay: 278, len: 236, maxAng: 0.68, speed: 1.4, phase: 0,       r: 24 },
+      { ax: 560, ay: 278, len: 236, maxAng: 0.68, speed: 1.4, phase: Math.PI, r: 24 }
     ],
-    traps: [{ x: 1140, yBottom: 64, w: 34, h: 12 }, { x: 3085, yBottom: 64, w: 34, h: 12 }],
-    plates: [{ id: 0, x: 2915, yBottom: 64, w: 54, h: 8, latch: false, timed: 4.1 }],
-    gates: [{ id: 0, x: 3455, yBottom: 64, w: 22, h: 112 }],
-    crates: [], waters: [], bridges: [], lifts: [], springs: [], icicles: [], spiders: [],
-    puddles: [{ x: 125, y: 0, w: 100 }, { x: 1395, y: 64, w: 85 }, { x: 2735, y: 64, w: 85 }],
-    crows: [{ x: 725, y: 56 }, { x: 2420, y: 64 }, { x: 3585, y: 64 }],
+    crushers: [
+      { x: 2310, w: 50, baseY: 64, liftH: 104, period: 2.85, phase: 0.0 },
+      { x: 4645, w: 50, baseY: 64, liftH: 104, period: 2.9,  phase: 0.6 }
+    ],
+    boulders: [
+      { x: 3680, y: 315, r: 24, triggerX: 3390, dir: -1, speed: 162, stopX: 3040, floorY: 64 }
+    ],
+    spikes: [
+      { x: 1715, yBottom: 64, w: 54, period: 3.4, phase: 0.3 },
+      { x: 4465, yBottom: 64, w: 54, period: 3.4, phase: 0.9 }
+    ],
+    wisps: [
+      { x: 5015, y: 122, ampX: 55, ampY: 16, speed: 1.25, phase: 0.4, r: 12 },
+      { x: 5595, y: 126, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.8, r: 12 }
+    ],
+    plates: [{ id: 0, x: 4265, yBottom: 64, w: 56, h: 8, latch: false, timed: 6.2 }],
+    gates: [{ id: 0, x: 4865, yBottom: 64, w: 22, h: 112 }],
+    traps: [{ x: 1365, yBottom: 0, w: 34, h: 12 }],
+    crates: [], waters: [], bridges: [], lifts: [], vents: [], springs: [], icicles: [], spiders: [],
+    puddles: [{ x: 125, y: 0, w: 100 }, { x: 2055, y: 64, w: 90 }, { x: 5510, y: 64, w: 90 }],
+    crows: [{ x: 660, y: 0 }, { x: 3100, y: 64 }, { x: 5680, y: 64 }],
     props: [
-      { type: 'gear', x: 365, y: 230, r: 58 }, { type: 'gear', x: 545, y: 215, r: 44 },
-      { type: 'gear', x: 1620, y: 295, r: 54 }, { type: 'gear', x: 3815, y: 295, r: 52 }
+      { type: 'gear', x: 470, y: 230, r: 58 }, { type: 'gear', x: 2360, y: 295, r: 52 },
+      { type: 'arch', x: 5690, y: 64, h: 108 }
     ],
-    exit: { x: 4005, y: 64 }
+    exit: { x: 5770, y: 64 }
   },
 
   // =======================================================================
-  // CAPÍTULO VII · LA TORRE INVERTIDA (3,860px)
-  // Z1: Base de Ceniza -> Z2: Piso de Palancas (JALAR) -> Z3: Almenas Nevadas
+  // NIVEL VII · LA TORRE INVERTIDA (5,740px · 3 Stages: Bosque -> Fábrica -> Nieve)
   // =======================================================================
   {
-    roman: 'VII', shortTitle: 'VII · TORRE', num: 'CAPÍTULO VII', name: 'LA TORRE INVERTIDA',
+    roman: 'VII', shortTitle: 'VII · TORRE', num: 'NIVEL VII', name: 'LA TORRE INVERTIDA',
     story: 'Más arriba de las copas, la niebla se congela entre torres de acero.',
-    weather: 'ash', skyTone: [13, 52, 146, 198], moonSize: 40, worldW: 3860,
+    skyTone: [13, 52, 146, 198], moonSize: 40, worldW: 5740,
     spawn: { x: 88, y: 0 },
-    zones: [
-      { startX: 0,    name: 'Zona 1 · Base de la Torre',   weather: 'ash',        skyTone: [13, 52, 146, 198] },
-      { startX: 1120, name: 'Zona 2 · Nivel de Tracción',  weather: 'industrial', skyTone: [11, 44, 128, 178] },
-      { startX: 2460, name: 'Zona 3 · Almenas Nevadas',    weather: 'snow',       skyTone: [18, 66, 168, 222] }
+    stages: [
+      { startX: 0,    gateY: 0,   cpIdx: 0, short: 'BASE',    name: 'BASE DE LA TORRE',   theme: 'forest',  skyTone: [13, 52, 146, 198], hint: 'Usa el hongo y el vapor para subir al primer ascensor.' },
+      { startX: 1860, gateY: 148, cpIdx: 1, short: 'TRACCIÓN',name: 'PISO DE PALANCAS',   theme: 'factory', skyTone: [11, 44, 126, 176], hint: 'Usa ✋ JALAR para tirar de la caja hasta la placa.' },
+      { startX: 3820, gateY: 268, cpIdx: 3, short: 'ALMENAS', name: 'ALMENAS NEVADAS',    theme: 'snow',    skyTone: [20, 72, 178, 228], hint: 'Cruza los puentes nevados y las plataformas colgantes.' }
     ],
     checkpoints: [
       { x: 88,   y: 0 },
-      { x: 1165, y: 148 },
-      { x: 2545, y: 268 }
+      { x: 1930, y: 148 },
+      { x: 2940, y: 148 },
+      { x: 3890, y: 268 }
     ],
     memories: [
-      { x: 185,  y: 0,   text: '«El hongo del patio te lleva directo al primer ascensor.»' },
-      { x: 1410, y: 148, text: '«Usa ✋ JALAR (o E) para tirar de la caja hacia la placa.»' },
-      { x: 2620, y: 268, text: '«En las almenas nevadas, el viento no perdona un mal salto.»' }
+      { x: 185,  y: 0,   text: '«Un hongo gigante y el vapor te elevan hacia la torre.»' },
+      { x: 2150, y: 148, text: '«Mantén ✋ JALAR (o E) para arrastrar la caja hacia la izquierda.»' },
+      { x: 3970, y: 268, text: '«En las almenas nevadas ya casi rozas las nubes.»' }
     ],
     shards: [
-      { x: 645,  y: 205 }, // Z1: high bounce off mushroom!
-      { x: 1875, y: 248 }, // Z2: jump over crusher on mid-tower deck
-      { x: 3255, y: 372 }  // Z3: over crumbling snow bridge!
+      { x: 750,  y: 222 }, // Stage 1: mushroom bounce onto tower ledge!
+      { x: 2770, y: 262 }, // Stage 2: jump above factory floor spikes
+      { x: 4865, y: 378 }  // Stage 3: over snowy swinging deck!
     ],
     solids: [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
-      // Z1: Base Floor + Mushroom Jump + Lift 1 (0..1120)
-      { x: 0,    yBottom: -300, w: 1110, h: 300 }, // top=0
-      { x: 585,  yBottom: 150,  w: 120,  h: 20 },  // High Z1 shard platform top=170
-      // Z2: Mid Tower Deck (1120..2460, top=148)
-      { x: 1120, yBottom: 126,  w: 1230, h: 22 },  // CP1 + Pull-Crate Puzzle + Crusher + Saw (top=148)
-      // Z3: High Snowy Battlement (2460..3860, top=268)
-      { x: 2460, yBottom: 246,  w: 580,  h: 22 },  // CP2 + icicles (top=268)
-      // Snowy Abyss 3040..3465 bridged by 2 fast crumbling bridges + narrow pillar!
-      { x: 3220, yBottom: -300, w: 66,   h: 568 }, // Mid snow pillar top=268
-      { x: 3465, yBottom: 246,  w: 395,  h: 22 },  // Final snow saw + exit (top=268)
-      { x: 3860, yBottom: -300, w: 80,   h: 900 }
+      // STAGE 1: Tower Base (0..1850, top=0) -> Lift 1 at x=1745..1843!
+      { x: 0,    yBottom: -300, w: 1850, h: 300 },
+      { x: 685,  yBottom: 156,  w: 130,  h: 20 }, // High shard perch top=176 (mushroom at 600!)
+      // STAGE 2: Mid Tower Factory Deck (1860..3700, top=148) -> Lift 2 at x=3710..3808!
+      { x: 1860, yBottom: 126,  w: 1840, h: 22 }, // Stage 2 Archway at 1860 -> Pull-crate puzzle -> Spikes -> Lift 2
+      // STAGE 3: High Snowy Battlements (3820..5740, top=268)
+      { x: 3820, yBottom: 246,  w: 840,  h: 22 }, // Stage 3 Archway at 3820 + snow icicles
+      // High Snowy Canyon 4660..5080 (420px) crossed by Twin Swinging Snowy Decks!
+      { x: 5080, yBottom: 246,  w: 660,  h: 22 }, // Crumbling bridge? No, smooth wisp + Exit!
+      { x: 5740, yBottom: -300, w: 80,   h: 900 }
     ],
     lifts: [
-      { x: 1008, w: 98, h: 16, minY: 0,   maxY: 148, speed: 64, pauseDur: 1.2 },
-      { x: 2358, w: 98, h: 16, minY: 148, maxY: 268, speed: 62, pauseDur: 1.2 }
+      { x: 1745, w: 98, h: 16, minY: 0,   maxY: 148, speed: 64, pauseDur: 1.3 },
+      { x: 3710, w: 98, h: 16, minY: 148, maxY: 268, speed: 62, pauseDur: 1.3 }
     ],
-    springs: [{ x: 515, y: 0, power: 755 }],
+    springs: [
+      { x: 600, y: 0, power: 785 }
+    ],
+    vents: [
+      { x: 1325, y: 0, w: 68, h: 150, always: true }
+    ],
     crates: [
-      // Tucked against Gate (x=1635) -> MUST use ✋ JALAR to pull left onto Plate (x=1430)!
-      { x: 1586, yBottom: 148, w: 46, h: 46, minX: 1434, maxX: 1588, buoyant: false }
+      // Pull left with ✋ JALAR onto plate (x=2235)!
+      { x: 2392, yBottom: 148, w: 46, h: 46, minX: 2240, maxX: 2394, buoyant: false }
     ],
-    plates: [{ id: 0, x: 1430, yBottom: 148, w: 56, h: 8, latch: false, timed: 0 }],
-    gates: [{ id: 0, x: 1635, yBottom: 148, w: 22, h: 112 }],
-    bridges: [
-      { x: 3098, yBottom: 250, w: 68, h: 18, delay: 0.42 },
-      { x: 3342, yBottom: 250, w: 68, h: 18, delay: 0.40 }
+    plates: [{ id: 0, x: 2235, yBottom: 148, w: 58, h: 8, latch: false, timed: 0 }],
+    gates: [{ id: 0, x: 2442, yBottom: 148, w: 22, h: 112 }],
+    swingPlats: [
+      { ax: 4775, ay: 498, len: 230, maxAng: 0.28, speed: 1.22, phase: 0,       w: 98, h: 16 },
+      { ax: 4965, ay: 498, len: 230, maxAng: 0.28, speed: 1.22, phase: Math.PI, w: 98, h: 16 }
     ],
     icicles: [
-      { x: 2740, topY: 455, baseY: 268 },
-      { x: 2845, topY: 455, baseY: 268 },
-      { x: 2945, topY: 455, baseY: 268 }
+      { x: 4185, topY: 465, baseY: 268 },
+      { x: 4335, topY: 465, baseY: 268 },
+      { x: 4485, topY: 465, baseY: 268 }
     ],
-    traps: [{ x: 335, yBottom: 0, w: 34, h: 12 }, { x: 840, yBottom: 0, w: 34, h: 12 }, { x: 2155, yBottom: 148, w: 34, h: 12 }],
-    crushers: [{ x: 1850, w: 52, baseY: 148, liftH: 104, period: 1.9, phase: 0.4 }],
-    saws: [
-      { ax: 2015, ay: 426, len: 238, maxAng: 0.72, speed: 2.08, phase: 0.3, r: 25 },
-      { ax: 3615, ay: 546, len: 238, maxAng: 0.72, speed: 2.12, phase: 0.8, r: 25 }
+    spikes: [
+      { x: 1060, yBottom: 0,   w: 54, period: 3.4, phase: 0 },
+      { x: 2740, yBottom: 148, w: 54, period: 3.4, phase: 0.5 },
+      { x: 3255, yBottom: 148, w: 54, period: 3.4, phase: 1.2 }
     ],
-    boulders: [], waters: [], hLifts: [], spiders: [],
-    puddles: [{ x: 125, y: 0, w: 95 }, { x: 1205, y: 148, w: 85 }],
-    crows: [{ x: 430, y: 0 }, { x: 1710, y: 148 }, { x: 3520, y: 268 }],
-    props: [{ type: 'ruin', x: 230, y: 0, h: 90 }, { type: 'gear', x: 1875, y: 365, r: 46 }, { type: 'arch', x: 3695, y: 268, h: 108 }],
-    exit: { x: 3760, y: 268 }
+    crushers: [
+      { x: 3440, w: 50, baseY: 148, liftH: 104, period: 2.85, phase: 0.4 }
+    ],
+    wisps: [
+      { x: 5340, y: 318, ampX: 65, ampY: 16, speed: 1.25, phase: 0.3, r: 12 }
+    ],
+    traps: [{ x: 375, yBottom: 0, w: 34, h: 12 }],
+    boulders: [], waters: [], bridges: [], hLifts: [], levers: [], saws: [], spiders: [],
+    puddles: [{ x: 125, y: 0, w: 95 }, { x: 1965, y: 148, w: 85 }],
+    crows: [{ x: 475, y: 0 }, { x: 2540, y: 148 }, { x: 5155, y: 268 }],
+    props: [
+      { type: 'ruin', x: 235, y: 0, h: 90 }, { type: 'gear', x: 3060, y: 365, r: 48 },
+      { type: 'arch', x: 5540, y: 268, h: 108 }
+    ],
+    exit: { x: 5625, y: 268 }
   },
 
   // =======================================================================
-  // CAPÍTULO VIII · LA GUARIDA (4,120px)
-  // Z1: Bosque Oscuro -> Z2: Nido de Telarañas -> Z3: Huida bajo Tormenta
+  // NIVEL VIII · LA GUARIDA (5,860px · 3 Stages: Telarañas -> Gruta -> Tormenta)
   // =======================================================================
   {
-    roman: 'VIII', shortTitle: 'VIII · GUARIDA', num: 'CAPÍTULO VIII', name: 'LA GUARIDA',
-    story: 'Algo antiguo teje hilos entre los troncos. Cuando tiemblen, retrocede o corre.',
-    weather: 'spider', skyTone: [7, 30, 96, 148], moonSize: 28, worldW: 4120,
+    roman: 'VIII', shortTitle: 'VIII · GUARIDA', num: 'NIVEL VIII', name: 'LA GUARIDA',
+    story: 'Algo antiguo teje hilos entre los troncos. Cuando tiemblen, retrocede o cruza.',
+    skyTone: [7, 30, 96, 148], moonSize: 28, worldW: 5860,
     spawn: { x: 88, y: 0 },
-    zones: [
-      { startX: 0,    name: 'Zona 1 · Hilos del Silencio',  weather: 'spider', skyTone: [7, 30, 96, 148] },
-      { startX: 1320, name: 'Zona 2 · El Nido Profundo',    weather: 'spider', skyTone: [5, 22, 78, 128] },
-      { startX: 2740, name: 'Zona 3 · Huida en la Tormenta',weather: 'storm',  skyTone: [8, 34, 108, 158] }
+    stages: [
+      { startX: 0,    gateY: 0, cpIdx: 0, short: 'HILOS',    name: 'BOSQUE DE TELARAÑAS', theme: 'spider', skyTone: [7, 30, 96, 148],  hint: 'Provoca el hilo y pasa cuando la pata se retraiga.' },
+      { startX: 1960, gateY: 0, cpIdx: 1, short: 'NIDO',     name: 'NIDO SUBTERRÁNEO',    theme: 'cave',   skyTone: [6, 20, 62, 98],   hint: 'Salta la roca lenta y aprovecha los géiseres de la gruta.' },
+      { startX: 3920, gateY: 0, cpIdx: 3, short: 'HUIDA',    name: 'HUIDA EN TORMENTA',   theme: 'storm',  skyTone: [8, 34, 108, 158], hint: 'Sal del nido saltando las tablas colgantes bajo la lluvia.' }
     ],
     checkpoints: [
       { x: 88,   y: 0 },
-      { x: 1370, y: 0 },
-      { x: 2795, y: 0 }
+      { x: 2030, y: 0 },
+      { x: 3045, y: 0 },
+      { x: 3990, y: 0 }
     ],
     memories: [
-      { x: 175,  y: 0, text: '«Ocho patas vigilan desde arriba. Provócalas y cruza.»' },
-      { x: 1450, y: 0, text: '«Incluso en la guarida, Alba dejó un rastro de luz.»' },
-      { x: 2875, y: 0, text: '«¡Corre! La tormenta cubre el último salto fuera del nido.»' }
+      { x: 185,  y: 0, text: '«Cuando el hilo brille blanco, da un paso atrás y luego corre.»' },
+      { x: 2110, y: 0, text: '«Incluso en la guarida subterránea, Alba dejó fragmentos de luz.»' },
+      { x: 4070, y: 0, text: '«¡Al fin aire libre! La tormenta cubre tu salida del nido.»' }
     ],
     shards: [
-      { x: 845,  y: 96 },  // Z1: above crumbling web bridges
-      { x: 2045, y: 108 }, // Z2: between spider ambush & boulder!
-      { x: 3445, y: 192 }  // Z3: bounced by mushroom above spider strike!
+      { x: 965,  y: 108 }, // Stage 1: above web bridge
+      { x: 3530, y: 198 }, // Stage 2: lifted by cavern steam vent!
+      { x: 4780, y: 112 }  // Stage 3: over storm swinging platforms!
     ],
-    albaSighting: { x: 3890, y: 0, triggerX: 3670 },
+    albaSighting: { x: 5560, y: 0, triggerX: 5340 },
     solids: [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
-      // Z1: Spider Ambush + Web Chasm (0..1320)
-      { x: 0,    yBottom: -300, w: 680,  h: 300 },
-      // Chasm 680..1025 bridged by 2 fast crumbling bridges
-      { x: 1025, yBottom: -300, w: 295,  h: 300 },
-      // Z2: Deep Nest + Boulder + Spider Gauntlet (1320..2740)
-      { x: 1320, yBottom: -300, w: 1420, h: 300 },
-      // Z3: Storm Escape + Mushroom + Gondola (2740..4120)
-      { x: 2740, yBottom: -300, w: 860,  h: 300 },
-      { x: 3385, yBottom: 145,  w: 120,  h: 20 }, // High shard perch top=165
-      // Gap 3600..3695 (95px)
-      { x: 3695, yBottom: -300, w: 425,  h: 300 },
-      { x: 4120, yBottom: -300, w: 80,   h: 900 }
+      // STAGE 1: Spider Web Forest (0..1960)
+      { x: 0,    yBottom: -300, w: 780,  h: 300 }, // 2 spaced spiders (0.95s telegraph!)
+      // Web chasm 780..1150 bridged by 2 generous crumbling bridges (delay 0.84s)
+      { x: 1150, yBottom: -300, w: 360,  h: 300 }, // Lever at 1455!
+      // Ravine 1510..1740 bridged by Drawbridge Lever at 1455!
+      { x: 1740, yBottom: -300, w: 2820, h: 300 }, // Enters Stage 2 Cave at 1960 -> Boulder -> Vent -> Stage 3 Storm at 3920!
+      // STAGE 2: Cave Shard Ledge
+      { x: 3465, yBottom: 144,  w: 130,  h: 20 },  // top=164 (vent at 3350!)
+      // STAGE 3: Storm Escape Canyon (4560..4980) crossed by Twin Swinging Decks!
+      { x: 4980, yBottom: -300, w: 880,  h: 300 }, // Spider + Alba sighting + Exit!
+      { x: 5860, yBottom: -300, w: 80,   h: 900 }
     ],
     bridges: [
-      { x: 742, yBottom: -18, w: 102, h: 18, delay: 0.42 },
-      { x: 898, yBottom: -18, w: 72,  h: 18, delay: 0.40 }
+      { x: 842,  yBottom: -18, w: 112, h: 18, delay: 0.84 },
+      { x: 1005, yBottom: -18, w: 86,  h: 18, delay: 0.84 }
+    ],
+    levers: [
+      { x: 1455, yBottom: 0, bridge: { x: 1510, yBottom: -18, w: 230, h: 18 } }
+    ],
+    vents: [
+      { x: 3350, y: 0, w: 68, h: 180, always: true }
+    ],
+    swingPlats: [
+      { ax: 4675, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 4865, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
     ],
     spiders: [
-      { x: 345,  baseY: 0 },
-      { x: 530,  baseY: 0 },
-      { x: 1175, baseY: 0 },
-      { x: 1935, baseY: 0 },
-      { x: 2155, baseY: 0 },
-      { x: 2370, baseY: 0 },
-      { x: 3055, baseY: 0 },
-      { x: 3220, baseY: 0 }
+      { x: 395,  baseY: 0 },
+      { x: 630,  baseY: 0 },
+      { x: 2820, baseY: 0 },
+      { x: 4285, baseY: 0 },
+      { x: 5195, baseY: 0 }
     ],
     boulders: [
-      { x: 1815, y: 265, r: 24, triggerX: 1555, dir: -1, speed: 240, stopX: 1345, floorY: 0 }
+      { x: 2630, y: 265, r: 24, triggerX: 2345, dir: -1, speed: 165, stopX: 1995, floorY: 0 }
     ],
-    springs: [{ x: 3310, y: 0, power: 755 }],
-    traps: [{ x: 2050, yBottom: 0, w: 34, h: 12 }, { x: 2560, yBottom: 0, w: 34, h: 12 }, { x: 3825, yBottom: 0, w: 34, h: 12 }],
-    crushers: [{ x: 2945, w: 50, baseY: 0, liftH: 104, period: 1.9, phase: 0.3 }],
-    crates: [], waters: [], lifts: [], hLifts: [], icicles: [], saws: [], plates: [], gates: [],
-    puddles: [{ x: 115, y: 0, w: 95 }, { x: 1390, y: 0, w: 105 }, { x: 3740, y: 0, w: 95 }],
-    crows: [{ x: 230, y: 0 }, { x: 1620, y: 0 }, { x: 3760, y: 0 }],
-    props: [{ type: 'ruin', x: 435, y: 0, h: 82 }, { type: 'arch', x: 1495, y: 0, h: 108 }, { type: 'ruin', x: 3145, y: 0, h: 88 }],
-    exit: { x: 4010, y: 0 }
+    wisps: [
+      { x: 3205, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.2, r: 12 },
+      { x: 3735, y: 46, ampX: 65, ampY: 12, speed: 1.25, phase: 0.8, r: 12 }
+    ],
+    spikes: [
+      { x: 1285, yBottom: 0, w: 54, period: 3.4, phase: 0.4 },
+      { x: 4420, yBottom: 0, w: 54, period: 3.4, phase: 1.0 }
+    ],
+    traps: [{ x: 5365, yBottom: 0, w: 34, h: 12 }],
+    crates: [], crushers: [], waters: [], lifts: [], hLifts: [], springs: [], icicles: [], saws: [], plates: [], gates: [],
+    puddles: [{ x: 120, y: 0, w: 95 }, { x: 4035, y: 0, w: 105 }, { x: 5440, y: 0, w: 105 }],
+    crows: [{ x: 265, y: 0 }, { x: 5060, y: 0 }, { x: 5625, y: 0 }],
+    props: [{ type: 'ruin', x: 495, y: 0, h: 82 }, { type: 'arch', x: 2180, y: 0, h: 108 }, { type: 'ruin', x: 5085, y: 0, h: 88 }],
+    exit: { x: 5745, y: 0 }
   },
 
   // =======================================================================
-  // CAPÍTULO IX · EL PUENTE DEL ECLIPSE (4,260px)
-  // Z1: Puente Frágil -> Z2: Bastión Lunar -> Z3: Mar del Eclipse (Nieve)
+  // NIVEL IX · EL PUENTE DEL ECLIPSE (5,940px · 3 Stages: Santuario -> Fábrica -> Nieve)
   // =======================================================================
   {
-    roman: 'IX', shortTitle: 'IX · ECLIPSE', num: 'CAPÍTULO IX', name: 'EL PUENTE DEL ECLIPSE',
+    roman: 'IX', shortTitle: 'IX · ECLIPSE', num: 'NIVEL IX', name: 'EL PUENTE DEL ECLIPSE',
     story: 'Ya casi la alcanzas. La luna llena aguarda tras la última fortaleza.',
-    weather: 'lunar', skyTone: [14, 58, 158, 210], moonSize: 48, worldW: 4260,
+    skyTone: [14, 58, 158, 210], moonSize: 48, worldW: 5940,
     spawn: { x: 88, y: 0 },
-    zones: [
-      { startX: 0,    name: 'Zona 1 · Puente del Abismo',  weather: 'lunar', skyTone: [14, 58, 158, 210] },
-      { startX: 1360, name: 'Zona 2 · Bastión del Eclipse',weather: 'ash',   skyTone: [12, 48, 138, 190] },
-      { startX: 2820, name: 'Zona 3 · Mar Lunar Helado',   weather: 'snow',  skyTone: [18, 66, 172, 224] }
+    stages: [
+      { startX: 0,    gateY: 0, cpIdx: 0, short: 'CALZADA',  name: 'CALZADA LUNAR',      theme: 'sanctuary', skyTone: [14, 58, 158, 210], hint: 'La luna llena guía tu paso sobre los puentes colgantes.' },
+      { startX: 1980, gateY: 0, cpIdx: 1, short: 'BASTIÓN',  name: 'BASTIÓN DE HIERRO',  theme: 'factory',   skyTone: [11, 44, 126, 176], hint: 'Sube por el ascensor y deja caer la caja sobre la placa.' },
+      { startX: 3980, gateY: 0, cpIdx: 3, short: 'MAR FRÍO', name: 'MAR LUNAR HELADO',   theme: 'snow',      skyTone: [20, 72, 180, 230], hint: 'Cruza el lago helado y sube con el vapor hacia la cima.' }
     ],
     checkpoints: [
       { x: 88,   y: 0 },
-      { x: 1410, y: 0 },
-      { x: 2880, y: 0 }
+      { x: 2050, y: 0 },
+      { x: 3150, y: 0 },
+      { x: 4050, y: 0 }
     ],
     memories: [
-      { x: 165,  y: 0, text: '«Su luz me llamó desde la cima. No me rendiré ahora.»' },
-      { x: 1485, y: 0, text: '«Deja caer el contrapeso desde el balcón sobre la placa.»' },
-      { x: 2965, y: 0, text: '«Un lago helado y el último puente separan la noche del alba.»' }
+      { x: 180,  y: 0, text: '«Su luz me llamó desde la cima. Falta muy poco.»' },
+      { x: 2135, y: 0, text: '«Empuja el contrapeso desde el balcón sobre la placa inferior.»' },
+      { x: 4135, y: 0, text: '«Un lago helado y un último puente separan la noche del alba.»' }
     ],
     shards: [
-      { x: 760,  y: 112 }, // Z1: between counter-swinging saws!
-      { x: 1895, y: 225 }, // Z2: high leap off drop-crate balcony!
-      { x: 3425, y: 115 }  // Z3: over lunar water raft!
+      { x: 1125, y: 112 }, // Stage 1: above swinging lunar bridge!
+      { x: 2745, y: 222 }, // Stage 2: jump off drop-crate balcony!
+      { x: 4795, y: 115 }  // Stage 3: above lunar water raft!
     ],
     solids: [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
-      // Z1: Crumbling Bridge + Twin Saws + Spider (0..1360)
-      { x: 0,    yBottom: -300, w: 280,  h: 300 },
-      { x: 520,  yBottom: -300, w: 840,  h: 300 },
-      // Z2: Lift + Drop-Crate onto Plate + Gate + Gondola (1360..2820)
-      { x: 1360, yBottom: -300, w: 940,  h: 300 },
-      { x: 1630, yBottom: 126,  w: 225,  h: 22 },  // Drop-crate balcony top=148 (ends at 1855 right over plate!)
-      // Chasm 2300..2740 crossed by Horizontal Gondola!
-      { x: 2740, yBottom: -300, w: 585,  h: 300 }, // Z3 CP2 + Icicles + Raft Launch
-      { x: 3325, yBottom: -300, w: 200,  h: 195 }, // Lunar Deep Water (3325..3525)
-      { x: 3525, yBottom: -300, w: 735,  h: 300 }, // Double crushers + final saw + exit
-      { x: 4260, yBottom: -300, w: 80,   h: 900 }
+      // STAGE 1: Lunar Causeway (0..1980)
+      { x: 0,    yBottom: -300, w: 920,  h: 300 }, // Wisps + slow saw
+      // Lunar chasm 920..1340 (420px) crossed by Twin Swinging Decks!
+      { x: 1340, yBottom: -300, w: 1960, h: 300 }, // Enters Stage 2 Iron Bastion at 1980 -> Drop-crate puzzle -> CP2 at 3150!
+      { x: 2475, yBottom: 126,  w: 225,  h: 22 },  // Drop-crate balcony top=148 (ends at 2700 right over plate!)
+      // Bastion chasm 3300..3740 (440px) crossed by Horizontal Cable Gondola!
+      { x: 3740, yBottom: -300, w: 955,  h: 300 }, // Enters Stage 3 Frozen Lunar Sea at 3980!
+      // STAGE 3: Frozen Lunar Deep Water (4695..4895) + Steam Vent + Exit
+      { x: 4695, yBottom: -300, w: 200,  h: 195 },
+      { x: 4895, yBottom: -300, w: 1045, h: 300 }, // Spikes + crusher + steam vent + Exit!
+      { x: 5940, yBottom: -300, w: 80,   h: 900 }
     ],
-    bridges: [{ x: 342, yBottom: -18, w: 114, h: 18, delay: 0.39 }],
-    lifts: [{ x: 1520, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.1 }],
-    hLifts: [{ minX: 2325, maxX: 2625, yTop: 0, w: 96, h: 16, speed: 84, pauseDur: 0.8 }],
+    swingPlats: [
+      { ax: 1035, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 1225, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
+    ],
+    lifts: [{ x: 2365, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.3 }],
+    hLifts: [{ minX: 3325, maxX: 3620, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.95 }],
     crates: [
-      { x: 1700, yBottom: 148, w: 46, h: 46, minX: 1640, maxX: 1874, buoyant: false },
-      { x: 3220, yBottom: 0,   w: 48, h: 48, minX: 3060, maxX: 3470, buoyant: true }
+      { x: 2545, yBottom: 148, w: 46, h: 46, minX: 2485, maxX: 2720, buoyant: false },
+      { x: 4565, yBottom: 0,   w: 48, h: 48, minX: 4380, maxX: 4845, buoyant: true }
     ],
-    waters: [{ x: 3325, w: 200, surfaceY: -14, lethalY: -28 }],
-    plates: [{ id: 0, x: 1856, yBottom: 0, w: 68, h: 8, latch: false, timed: 0 }],
-    gates: [{ id: 0, x: 2015, yBottom: 0, w: 22, h: 112 }],
+    waters: [{ x: 4695, w: 200, surfaceY: -14, lethalY: -28 }],
+    plates: [{ id: 0, x: 2701, yBottom: 0, w: 68, h: 8, latch: false, timed: 0 }],
+    gates: [{ id: 0, x: 2885, yBottom: 0, w: 22, h: 112 }],
+    vents: [{ x: 5510, y: 0, w: 68, h: 160, always: true }],
     saws: [
-      { ax: 690,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: 0,       r: 25 },
-      { ax: 830,  ay: 278, len: 238, maxAng: 0.72, speed: 2.05, phase: Math.PI, r: 25 },
-      { ax: 3960, ay: 278, len: 238, maxAng: 0.74, speed: 2.18, phase: 0.4,     r: 25 }
+      { ax: 675,  ay: 278, len: 236, maxAng: 0.68, speed: 1.48, phase: 0.2, r: 24 },
+      { ax: 5340, ay: 278, len: 236, maxAng: 0.68, speed: 1.5,  phase: 0.6, r: 24 }
     ],
-    spiders: [{ x: 1055, baseY: 0 }],
-    icicles: [{ x: 3055, topY: 195, baseY: 0 }, { x: 3145, topY: 195, baseY: 0 }],
+    wisps: [
+      { x: 435,  y: 52, ampX: 60, ampY: 14, speed: 1.25, phase: 0,   r: 12 },
+      { x: 1625, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.8, r: 12 }
+    ],
+    icicles: [
+      { x: 4290, topY: 205, baseY: 0 },
+      { x: 4410, topY: 205, baseY: 0 }
+    ],
+    spikes: [
+      { x: 3025, yBottom: 0, w: 54, period: 3.4, phase: 0.3 },
+      { x: 5065, yBottom: 0, w: 54, period: 3.4, phase: 0.9 }
+    ],
     crushers: [
-      { x: 3680, w: 50, baseY: 0, liftH: 104, period: 1.85, phase: 0.0 },
-      { x: 3805, w: 50, baseY: 0, liftH: 104, period: 1.85, phase: 0.9 }
+      { x: 5190, w: 50, baseY: 0, liftH: 104, period: 2.8, phase: 0.4 }
     ],
-    traps: [{ x: 2155, yBottom: 0, w: 34, h: 12 }],
-    boulders: [], springs: [],
-    puddles: [{ x: 115, y: 0, w: 110 }, { x: 2915, y: 0, w: 95 }, { x: 4045, y: 0, w: 95 }],
-    crows: [{ x: 585, y: 0 }, { x: 1765, y: 148 }, { x: 3575, y: 0 }],
-    props: [{ type: 'arch', x: 165, y: 0, h: 102 }, { type: 'ruin', x: 1190, y: 0, h: 90 }, { type: 'arch', x: 4085, y: 0, h: 118 }],
-    exit: { x: 4155, y: 0 }
+    traps: [{ x: 1810, yBottom: 0, w: 34, h: 12 }],
+    boulders: [], bridges: [], levers: [], springs: [], spiders: [],
+    puddles: [{ x: 120, y: 0, w: 110 }, { x: 4090, y: 0, w: 95 }, { x: 5680, y: 0, w: 105 }],
+    crows: [{ x: 825, y: 0 }, { x: 2610, y: 148 }, { x: 4950, y: 0 }],
+    props: [{ type: 'arch', x: 175, y: 0, h: 104 }, { type: 'ruin', x: 1490, y: 0, h: 90 }, { type: 'arch', x: 5720, y: 0, h: 118 }],
+    exit: { x: 5820, y: 0 }
   },
 
   // =======================================================================
-  // CAPÍTULO X · EL ECLIPSE — GRAN FINAL (3,880px)
-  // Z1: Sendero de Sombras -> Z2: Tormenta de la Cima -> Z3: Santuario del Eclipse (Rescate de Alba!)
+  // NIVEL X · EL ECLIPSE — GRAN FINAL (5,880px · 3 Stages: Telarañas -> Tormenta -> Santuario)
   // =======================================================================
   {
-    roman: 'X', shortTitle: 'X · FINAL', num: 'CAPÍTULO X · FINAL', name: 'EL ECLIPSE',
+    roman: 'X', shortTitle: 'X · FINAL', num: 'NIVEL X · FINAL', name: 'EL ECLIPSE',
     story: 'En la cima del valle, una jaula de hierro guarda la única luz del bosque.',
-    weather: 'spider', skyTone: [9, 36, 114, 168], moonSize: 64, worldW: 3880,
+    skyTone: [9, 36, 114, 168], moonSize: 64, worldW: 5880,
     spawn: { x: 88, y: 0 },
-    zones: [
-      { startX: 0,    name: 'Zona 1 · Sendero de Sombras',   weather: 'spider',  skyTone: [9, 36, 114, 168] },
-      { startX: 1280, name: 'Zona 2 · Tormenta de la Cima',  weather: 'storm',   skyTone: [10, 40, 124, 178] },
-      { startX: 2560, name: 'Zona 3 · Santuario del Eclipse',weather: 'eclipse', skyTone: [16, 66, 172, 224] }
+    stages: [
+      { startX: 0,    gateY: 0, cpIdx: 0, short: 'SOMBRAS',   name: 'SENDERO DE SOMBRAS',    theme: 'spider',    skyTone: [9, 36, 114, 168],  hint: 'Último tramo por el bosque oscuro antes de la cima.' },
+      { startX: 1960, gateY: 0, cpIdx: 1, short: 'CIMA',      name: 'TORMENTA DE LA CIMA',   theme: 'storm',     skyTone: [10, 40, 124, 178], hint: 'Cruza la góndola y las plataformas entre relámpagos.' },
+      { startX: 3920, gateY: 0, cpIdx: 3, short: 'SANTUARIO', name: 'SANTUARIO DEL ECLIPSE', theme: 'sanctuary', skyTone: [16, 66, 172, 224], hint: 'Sube al balcón lunar y libera a Alba de su jaula.' }
     ],
     checkpoints: [
       { x: 88,   y: 0 },
-      { x: 1335, y: 0 },
-      { x: 2635, y: 0 }
+      { x: 2030, y: 0 },
+      { x: 3120, y: 0 },
+      { x: 3990, y: 0 }
     ],
     memories: [
-      { x: 165,  y: 0,   text: '«Un último viaje, Noctis. No dejes que la sombra gane.»' },
-      { x: 1410, y: 0,   text: '«La tormenta ruge, pero ya veo la jaula brillar arriba.»' },
-      { x: 2940, y: 148, text: '«Empuja el contrapeso sobre la placa para liberar a Alba.»' }
+      { x: 180,  y: 0,   text: '«Un último viaje, Noctis. No dejes que la sombra gane.»' },
+      { x: 2110, y: 0,   text: '«La tormenta ruge, pero ya veo la jaula brillar arriba.»' },
+      { x: 4680, y: 148, text: '«Empuja el contrapeso sobre la placa para liberar a Alba.»' }
     ],
     shards: [
-      { x: 645,  y: 108 }, // Z1: above web bridge
-      { x: 1965, y: 112 }, // Z2: over storm gondola
-      { x: 3145, y: 242 }  // Z3: high leap above final release balcony!
+      { x: 875,  y: 112 }, // Stage 1: above crumbling bridge
+      { x: 2635, y: 115 }, // Stage 2: over storm gondola!
+      { x: 4920, y: 242 }  // Stage 3: high leap above final release balcony!
     ],
-    finaleCage: { x: 3575, topY: 118, groundY: 0 },
+    finaleCage: { x: 5510, topY: 118, groundY: 0 },
     solids: [
       { x: -80,  yBottom: -300, w: 80,   h: 900 },
-      // Z1: Final Spider Gauntlet + Crumbling Bridge (0..1280)
-      { x: 0,    yBottom: -300, w: 500,  h: 300 },
-      // Chasm 500..750 bridged by crumbling bridge
-      { x: 750,  yBottom: -300, w: 530,  h: 300 }, // Saw + boulder
-      // Z2: Summit Storm Gauntlet + Gondola (1280..2560)
-      { x: 1280, yBottom: -300, w: 460,  h: 300 }, // CP1 + double storm crusher
-      // Storm abyss 1740..2175 crossed by Horizontal Gondola
-      { x: 2175, yBottom: -300, w: 385,  h: 300 }, // Final spider + trap
-      // Z3: Lunar Summit Sanctuary + Release Balcony + Grand Mirror Pool (2560..3880)
-      { x: 2560, yBottom: -300, w: 1320, h: 300 }, // CP2 + Lift + Grand Mirror Pool + Alba!
-      { x: 2890, yBottom: 126,  w: 270,  h: 22 },  // Eclipse Release Balcony top=148
-      { x: 3880, yBottom: -300, w: 80,   h: 900 }
+      // STAGE 1: Shadow Path (0..1960)
+      { x: 0,    yBottom: -300, w: 720,  h: 300 }, // Spider + wisp
+      // Chasm 720..1020 bridged by crumbling bridge (0.84s)
+      { x: 1020, yBottom: -300, w: 500,  h: 300 }, // Slow boulder + Drawbridge Lever at 1465!
+      // Ravine 1520..1750 bridged by Drawbridge Lever at 1465!
+      { x: 1750, yBottom: -300, w: 670,  h: 300 }, // Enters Stage 2 Summit Storm at x=1960!
+      // STAGE 2: Summit Storm Gondola (2420..2860) + Swinging Decks (3340..3740)
+      { x: 2860, yBottom: -300, w: 480,  h: 300 }, // CP2 at 3120 + spikes
+      { x: 3740, yBottom: -300, w: 2140, h: 300 }, // Enters Stage 3 Eclipse Sanctuary at 3920 -> Lift -> Alba!
+      { x: 4630, yBottom: 126,  w: 280,  h: 22 },  // Eclipse Release Balcony top=148
+      { x: 5880, yBottom: -300, w: 80,   h: 900 }
     ],
-    bridges: [{ x: 562, yBottom: -18, w: 118, h: 18, delay: 0.40 }],
-    hLifts: [{ minX: 1765, maxX: 2060, yTop: 0, w: 96, h: 16, speed: 84, pauseDur: 0.85 }],
-    lifts: [{ x: 2782, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.2 }],
+    bridges: [{ x: 805, yBottom: -18, w: 130, h: 18, delay: 0.84 }],
+    levers: [{ x: 1465, yBottom: 0, bridge: { x: 1520, yBottom: -18, w: 230, h: 18 } }],
+    hLifts: [{ minX: 2445, maxX: 2740, yTop: 0, w: 98, h: 16, speed: 78, pauseDur: 0.95 }],
+    swingPlats: [
+      { ax: 3450, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: 0,       w: 98, h: 16 },
+      { ax: 3630, ay: 230, len: 230, maxAng: 0.28, speed: 1.25, phase: Math.PI, w: 98, h: 16 }
+    ],
+    lifts: [{ x: 4520, w: 96, h: 16, minY: 0, maxY: 148, speed: 64, pauseDur: 1.3 }],
     crates: [
-      { x: 2955, yBottom: 148, w: 46, h: 46, minX: 2905, maxX: 3092, buoyant: false }
+      { x: 4695, yBottom: 148, w: 46, h: 46, minX: 4645, maxX: 4842, buoyant: false }
     ],
     plates: [
-      { id: 99, x: 3085, yBottom: 148, w: 58, h: 8, latch: true, timed: 0, isCageRelease: true }
+      { id: 99, x: 4835, yBottom: 148, w: 60, h: 8, latch: true, timed: 0, isCageRelease: true }
     ],
-    spiders: [{ x: 260, baseY: 0 }, { x: 405, baseY: 0 }, { x: 2335, baseY: 0 }],
-    saws: [{ ax: 925, ay: 278, len: 238, maxAng: 0.72, speed: 2.1, phase: 0.4, r: 25 }],
-    boulders: [{ x: 1210, y: 265, r: 24, triggerX: 985, dir: -1, speed: 235, stopX: 775, floorY: 0 }],
-    crushers: [
-      { x: 1495, w: 50, baseY: 0, liftH: 104, period: 1.85, phase: 0.0 },
-      { x: 1615, w: 50, baseY: 0, liftH: 104, period: 1.85, phase: 0.9 }
+    spiders: [{ x: 350, baseY: 0 }, { x: 2225, baseY: 0 }],
+    wisps: [
+      { x: 560,  y: 52, ampX: 60, ampY: 14, speed: 1.25, phase: 0,   r: 12 },
+      { x: 4235, y: 66, ampX: 0,  ampY: 42, speed: 1.3,  phase: 0.6, r: 12 }
     ],
-    traps: [{ x: 2445, yBottom: 0, w: 34, h: 12 }],
-    waters: [], springs: [], icicles: [], gates: [],
-    puddles: [{ x: 110, y: 0, w: 105 }, { x: 3295, y: 0, w: 455 }],
-    crows: [{ x: 815, y: 0 }, { x: 3040, y: 148 }],
+    boulders: [{ x: 1420, y: 265, r: 24, triggerX: 1140, dir: -1, speed: 162, stopX: 1035, floorY: 0 }],
+    spikes: [{ x: 2995, yBottom: 0, w: 54, period: 3.4, phase: 0.4 }],
+    crushers: [{ x: 3215, w: 50, baseY: 0, liftH: 104, period: 2.85, phase: 0.3 }],
+    traps: [{ x: 4375, yBottom: 0, w: 34, h: 12 }],
+    waters: [], vents: [], springs: [], icicles: [], saws: [], gates: [],
+    puddles: [{ x: 115, y: 0, w: 105 }, { x: 5185, y: 0, w: 520 }],
+    crows: [{ x: 1085, y: 0 }, { x: 4780, y: 148 }],
     props: [
-      { type: 'arch', x: 160, y: 0, h: 104 },
-      { type: 'arch', x: 3440, y: 0, h: 138 },
-      { type: 'arch', x: 3700, y: 0, h: 138 }
+      { type: 'arch', x: 165, y: 0, h: 104 },
+      { type: 'arch', x: 5360, y: 0, h: 142 },
+      { type: 'arch', x: 5645, y: 0, h: 142 }
     ],
     exit: null
   }
