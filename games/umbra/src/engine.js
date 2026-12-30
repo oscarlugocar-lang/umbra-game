@@ -586,7 +586,7 @@
     runPhase: 0, stepTimer: 0, blinkTimer: 2.5, blink: false,
     earTwitch: 0, squashX: 1, squashY: 1,
     lightExposure: 0, inLight: false, tailAng: 0, tailVel: 0,
-    onLift: null, onHLift: null, onSwing: null
+    onLift: null, onHLift: null, onSwing: null, onRope: null, ropeCd: 0
   };
 
   function showCue(num, name, story) {
@@ -777,6 +777,8 @@
       saws: (def.saws || []).map(s => ({ ...s, speed: s.speed * diff.sawSpeedMul, maxAng: s.maxAng * diff.sawAngMul })),
       spiders: (def.spiders || []).map(sp2 => ({ ...sp2, state: 'idle', timer: 0, tipY: sp2.baseY + 205, crackAlpha: 0 })),
       searchlights: (def.searchlights || []).map(sl => ({ ...sl, curAng: 0, alert: 0 })),
+      ropes: (def.ropes || []).map(rp => ({ ...rp, ang: (rp.phase || 0), angVel: 0 })),
+      spiderChase: def.spiderChase ? { ...def.spiderChase, x: def.spiderChase.startX, active: sp.x >= def.spiderChase.triggerX && sp.x < def.spiderChase.stopX, done: sp.x >= def.spiderChase.stopX, legPhase: 0, roarCd: 0 } : null,
       plates: (def.plates || []).map(p => ({ ...p, timed: p.timed > 0 ? +(p.timed * diff.timedMul).toFixed(2) : 0, pressed: false, wasPressed: false, latched: false, timer: 0, tickAcc: 0 })),
       gates: (def.gates || []).map(g => ({ ...g, openAmt: 0 })),
       puddles: (def.puddles || []).map(p => ({ ...p })),
@@ -792,7 +794,7 @@
     cat.vx = 0; cat.vy = 0; cat.facing = 1;
     cat.grounded = false; cat.coyote = 0; cat.jumpBuffer = 0;
     cat.lightExposure = 0; cat.inLight = false; cat.tailAng = 0; cat.tailVel = 0;
-    cat.onLift = null; cat.onHLift = null; cat.onSwing = null; cat.grabbing = null; cat.nearCrate = null;
+    cat.onLift = null; cat.onHLift = null; cat.onSwing = null; cat.onRope = null; cat.ropeCd = 0; cat.grabbing = null; cat.nearCrate = null;
     state.dead = false; state.deathTimer = 0;
     state.transitioning = false; state.transTimer = 0;
     state.won = false; state.endingStage = 0; state.endingTimer = 0; state.eclipseClear = 0;
@@ -1445,6 +1447,78 @@
     // 7. Cat Movement & Jump (crisp, responsive — coyote scales smoothly with difficulty!)
     const dir = input.touchDir !== 0 ? input.touchDir : ((input.keyRight ? 1 : 0) - (input.keyLeft ? 1 : 0));
     if (dir !== 0 && !cat.grabbing) cat.facing = dir;
+    if (cat.ropeCd > 0) cat.ropeCd -= dt;
+    if (cat.jumpBuffer > 0) cat.jumpBuffer -= dt;
+
+    // 7a. Swinging Ropes / Vines (classic Limbo pendulum physics!)
+    if (cur.ropes && cur.ropes.length) {
+      cur.ropes.forEach(rp => {
+        if (cat.onRope === rp) {
+          rp.angVel += (-Math.sin(rp.ang) * 9.5 + dir * 7.8) * dt;
+          rp.angVel *= Math.pow(0.55, dt);
+          rp.ang = Math.max(-0.92, Math.min(0.92, rp.ang + rp.angVel * dt));
+        } else {
+          rp.angVel += (-Math.sin(rp.ang) * 6.0) * dt;
+          rp.angVel *= Math.pow(0.32, dt);
+          rp.ang += rp.angVel * dt;
+        }
+      });
+    }
+    if (cat.onRope) {
+      const rp = cat.onRope;
+      const grabLen = rp.len * 0.86;
+      cat.x = rp.ax + Math.sin(rp.ang) * grabLen - cat.w * 0.5;
+      cat.yBottom = rp.ay - Math.cos(rp.ang) * grabLen - cat.h * 0.45;
+      cat.vx = 0; cat.vy = 0; cat.grounded = false; cat.coyote = 0;
+      if (cat.jumpBuffer > 0) {
+        cat.jumpBuffer = 0; cat.ropeCd = 0.42;
+        cat.vx = rp.angVel * rp.len * 0.95 + dir * 135;
+        cat.vy = 575; cat.squashX = 0.82; cat.squashY = 1.22;
+        cat.onRope = null; Audio.jump();
+        spawnParticles(cat.x + cat.w * 0.5, cat.yBottom + 10, 6, 'rgba(225,235,220,0.68)', 90, 0.34);
+      }
+      // Update chase even while swinging!
+      if (cur.spiderChase && cur.spiderChase.active && !cur.spiderChase.done) {
+        const sc = cur.spiderChase;
+        sc.x += sc.speed * dt; sc.legPhase += dt * 11;
+        if (Math.abs(cat.x - sc.x) < 44 && cat.yBottom < sc.baseY + 95) { killCat(false); return; }
+      }
+      const lookR = cat.facing * 26;
+      const tcxR = Math.max(0, Math.min(cur.def.worldW - VW, cat.x + cat.w * 0.5 + lookR - VW * 0.48));
+      const tcyR = Math.max(0, cat.yBottom - 45) * 0.68;
+      state.camX += (tcxR - state.camX) * Math.min(1, dt * 6.5);
+      state.camY += (tcyR - state.camY) * Math.min(1, dt * 5.2);
+      return;
+    } else if (cur.ropes && cur.ropes.length && cat.ropeCd <= 0 && !cat.grounded) {
+      const catCxR = cat.x + cat.w * 0.5, catCyR = cat.yBottom + cat.h * 0.6;
+      for (const rp of cur.ropes) {
+        const ex = rp.ax + Math.sin(rp.ang) * rp.len * 0.82;
+        const ey = rp.ay - Math.cos(rp.ang) * rp.len * 0.82;
+        if (Math.hypot(catCxR - ex, catCyR - ey) < 28) {
+          cat.onRope = rp; rp.angVel += cat.vx * 0.0085; cat.vx = 0; cat.vy = 0;
+          cat.onLift = null; cat.onHLift = null; cat.onSwing = null; cat.grabbing = null;
+          Audio.click(); break;
+        }
+      }
+    }
+
+    // 7b. Giant Shadow Spider Chase Set-Piece (Limbo adrenaline!)
+    if (cur.spiderChase && !cur.spiderChase.done) {
+      const sc = cur.spiderChase;
+      if (!sc.active && cat.x >= sc.triggerX && cat.x < sc.stopX) {
+        sc.active = true; sc.x = Math.min(sc.startX, cat.x - 165);
+        state.shake = 10; Audio.spider();
+        showWhisper('⚠ ¡CORRE! Te persigue la sombra');
+      }
+      if (sc.active) {
+        sc.x += sc.speed * dt;
+        sc.legPhase += dt * 11;
+        sc.roarCd -= dt;
+        if (sc.roarCd <= 0) { sc.roarCd = 2.6; Audio.spider(); state.shake = Math.max(state.shake, 4); }
+        if (cat.x >= sc.stopX) { sc.done = true; sc.active = false; Audio.chime(); showWhisper('✦ Estás a salvo...'); }
+        else if (cat.x < sc.x + 42 && cat.yBottom < sc.baseY + 95) { killCat(false); return; }
+      }
+    }
 
     const maxSpeed = cat.grabbing ? 118 : 200;
     const accel = cat.grounded ? 2150 : 1420;
@@ -1452,7 +1526,6 @@
     if (cat.vx < targetVx) cat.vx = Math.min(targetVx, cat.vx + accel * dt);
     else if (cat.vx > targetVx) cat.vx = Math.max(targetVx, cat.vx - accel * dt);
 
-    if (cat.jumpBuffer > 0) cat.jumpBuffer -= dt;
     if (cat.grounded) cat.coyote = P.coyoteTime;
     else if (cat.coyote > 0) cat.coyote -= dt;
 
@@ -2941,6 +3014,57 @@
         ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(ax, ay - 4, 11, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = sl.alert > 0.2 ? '#ffe599' : '#fff8dc'; ctx.beginPath(); ctx.arc(ax, ay + 2, 5, 0, Math.PI * 2); ctx.fill();
       });
+    }
+
+    // NEW Limbo Mechanic: Swinging Ropes / Vines!
+    if (cur.ropes && cur.ropes.length) {
+      cur.ropes.forEach(rp => {
+        const ax = wxToSx(rp.ax), ay = wyToSy(rp.ay);
+        const ex = wxToSx(rp.ax + Math.sin(rp.ang) * rp.len);
+        const ey = wyToSy(rp.ay - Math.cos(rp.ang) * rp.len);
+        if (Math.min(ax, ex) > VW + 60 || Math.max(ax, ex) < -60) return;
+        ctx.strokeStyle = '#080a08'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.strokeStyle = pal.rim; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(ax + 1.5, ay); ctx.lineTo(ex + 1.5, ey); ctx.stroke();
+        // Rope grip knot / glowing tip so player reads grab zone instantly!
+        const kx = ax + (ex - ax) * 0.84, ky = ay + (ey - ay) * 0.84;
+        stampGlow(kx, ky, 20, 0.42, pal.glow, true);
+        ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.arc(kx, ky, 5.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = pal.accent; ctx.lineWidth = 1.5; ctx.stroke();
+      });
+    }
+
+    // NEW Limbo Set-Piece: Giant Shadow Spider Chase Monster!
+    if (cur.spiderChase && cur.spiderChase.active && !cur.spiderChase.done) {
+      const sc = cur.spiderChase;
+      const sx = wxToSx(sc.x), sy = wyToSy(sc.baseY);
+      if (sx > -260 && sx < VW + 120) {
+        ctx.save(); ctx.translate(sx, sy);
+        // 4 massive articulated stalking legs reaching forward/backward
+        ctx.strokeStyle = '#030305'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        for (let k = 0; k < 4; k++) {
+          const swing = Math.sin(sc.legPhase + k * 1.65) * 28;
+          const kneeX = -58 + k * 28 + swing * 0.45;
+          const kneeY = -128 - (k % 2) * 32;
+          const footX = -32 + k * 26 + swing;
+          ctx.lineWidth = 11 - (k % 2) * 2;
+          ctx.beginPath(); ctx.moveTo(-24, -76); ctx.lineTo(kneeX, kneeY); ctx.lineTo(footX, 2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(225,215,245,0.22)'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(kneeX + 2, kneeY); ctx.lineTo(footX + 2, 2); ctx.stroke();
+          ctx.strokeStyle = '#030305';
+        }
+        // Colossal hunched body silhouette
+        ctx.fillStyle = '#030305';
+        ctx.beginPath(); ctx.ellipse(-28, -82, 56, 42, -0.18, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(18, -68, 28, 24, 0.1, 0, Math.PI * 2); ctx.fill();
+        // Terrifying glowing eye cluster
+        stampGlow(30, -72, 42, 0.72, 'white', true);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(20, -78, 5, 5); ctx.fillRect(29, -74, 4, 4); ctx.fillRect(24, -67, 4, 4);
+        ctx.fillRect(36, -77, 3.5, 3.5); ctx.fillRect(33, -69, 3, 3);
+        ctx.restore();
+      }
     }
 
     // Wires & Plates
